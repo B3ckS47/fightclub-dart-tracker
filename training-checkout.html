@@ -492,6 +492,27 @@
             });
         })();
     </script>
+    <script src="board-cast.js"></script>
+    <script>
+        // ── BOARD DISPLAY (anzeige.html) ──
+        BoardCast.source(() => {
+            if (document.getElementById('play-view').style.display === 'none' || currentTarget == null) return null;
+            return {
+                title:  'CHECKOUT-TRAINING',
+                target: {
+                    label: `CHECKOUT · ${dartsPerAttempt} DARTS`,
+                    value: currentTarget,
+                    sub:   checkouts[currentTarget] || null
+                },
+                stats: [
+                    { label: 'VERSUCHE', value: attempts },
+                    { label: 'GECHECKT', value: hits },
+                    { label: 'QUOTE',    value: (attempts > 0 ? Math.round(hits / attempts * 100) : 0) + ' %' }
+                ]
+            };
+        });
+        BoardCast.hook('renderTarget', 'updateStats');
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

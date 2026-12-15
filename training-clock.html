@@ -577,6 +577,44 @@
             });
         }
     </script>
+    <script src="board-cast.js"></script>
+    <script>
+        // ── BOARD DISPLAY (anzeige.html) ──
+        BoardCast.source(() => {
+            if (document.getElementById('play-view').style.display === 'none' || !players.length) return null;
+            const p = players[activeIdx];
+            const label = v => v === 'Bull' || v === 'bull' ? 'BULL' : String(v);
+            const state = {
+                title:  'AROUND THE CLOCK',
+                target: {
+                    label: 'ZIEL',
+                    value: p.finished ? '✓' : label(sequence[p.seqIndex]),
+                    sub:   players.length > 1
+                        ? (winnerIdx !== null ? `${p.name} wirft aus` : `${p.name} · Wurf ${dartInVisit}/3`)
+                        : null
+                },
+                banner: winnerIdx !== null ? `🏆 ${players[winnerIdx].name} hat gewonnen!` : null
+            };
+            if (players.length === 1) {
+                state.stats = [
+                    { label: 'DARTS',     value: p.darts },
+                    { label: 'GETROFFEN', value: p.hits },
+                    { label: 'VERFEHLT',  value: p.misses },
+                    { label: 'Ø DARTS/TREFFER', value: p.hits > 0 ? (p.darts / p.hits).toFixed(1) : '–' }
+                ];
+            } else {
+                state.players = players.map((pl, idx) => ({
+                    name:   pl.name,
+                    value:  pl.finished ? '✓' : label(sequence[pl.seqIndex]),
+                    meta:   `Darts ${pl.darts} · Verfehlt ${pl.misses}`,
+                    active: idx === activeIdx && !pl.finished,
+                    done:   pl.finished
+                }));
+            }
+            return state;
+        });
+        BoardCast.hook('updateDisplay');
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

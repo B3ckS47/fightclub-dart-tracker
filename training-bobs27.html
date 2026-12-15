@@ -478,6 +478,39 @@
             });
         })();
     </script>
+    <script src="board-cast.js"></script>
+    <script>
+        // ── BOARD DISPLAY (anzeige.html) ──
+        BoardCast.source(() => {
+            if (document.getElementById('play-view').style.display === 'none' || !players.length) return null;
+            const p = players[activeIdx];
+            const round = Math.min(p.round, 20);
+            const state = {
+                title:  "BOB'S 27",
+                target: {
+                    label: `RUNDE ${round} / 20`,
+                    value: round === 20 && p.finished ? '✓' : 'D' + round,
+                    sub:   players.length > 1 ? `${p.name} ist dran` : null
+                }
+            };
+            if (players.length === 1) {
+                state.stats = [
+                    { label: 'PUNKTE',       value: p.score },
+                    { label: 'DOPPEL ZÄHLT', value: round * 2 }
+                ];
+            } else {
+                state.players = players.map((pl, idx) => ({
+                    name:   pl.name,
+                    value:  pl.score,
+                    meta:   pl.finished ? 'Fertig' : pl.busted ? `Unter 0 in Runde ${pl.round}` : `Runde ${pl.round}/20`,
+                    active: idx === activeIdx && !pl.finished && !pl.busted,
+                    done:   pl.finished || pl.busted
+                }));
+            }
+            return state;
+        });
+        BoardCast.hook('updateDisplay');
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

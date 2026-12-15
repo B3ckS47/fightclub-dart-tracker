@@ -126,6 +126,7 @@
     // Small line under the target ("Autodarts: T20 · S5 · –"), so the player
     // sees which darts of the current visit were already counted.
     function showVisit(anchorId, darts, extra) {
+        if (window.BoardCast) BoardCast.setVisit(darts, extra); // also on the board display
         const anchor = document.getElementById(anchorId);
         if (!anchor) return;
         let line = document.getElementById('ad-visit-line');

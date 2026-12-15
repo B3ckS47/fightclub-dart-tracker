@@ -543,6 +543,41 @@
             });
         }
     </script>
+    <script src="board-cast.js"></script>
+    <script>
+        // ── BOARD DISPLAY (anzeige.html) ──
+        BoardCast.source(() => {
+            if (document.getElementById('play-view').style.display === 'none' || !players.length) return null;
+            const p = players[activeIdx];
+            const target = currentRoundTargets[p.dartInRound];
+            const rate = pl => (pl.attempts > 0 ? Math.round(pl.hits / pl.attempts * 100) : 0) + ' %';
+            const state = {
+                title:  'AIM-TRAINING',
+                target: target ? {
+                    label: totalRounds === 'endless' ? `RUNDE ${roundNum}` : `RUNDE ${roundNum} / ${totalRounds}`,
+                    value: target.type === 'bull' ? 'BULL' : ({ single: 'S', double: 'D', triple: 'T' }[target.type] || '') + target.number,
+                    sub:   (players.length > 1 ? p.name + ' · ' : '') + `Dart ${p.dartInRound + 1}/3`
+                } : null
+            };
+            if (players.length === 1) {
+                state.stats = [
+                    { label: 'WÜRFE',    value: p.attempts },
+                    { label: 'TREFFER',  value: p.hits },
+                    { label: 'QUOTE',    value: rate(p) }
+                ];
+            } else {
+                state.players = players.map((pl, idx) => ({
+                    name:   pl.name,
+                    value:  rate(pl),
+                    meta:   `${pl.hits}/${pl.attempts} Treffer`,
+                    active: idx === activeIdx && !pl.finished,
+                    done:   pl.finished
+                }));
+            }
+            return state;
+        });
+        BoardCast.hook('updateAimDisplay');
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

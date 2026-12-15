@@ -425,9 +425,12 @@
             function showVisit(sum) {
                 const el = document.getElementById('input-preview');
                 if (el) el.innerText = `${AutodartsInput.formatDarts(visit)} = ${sum}`;
+                if (window.BoardCast) BoardCast.setVisit(visit);
             }
 
-            function submitVisit(points) {
+            function submitVisit(points, bust) {
+                // the board display keeps showing this visit until the darts are pulled
+                if (window.BoardCast) BoardCast.setVisit(visit, bust ? 'BUST' : null);
                 // ended before the third dart → the rest of this visit belongs
                 // to nobody; wait until the darts are pulled
                 ignoreUntilTakeout = visit.length < 3;
@@ -461,7 +464,7 @@
                 const doubleOut = gameState.mode === 'double';
 
                 const bust = rest < 0 || (doubleOut && (rest === 1 || (rest === 0 && dart.multiplier !== 2)));
-                if (bust)               { submitVisit(bustValue(remaining)); return; }
+                if (bust)               { submitVisit(bustValue(remaining), true); return; }
                 if (rest === 0)         { submitVisit(sum); return; }
                 if (visit.length === 3) { submitVisit(sum); return; }
                 showVisit(sum);
@@ -472,15 +475,49 @@
             function onTakeout() {
                 const wasWaiting = ignoreUntilTakeout;
                 ignoreUntilTakeout = false;
+                if (window.BoardCast) BoardCast.setVisit([]);
                 if (wasWaiting || !canTakeInput() || !myTurn()) return;
                 const team = gameState.currentIdx;
                 if (visit.length > 0 && visitKey === team + ':' + gameState.scores[team]) {
                     submitVisit(visit.reduce((s, d) => s + d.points, 0));
                     ignoreUntilTakeout = false; // the darts are already out
+                    if (window.BoardCast) BoardCast.setVisit([]);
                 }
             }
 
             AutodartsInput.init({ supa, playerId: user.player_id, onDart, onTakeout });
+        })();
+    </script>
+    <script src="board-cast.js"></script>
+    <script>
+        // ── BOARD DISPLAY (anzeige.html) ──
+        (function () {
+            const legDots = i => Array.from({ length: gameState.targetLegs }, (_, j) =>
+                j < gameState.legScore[i] ? '●' : '○').join(' ');
+            function avg(i) {
+                const turns = gameState.history[i].filter(v => v !== 'BUST').length;
+                return turns > 0 ? ((gameState.startScore - gameState.scores[i]) / turns).toFixed(1) : '0.0';
+            }
+            BoardCast.source(() => {
+                if (document.getElementById('active-game-view').style.display === 'none') return null;
+                const doubles = gameState.gameType === 'doubles';
+                return {
+                    title: `${gameState.startScore} · FIRST TO ${gameState.targetLegs} ${gameState.targetLegs === 1 ? 'LEG' : 'LEGS'}`,
+                    players: [0, 1].map(i => {
+                        const score = gameState.scores[i];
+                        return {
+                            name:    gameState.pNames[i],
+                            sub:     doubles ? '🎯 ' + gameState.teamPlayers[i][gameState.teamPlayerIdx[i]] : null,
+                            value:   score,
+                            meta:    `${legDots(i)}   Ø ${avg(i)}`,
+                            hint:    gameState.mode === 'double' && score <= 170 && checkouts[score] ? checkouts[score] : null,
+                            history: gameState.history[i].slice(-3),
+                            active:  i === gameState.currentIdx
+                        };
+                    })
+                };
+            });
+            BoardCast.hook('refreshDisplay');
         })();
     </script>
 
