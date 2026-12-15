@@ -141,22 +141,22 @@
             <div style="display:flex; gap:8px;">
                 <input type="text" id="autodarts-host" class="input-field" placeholder="z. B. 192.168.0.157"
                        autocomplete="off" autocapitalize="off" spellcheck="false" style="font-family:monospace;">
-                <button class="btn btn-primary btn-sm" onclick="openAutodartsBoard()" style="white-space:nowrap;">Board-Seite öffnen ↗</button>
+                <button class="btn btn-primary btn-sm" onclick="openAutodartsBoard()" style="white-space:nowrap;">Autodarts-Seite öffnen ↗</button>
             </div>
             <p id="autodarts-host-msg" class="muted-text" style="font-size:0.78rem; margin-top:6px;"></p>
             <div class="divider" style="margin-top:16px;"></div>
-            <h3 class="section-label" style="margin-top:12px;">Board-Anzeige</h3>
+            <h3 class="section-label" style="margin-top:12px;">Punkteanzeige am Board</h3>
             <p class="muted-text" style="font-size:0.8rem; margin:4px 0 8px;">
                 Großer Punktestand für einen Bildschirm am Board, z. B. den Autodarts-Laptop. Dort mit deinem Konto anmelden
                 und die Anzeige öffnen – gespielt wird auf einem anderen Gerät, die Anzeige folgt automatisch.
             </p>
-            <a href="anzeige.html" class="btn btn-ghost btn-full">Board-Anzeige öffnen</a>
+            <a href="anzeige.html" class="btn btn-ghost btn-full">Punkteanzeige öffnen</a>
             <div class="divider" style="margin-top:16px;"></div>
             <h3 class="section-label" style="margin-top:12px;">Einrichtung (einmalig, am Rechner mit Autodarts)</h3>
             <ol class="muted-text" style="font-size:0.85rem; margin:8px 0 0 18px; line-height:1.6;">
                 <li>Browser-Erweiterung <strong>Tampermonkey</strong> installieren. Rechtsklick auf das Tampermonkey-Symbol → „Erweiterung verwalten“ → <strong>„Allow User Scripts“</strong> einschalten.</li>
                 <li><a href="autodarts/flightclub-bridge.user.js" target="_blank" rel="noopener">FlightClub-Bridge öffnen</a>, alles kopieren (Strg+A, Strg+C), in Tampermonkey <strong>„Neues Userscript erstellen“</strong>, einfügen (Strg+A, Strg+V) und speichern (Strg+S).</li>
-                <li>IP-Adresse oben eintragen und <strong>„Board-Seite öffnen“</strong> klicken (oder selbst <strong>http://&lt;IP&gt;:3180</strong> aufrufen). Unten links auf <strong>„FlightClub“</strong> klicken und den Code einfügen. Diesen Tab beim Spielen offen lassen.</li>
+                <li>IP-Adresse oben eintragen und <strong>„Autodarts-Seite öffnen“</strong> klicken (oder selbst <strong>http://&lt;IP&gt;:3180</strong> aufrufen). Unten links auf <strong>„FlightClub“</strong> klicken und den Code einfügen. Diesen Tab beim Spielen offen lassen.</li>
                 <li>In FlightClub das Training öffnen und werfen – ein laufendes Autodarts-Spiel ist nicht nötig.</li>
             </ol>
             <button id="autodarts-unlink-btn" class="btn btn-danger-outline btn-full" onclick="deleteAutodartsLink()" style="display:none; margin-top:16px;">Verknüpfung lösen</button>
