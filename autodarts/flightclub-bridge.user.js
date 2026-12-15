@@ -1,10 +1,11 @@
 // ==UserScript==
 // @name         FlightClub ⇄ Autodarts Bridge
 // @namespace    https://b3cks47.github.io/fightclub-dart-tracker/
-// @version      1.0.0
-// @description  Sends the darts detected by Autodarts to FlightClub, so they can be used as input for FlightClub games. Shows a warning when Autodarts labels a dart differently than its own coordinates say.
+// @version      1.1.0
+// @description  Sends the darts detected by Autodarts to FlightClub, so they can be used as input for FlightClub games. Listens on the local Autodarts board page (port 3180), so no Autodarts match has to be running.
 // @match        https://play.autodarts.com/*
 // @match        https://play.autodarts.io/*
+// @match        http://*/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
@@ -15,6 +16,14 @@
 
 (function () {
     'use strict';
+
+    // Runs on two kinds of pages:
+    //  - the local Autodarts board page (http://<board-ip>:3180) — the main
+    //    source: it reports every dart, even when no Autodarts match is running
+    //  - play.autodarts.com — only shows a hint there, so darts are never sent twice
+    const IS_BOARD_PAGE = location.protocol === 'http:' && location.port === '3180';
+    const IS_PLAY_PAGE  = /^play\.autodarts\.(com|io)$/.test(location.hostname);
+    if (!IS_BOARD_PAGE && !IS_PLAY_PAGE) return;
 
     const SUPABASE_URL = 'https://daejfzypbnwtucwftkzn.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_xajv6XFl28cNrdMSohDhjg_aDyMT3Bl';
@@ -83,48 +92,54 @@
         }
     }
 
-    // ── AUTODARTS MESSAGES ──
-    const recent = new Map(); // de-duplicates the same throw arriving twice
+    // ── AUTODARTS MESSAGES (local board page) ──
+    // {type: 'state', data: {event: 'throwDetected', status, throws: [
+    //     {coordsX, coordsY, segmentName, bouncer, failed, ...}, ...]}}
+    // `throws` holds all darts of the current visit, so only the new ones are sent.
+    let sentCount = 0;
     function handleMessage(raw) {
-        if (typeof raw !== 'string' || raw.indexOf('autodarts.') === -1) return;
+        if (typeof raw !== 'string' || raw.indexOf('"state"') === -1) return;
         let msg;
         try { msg = JSON.parse(raw); } catch (e) { return; }
-        if (!msg || !msg.data || typeof msg.topic !== 'string') return;
+        if (!msg || msg.type !== 'state' || !msg.data) return;
 
-        // A dart: {channel: 'autodarts.matches', topic: '<match>.game-events', data: {event: 'throw', body: {coords, segment}}}
-        if (msg.channel === 'autodarts.matches' && msg.topic.endsWith('.game-events') && msg.data.event === 'throw') {
-            const b = msg.data.body || {};
-            const x = b.coords && typeof b.coords.x === 'number' ? b.coords.x : null;
-            const y = b.coords && typeof b.coords.y === 'number' ? b.coords.y : null;
-            const adName = b.segment && b.segment.name ? b.segment.name : null;
-            if (x === null && !adName) return;
+        const throws = Array.isArray(msg.data.throws) ? msg.data.throws : [];
+        const event  = String(msg.data.event || '').toLowerCase();
 
-            const key = `${msg.data.matchId}|${x}|${y}`;
-            const now = Date.now();
-            if (recent.has(key) && now - recent.get(key) < 5000) return;
-            recent.set(key, now);
-            for (const [k, t] of recent) if (now - t > 60000) recent.delete(k);
-
-            const ours = segmentFromCoords(x, y);
-            const mismatch = adName && adName !== ours && !(adName === 'Bull' && ours === 'DB') && !(adName === 'Outer Bull' && ours === '25');
-            ingest(
-                { p_kind: 'dart', p_x: x, p_y: y, p_ad_name: adName, p_ad_match_id: msg.data.matchId || null },
-                () => setBadge(mismatch ? `${ours} gesendet · Autodarts sagt ${adName}` : `${ours} gesendet`, mismatch ? 'warn' : 'ok')
-            );
+        if (throws.length < sentCount) {
+            // darts were pulled (or the board was reset)
+            if (sentCount > 0 && throws.length === 0) {
+                ingest({ p_kind: 'takeout' }, () => setBadge('Takeout gesendet', 'ok'));
+            }
+            sentCount = throws.length;
+            return;
+        }
+        if (event.indexOf('takeout') !== -1 && event.indexOf('finish') !== -1 && sentCount > 0 && throws.length === 0) {
+            ingest({ p_kind: 'takeout' }, () => setBadge('Takeout gesendet', 'ok'));
+            sentCount = 0;
             return;
         }
 
-        // Darts pulled: {channel: 'autodarts.boards', topic: '<board>.state', data: {event: 'Takeout finished'}}
-        if (msg.channel === 'autodarts.boards' && msg.topic.endsWith('.state') && msg.data.event === 'Takeout finished') {
-            ingest({ p_kind: 'takeout' }, () => setBadge('Takeout gesendet', 'ok'));
+        for (let i = sentCount; i < throws.length; i++) {
+            const t = throws[i] || {};
+            const x = typeof t.coordsX === 'number' && !t.bouncer && !t.failed ? t.coordsX : null;
+            const y = typeof t.coordsY === 'number' && !t.bouncer && !t.failed ? t.coordsY : null;
+            const adName = t.segmentName || null;
+            const ours = segmentFromCoords(x, y);
+            const mismatch = adName && adName !== ours;
+            ingest(
+                { p_kind: 'dart', p_x: x, p_y: y, p_ad_name: adName, p_ad_match_id: 'board' },
+                () => setBadge(mismatch ? `${ours} gesendet · Autodarts sagt ${adName}` : `${ours} gesendet`, mismatch ? 'warn' : 'ok')
+            );
         }
+        sentCount = throws.length;
     }
 
     // ── HOOK INTO THE PAGE'S WEBSOCKET ──
     const NativeWS = pageWindow.WebSocket;
     function PatchedWebSocket(url, protocols) {
         const ws = protocols !== undefined ? new NativeWS(url, protocols) : new NativeWS(url);
-        if (String(url).indexOf('autodarts') !== -1) {
+        if (IS_BOARD_PAGE) {
             ws.addEventListener('message', ev => {
                 try { handleMessage(ev.data); } catch (e) { console.warn('[FlightClub]', e); }
             });
@@ -162,6 +177,13 @@
         });
         badgeEl.addEventListener('click', askForToken);
         document.body.appendChild(badgeEl);
+        if (IS_PLAY_PAGE) {
+            badgeEl.removeEventListener('click', askForToken);
+            badgeEl.title = 'Die Würfe kommen über die lokale Board-Seite (http://<Laptop-IP>:3180) – dort muss ein Tab offen sein.';
+            badgeEl.textContent = '🎯 FlightClub: Würfe laufen über die Board-Seite (:3180)';
+            badgeEl.style.background = COLORS.off;
+            return;
+        }
         setBadge(getToken() ? 'Verknüpft – warte auf Darts' : 'Nicht verknüpft – klicken', getToken() ? 'idle' : 'off');
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountBadge);

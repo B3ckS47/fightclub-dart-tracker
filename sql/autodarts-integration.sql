@@ -1,9 +1,10 @@
 -- Autodarts as an input method for FlightClub.
 --
 -- A member links Autodarts once in the settings: the app creates a personal
--- link token, the member pastes it into the userscript on play.autodarts.com.
--- The userscript forwards every detected dart (x/y coordinates from the
--- Autodarts "game-events" stream) and every takeout to autodarts_ingest().
+-- link token, the member pastes it into the userscript on the local Autodarts
+-- board page (http://<board-ip>:3180). The userscript forwards every detected
+-- dart (x/y coordinates from that page, no Autodarts match needed)
+-- and every takeout to autodarts_ingest().
 -- That function checks the token, computes the segment ITSELF from the
 -- coordinates (Autodarts sometimes labels a correctly located dart as "Miss")
 -- and stores the row in autodarts_throws. Game pages listen to new rows via
