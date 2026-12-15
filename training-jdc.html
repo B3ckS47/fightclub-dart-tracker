@@ -499,6 +499,39 @@
             loadLeaderboard();
         }
     </script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT ──
+        // Triple units: single/double/triple of the unit's number, else miss.
+        // Double units: hit when the dart is the double of the current target
+        // (bullseye for "Bull"). Darts count for whoever is up (shared board).
+        if (currentUser && currentUser.player_id && window.AutodartsInput) {
+            AutodartsInput.init({
+                supa,
+                playerId: currentUser.player_id,
+                onDart(dart) {
+                    if (document.getElementById('play-view').style.display === 'none') return;
+                    const p = players[activeIdx];
+                    if (!p || p.finished) return;
+                    const unit = currentUnit(p);
+                    if (!unit) return;
+                    if (unit.kind === 'doubles') {
+                        const t = unit.targets[p.dartInUnit];
+                        const hit = t === 'Bull'
+                            ? dart.number === 25 && dart.multiplier === 2
+                            : dart.number === t && dart.multiplier === 2;
+                        recordDart(hit);
+                    } else {
+                        const n = unit.targets[0];
+                        const kind = dart.number !== n ? 'miss'
+                            : dart.multiplier === 3 ? 'triple'
+                            : dart.multiplier === 2 ? 'double' : 'single';
+                        recordDart(kind);
+                    }
+                }
+            });
+        }
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

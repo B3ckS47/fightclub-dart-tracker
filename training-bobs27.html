@@ -437,6 +437,47 @@
             loadLeaderboard();
         }
     </script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT ──
+        // Collects the three darts of a round and counts the hits on the
+        // round's double. Darts count for whoever is up (shared board).
+        (function () {
+            if (!currentUser || !currentUser.player_id || !window.AutodartsInput) return;
+            let visit = [], visitKey = null;
+
+            function inPlay() {
+                const p = players[activeIdx];
+                return document.getElementById('play-view').style.display !== 'none' && p && !p.finished && !p.busted;
+            }
+            function closeRound() {
+                const p = players[activeIdx];
+                const hits = visit.filter(d => d.number === p.round && d.multiplier === 2).length;
+                visit = []; visitKey = null;
+                AutodartsInput.showVisit('target-number', []);
+                recordRound(hits);
+            }
+
+            AutodartsInput.init({
+                supa,
+                playerId: currentUser.player_id,
+                onDart(dart) {
+                    if (!inPlay()) return;
+                    const p = players[activeIdx];
+                    const key = activeIdx + ':' + p.round;
+                    if (visitKey !== key) { visit = []; visitKey = key; }
+                    visit.push(dart);
+                    if (visit.length >= 3) { closeRound(); return; }
+                    const hits = visit.filter(d => d.number === p.round && d.multiplier === 2).length;
+                    AutodartsInput.showVisit('target-number', visit, hits + ' Treffer');
+                },
+                onTakeout() {
+                    if (!inPlay() || visit.length === 0) return;
+                    if (visitKey === activeIdx + ':' + players[activeIdx].round) closeRound();
+                }
+            });
+        })();
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

@@ -123,5 +123,23 @@
         return parts.join(' · ');
     }
 
-    window.AutodartsInput = { init, formatDarts };
+    // Small line under the target ("Autodarts: T20 · S5 · –"), so the player
+    // sees which darts of the current visit were already counted.
+    function showVisit(anchorId, darts, extra) {
+        const anchor = document.getElementById(anchorId);
+        if (!anchor) return;
+        let line = document.getElementById('ad-visit-line');
+        if (!line) {
+            line = document.createElement('div');
+            line.id = 'ad-visit-line';
+            line.className = 'training-target-sub';
+            line.style.marginTop = '6px';
+            anchor.insertAdjacentElement('afterend', line);
+        }
+        if (!darts || darts.length === 0) { line.style.display = 'none'; line.textContent = ''; return; }
+        line.style.display = '';
+        line.textContent = '🎯 ' + formatDarts(darts) + (extra ? ' · ' + extra : '');
+    }
+
+    window.AutodartsInput = { init, formatDarts, showVisit };
 })();

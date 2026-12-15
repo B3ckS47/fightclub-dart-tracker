@@ -392,25 +392,34 @@
     <script src="online-game.js"></script>
     <script src="autodarts-input.js"></script>
     <script>
-        // ── AUTODARTS INPUT (training vs. bot) ──
-        // Collects the darts of the member's visit and submits the visit total
-        // through quickScore(), like a tap on the keypad. Checkout and bust are
-        // decided per dart, so a double-out finish needs a real double.
+        // ── AUTODARTS INPUT (singles: vs. bot, member vs. member, online) ──
+        // Collects the darts of a visit and submits the visit total through
+        // quickScore(), like a tap on the keypad. Checkout and bust are decided
+        // per dart, so a double-out finish needs a real double.
+        //  - vs. bot: darts count for the member; during the bot's turn they are ignored
+        //  - member vs. member: both throw at the same board → darts count for whoever is up
+        //  - online: each player has their own board → only on this device's own turn
+        // Doubles games keep manual input.
         (function () {
             const raw  = fcGetUser();
             const user = raw ? JSON.parse(raw) : null;
             if (!user || !user.player_id || !window.AutodartsInput) return;
 
-            let visit      = [];
-            let visitStart = null; // remaining score when the visit started
+            let visit = [];
+            let visitKey = null;          // "<team>:<remaining>" when the visit started
+            let ignoreUntilTakeout = false;
 
             const isOpen = id => document.getElementById(id).style.display === 'flex';
             function canTakeInput() {
-                return gameState.opponentType === 'bot'
-                    && gameState.gameType === 'singles'
+                return gameState.gameType === 'singles'
                     && document.getElementById('active-game-view').style.display !== 'none'
                     && !gameState.ausbullenActive
                     && !isOpen('leg-modal-overlay') && !isOpen('match-modal-overlay') && !isOpen('exit-modal-overlay');
+            }
+            function myTurn() {
+                if (gameState.opponentType === 'bot')    return gameState.currentIdx === 0;
+                if (gameState.opponentType === 'online') return gameState.currentIdx === gameState.onlineMyTeamIdx;
+                return true; // same board, whoever is up
             }
 
             function showVisit(sum) {
@@ -419,8 +428,11 @@
             }
 
             function submitVisit(points) {
+                // ended before the third dart → the rest of this visit belongs
+                // to nobody; wait until the darts are pulled
+                ignoreUntilTakeout = visit.length < 3;
                 visit = [];
-                visitStart = null;
+                visitKey = null;
                 quickScore(points);
             }
 
@@ -431,13 +443,17 @@
             }
 
             function onDart(dart) {
-                if (!canTakeInput()) return;
-                if (gameState.currentIdx !== 0) {
-                    showToast('🤖 Der Bot ist dran – Wurf nicht gezählt');
+                if (!canTakeInput() || ignoreUntilTakeout) return;
+                if (!myTurn()) {
+                    showToast(gameState.opponentType === 'bot'
+                        ? '🤖 Der Bot ist dran – Wurf nicht gezählt'
+                        : 'Dein Gegner ist dran – Wurf nicht gezählt');
                     return;
                 }
-                const remaining = gameState.scores[0];
-                if (visitStart !== remaining) { visit = []; visitStart = remaining; } // new visit or manual input in between
+                const team      = gameState.currentIdx;
+                const remaining = gameState.scores[team];
+                const key       = team + ':' + remaining;
+                if (visitKey !== key) { visit = []; visitKey = key; } // new visit or manual input in between
 
                 visit.push(dart);
                 const sum  = visit.reduce((s, d) => s + d.points, 0);
@@ -451,12 +467,16 @@
                 showVisit(sum);
             }
 
-            // Darts pulled before three were detected (e.g. a bounce-out):
-            // count the visit with what we have.
+            // Darts pulled: ends a visit that had fewer than three detected
+            // darts (e.g. a bounce-out) and re-enables input after an early end.
             function onTakeout() {
-                if (!canTakeInput() || gameState.currentIdx !== 0) return;
-                if (visit.length > 0 && visitStart === gameState.scores[0]) {
+                const wasWaiting = ignoreUntilTakeout;
+                ignoreUntilTakeout = false;
+                if (wasWaiting || !canTakeInput() || !myTurn()) return;
+                const team = gameState.currentIdx;
+                if (visit.length > 0 && visitKey === team + ':' + gameState.scores[team]) {
                     submitVisit(visit.reduce((s, d) => s + d.points, 0));
+                    ignoreUntilTakeout = false; // the darts are already out
                 }
             }
 

@@ -519,6 +519,30 @@
             loadLeaderboard();
         }
     </script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT ──
+        // A dart is a hit when it lands in the exact target bed
+        // (single/double/triple of the number; any bull for "Bull").
+        if (currentUser && currentUser.player_id && window.AutodartsInput) {
+            AutodartsInput.init({
+                supa,
+                playerId: currentUser.player_id,
+                onDart(dart) {
+                    if (document.getElementById('play-view').style.display === 'none') return;
+                    const p = players[activeIdx];
+                    if (!p || p.finished) return;
+                    const t = currentRoundTargets[p.dartInRound];
+                    if (!t) return;
+                    const mult = { single: 1, double: 2, triple: 3 }[t.type];
+                    const hit = t.type === 'bull'
+                        ? dart.number === 25
+                        : dart.number === t.number && dart.multiplier === mult;
+                    recordAimThrow(hit);
+                }
+            });
+        }
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

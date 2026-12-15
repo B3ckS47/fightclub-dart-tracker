@@ -425,6 +425,73 @@
             loadLeaderboard();
         }
     </script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT ──
+        // Plays the attempt dart by dart: success when the rest reaches 0 with a
+        // double (bullseye counts), failure when the darts per attempt are used
+        // up. A bust ends the visit; darts thrown after it are ignored until
+        // the darts are pulled.
+        (function () {
+            if (!currentUser || !currentUser.player_id || !window.AutodartsInput) return;
+            let key = null, rest = 0, visitStart = 0, used = 0, visit = [], ignoreUntilTakeout = false;
+
+            const inPlay = () => document.getElementById('play-view').style.display !== 'none' && currentTarget;
+            function reset() {
+                key = attempts + ':' + currentTarget;
+                rest = currentTarget; visitStart = currentTarget; used = 0; visit = [];
+                AutodartsInput.showVisit('target-number', []);
+            }
+            // After an attempt ends mid-visit, the remaining darts of that visit
+            // must not count for the next number — wait until they are pulled.
+            function finish(success, waitForTakeout) {
+                const midVisit = used % 3 !== 0 && used < dartsPerAttempt;
+                key = null;
+                recordAttempt(success);
+                ignoreUntilTakeout = !!waitForTakeout || midVisit || success;
+                AutodartsInput.showVisit('target-number', ignoreUntilTakeout ? [{ name: success ? '✓' : '✗' }] : [], ignoreUntilTakeout ? 'Darts ziehen' : '');
+            }
+            function endVisit(afterBust) {
+                if (used % 3 !== 0) used += 3 - (used % 3);
+                visit = [];
+                visitStart = rest;
+                if (used >= dartsPerAttempt) finish(false, afterBust);
+            }
+
+            AutodartsInput.init({
+                supa,
+                playerId: currentUser.player_id,
+                onDart(dart) {
+                    if (!inPlay()) return;
+                    if (ignoreUntilTakeout) return;
+                    if (key !== attempts + ':' + currentTarget) reset();
+
+                    used++;
+                    visit.push(dart);
+                    const next = rest - dart.points;
+                    if (next === 0 && dart.multiplier === 2) { finish(true); return; }
+                    if (next < 0 || next === 1 || next === 0) {      // bust: visit over, rest back to its start
+                        rest = visitStart;
+                        AutodartsInput.showVisit('target-number', visit, 'Überworfen – Darts ziehen');
+                        ignoreUntilTakeout = true;
+                        endVisit(true);
+                        return;
+                    }
+                    rest = next;
+                    if (used >= dartsPerAttempt) { finish(false); return; }
+                    if (used % 3 === 0) { visit = []; visitStart = rest; }
+                    AutodartsInput.showVisit('target-number', visit.length ? visit : [dart], 'Rest ' + rest);
+                },
+                onTakeout() {
+                    if (!inPlay()) return;
+                    const wasWaiting = ignoreUntilTakeout;
+                    ignoreUntilTakeout = false;
+                    if (wasWaiting) { AutodartsInput.showVisit('target-number', []); }
+                    if (key === attempts + ':' + currentTarget && used % 3 !== 0) endVisit();
+                }
+            });
+        })();
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

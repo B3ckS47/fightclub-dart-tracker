@@ -560,7 +560,8 @@
     <script>
         // ── AUTODARTS INPUT ──
         // A detected dart counts as a hit when its number is the current target
-        // (any single, double or triple; 25 and bullseye for "Bull").
+        // (any single, double or triple; 25 and bullseye for "Bull"). Darts
+        // count for whoever is up — both players throw at the same board.
         if (currentUser && currentUser.player_id && window.AutodartsInput) {
             AutodartsInput.init({
                 supa,
@@ -569,10 +570,6 @@
                     if (document.getElementById('play-view').style.display === 'none') return;
                     const p = players[activeIdx];
                     if (!p || p.finished) return;
-                    if (p.id !== currentUser.player_id) {
-                        showToast(`${p.name} ist dran – Wurf nicht gezählt`);
-                        return;
-                    }
                     const target = sequence[p.seqIndex];
                     const hit = target === 'Bull' ? dart.number === 25 : dart.number === target;
                     recordThrow(hit);
