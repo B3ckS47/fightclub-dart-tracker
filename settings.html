@@ -133,11 +133,23 @@
                 </p>
             </div>
             <div class="divider" style="margin-top:16px;"></div>
+            <h3 class="section-label" style="margin-top:12px;">Autodarts-Rechner</h3>
+            <p class="muted-text" style="font-size:0.8rem; margin:4px 0 8px;">
+                IP-Adresse des Rechners, auf dem Autodarts läuft – auf diesem Rechner selbst einfach <strong>localhost</strong>.
+                Wird nur auf diesem Gerät gespeichert.
+            </p>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="autodarts-host" class="input-field" placeholder="z. B. 192.168.0.157"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" style="font-family:monospace;">
+                <button class="btn btn-primary btn-sm" onclick="openAutodartsBoard()" style="white-space:nowrap;">Board-Seite öffnen ↗</button>
+            </div>
+            <p id="autodarts-host-msg" class="muted-text" style="font-size:0.78rem; margin-top:6px;"></p>
+            <div class="divider" style="margin-top:16px;"></div>
             <h3 class="section-label" style="margin-top:12px;">Einrichtung (einmalig, am Rechner mit Autodarts)</h3>
             <ol class="muted-text" style="font-size:0.85rem; margin:8px 0 0 18px; line-height:1.6;">
                 <li>Browser-Erweiterung <strong>Tampermonkey</strong> installieren. Rechtsklick auf das Tampermonkey-Symbol → „Erweiterung verwalten“ → <strong>„Allow User Scripts“</strong> einschalten.</li>
                 <li><a href="autodarts/flightclub-bridge.user.js" target="_blank" rel="noopener">FlightClub-Bridge öffnen</a>, alles kopieren (Strg+A, Strg+C), in Tampermonkey <strong>„Neues Userscript erstellen“</strong>, einfügen (Strg+A, Strg+V) und speichern (Strg+S).</li>
-                <li>Die Board-Seite von Autodarts öffnen: <strong>http://&lt;IP des Autodarts-Rechners&gt;:3180</strong>. Unten links auf <strong>„FlightClub“</strong> klicken und den Code einfügen. Diesen Tab beim Spielen offen lassen.</li>
+                <li>IP-Adresse oben eintragen und <strong>„Board-Seite öffnen“</strong> klicken (oder selbst <strong>http://&lt;IP&gt;:3180</strong> aufrufen). Unten links auf <strong>„FlightClub“</strong> klicken und den Code einfügen. Diesen Tab beim Spielen offen lassen.</li>
                 <li>In FlightClub das Training öffnen und werfen – ein laufendes Autodarts-Spiel ist nicht nötig.</li>
             </ol>
             <button id="autodarts-unlink-btn" class="btn btn-danger-outline btn-full" onclick="deleteAutodartsLink()" style="display:none; margin-top:16px;">Verknüpfung lösen</button>
@@ -297,6 +309,66 @@
             document.getElementById('autodarts-token-wrap').style.display = 'none';
             loadAutodartsStatus();
         }
+
+        // Address of the computer running Autodarts. Stored per device (the
+        // laptop at the board uses "localhost", other devices its IP).
+        const AUTODARTS_HOST_KEY = 'fc47_autodarts_host';
+
+        // "192.168.0.157", "http://192.168.0.157:3180/…" or "localhost"
+        // → "192.168.0.157:3180"; '' when empty, null when invalid.
+        function normalizeAutodartsHost(raw) {
+            let s = (raw || '').trim();
+            if (!s) return '';
+            s = s.replace(/^[a-z]+:\/\//i, '').split(/[\/?#]/)[0];
+            if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(s)) return null;
+            if (!/:\d+$/.test(s)) s += ':3180';
+            return s;
+        }
+
+        function showAutodartsHostMsg(text, color) {
+            const el = document.getElementById('autodarts-host-msg');
+            el.textContent = text;
+            el.style.color = color || '';
+        }
+
+        function saveAutodartsHost() {
+            const input = document.getElementById('autodarts-host');
+            const host  = normalizeAutodartsHost(input.value);
+            if (host === null) {
+                showAutodartsHostMsg('Bitte eine IP-Adresse wie 192.168.0.157 eingeben.', 'var(--red)');
+                return null;
+            }
+            try {
+                if (host) localStorage.setItem(AUTODARTS_HOST_KEY, host);
+                else localStorage.removeItem(AUTODARTS_HOST_KEY);
+            } catch (e) { /* storage unavailable – still usable for this visit */ }
+            input.value = host ? host.replace(/:3180$/, '') : '';
+            showAutodartsHostMsg(host ? 'Gespeichert · http://' + host : '');
+            return host;
+        }
+
+        function openAutodartsBoard() {
+            const host = saveAutodartsHost();
+            if (host === null) return;
+            if (!host) {
+                showAutodartsHostMsg('Bitte zuerst die IP-Adresse eintragen.', 'var(--red)');
+                document.getElementById('autodarts-host').focus();
+                return;
+            }
+            window.open('http://' + host + '/', '_blank', 'noopener');
+        }
+
+        (function initAutodartsHost() {
+            const input = document.getElementById('autodarts-host');
+            let saved = '';
+            try { saved = localStorage.getItem(AUTODARTS_HOST_KEY) || ''; } catch (e) {}
+            if (saved) {
+                input.value = saved.replace(/:3180$/, '');
+                showAutodartsHostMsg('Gespeichert · http://' + saved);
+            }
+            input.addEventListener('change', saveAutodartsHost);
+            input.addEventListener('keydown', e => { if (e.key === 'Enter') openAutodartsBoard(); });
+        })();
 
         if (currentUser.player_id) {
             document.getElementById('autodarts-card').style.display = 'block';
