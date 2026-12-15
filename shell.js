@@ -24,7 +24,7 @@
         index: 'start', game: 'spielen', spectator: 'spielen',
         training: 'training', 'training-clock': 'training', 'training-bobs27': 'training',
         'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
-        'training-calc': 'training', 'training-stats': 'training',
+        'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
         dashboard: 'statistik', 'player-profile': 'statistik',
         punkte: 'punkte', schedule: 'termine',
@@ -43,6 +43,7 @@
         'training-clock': ['Around the Clock'], 'training-bobs27': ["Bob's 27"], 'training-checkout': ['Checkout-Training'],
         'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'],
         'training-stats': ['Meine Statistiken', 'Verlauf, Heatmaps und Bilanzen deiner Trainings'],
+        'training-plan': ['Trainingsplan', 'Deine Woche, mit Schwerpunkten aus deiner Statistik'],
         dashboard: ['Statistik', 'Rangliste aller Spieler, ein Klick öffnet das Profil'],
         punkte: ['Vereinspunkte', 'Grundlage für die Spieltagsplanung'],
         schedule: ['Termine', 'Training, Spieltage, Turniere und Events'],
@@ -158,7 +159,7 @@
 
     // Slim sidebar while a game (game.html) or a training (#play-view) runs
     function watchSlim() {
-        const view = document.getElementById('active-game-view') || document.getElementById('play-view');
+        const view = document.getElementById('active-game-view') || document.getElementById('play-view') || document.getElementById('calc-play-view');
         if (!view) return;
         // both start hidden with an inline display:none; the game view is
         // shown by clearing it, #play-view by setting display:block

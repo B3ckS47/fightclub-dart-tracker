@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css">
+    <link rel="stylesheet" href="desktop.css?v=65">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js"></script>
+    <script src="shell.js?v=65"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="checkout.js"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -392,7 +392,9 @@
     <script src="game-logic.js"></script>
     <script src="ui-manager-game.js"></script>
     <script src="online-game.js"></script>
+    <script src="game-desktop.js?v=65"></script>
     <script src="autodarts-input.js"></script>
+    <script src="live-board.js?v=65"></script>
     <script>
         // ── AUTODARTS INPUT (singles: vs. bot, member vs. member, online) ──
         // Collects the darts of a visit and submits the visit total through
@@ -428,11 +430,18 @@
                 const el = document.getElementById('input-preview');
                 if (el) el.innerText = `${AutodartsInput.formatDarts(visit)} = ${sum}`;
                 if (window.BoardCast) BoardCast.setVisit(visit);
+                announce(false, false);
+            }
+
+            // tells the desktop game view (game-desktop.js) about the darts of this visit
+            function announce(done, bust) {
+                window.dispatchEvent(new CustomEvent('fc-visit', { detail: { darts: visit.slice(), done, bust } }));
             }
 
             function submitVisit(points, bust) {
                 // the board display keeps showing this visit until the darts are pulled
                 if (window.BoardCast) BoardCast.setVisit(visit, bust ? 'BUST' : null);
+                announce(true, !!bust);
                 // ended before the third dart → the rest of this visit belongs
                 // to nobody; wait until the darts are pulled
                 ignoreUntilTakeout = visit.length < 3;
@@ -478,6 +487,7 @@
                 const wasWaiting = ignoreUntilTakeout;
                 ignoreUntilTakeout = false;
                 if (window.BoardCast) BoardCast.setVisit([]);
+                if (visit.length === 0) window.dispatchEvent(new CustomEvent('fc-visit', { detail: { darts: [], done: false, bust: false } }));
                 if (wasWaiting || !canTakeInput() || !myTurn()) return;
                 const team = gameState.currentIdx;
                 if (visit.length > 0 && visitKey === team + ':' + gameState.scores[team]) {

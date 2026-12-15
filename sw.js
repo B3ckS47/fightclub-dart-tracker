@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v64';
+const CACHE_NAME = 'flightclub-v65';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -20,6 +20,18 @@ const ASSETS = [
     BASE + '/desktop.css',
     BASE + '/shell.js',
     BASE + '/home-desktop.js',
+    BASE + '/game-desktop.js',
+    BASE + '/training-desktop.js',
+    BASE + '/training-kit.js',
+    BASE + '/live-board.js',
+    BASE + '/training-page-desktop.js',
+    BASE + '/session-review.js',
+    BASE + '/training-plan.html',
+    BASE + '/training-plan.js',
+    BASE + '/training-plan.css',
+    BASE + '/stats-desktop.js',
+    BASE + '/training-stats.html',
+    BASE + '/training.html',
     BASE + '/img/crest.png',
     BASE + '/img/start.jpg',
     BASE + '/img/login.jpg',
@@ -77,7 +89,7 @@ self.addEventListener('fetch', event => {
                 caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
                 return response;
             })
-            .catch(() => caches.match(event.request))
+            .catch(() => caches.match(event.request, { ignoreSearch: true }))
     );
 });
 // ── PUSH NOTIFICATION HANDLER ──

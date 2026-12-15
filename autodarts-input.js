@@ -90,7 +90,9 @@
                     number:     row.number || 0,
                     multiplier: row.multiplier || 0,
                     points:     row.points || 0,
-                    adName:     row.ad_name || null
+                    adName:     row.ad_name || null,
+                    x:          typeof row.x === 'number' ? row.x : null,   // for the live dartboard
+                    y:          typeof row.y === 'number' ? row.y : null
                 };
                 const corrected = dart.adName && dart.adName !== dart.name;
                 renderChip(corrected

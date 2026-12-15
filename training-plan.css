@@ -1,0 +1,66 @@
+/* ── TRAINING PLAN (training-plan.html) ──
+   Phones: one day below the other. From 1024px: the week as seven columns. */
+.tpl { display: flex; flex-direction: column; gap: 14px; }
+.tpl-bar-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.tpl-weeknav, .tpl-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tpl-weeknav span { font-weight: 700; font-size: 15px; color: var(--text-primary); min-width: 0; }
+.tpl-icon { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font-size: 22px; line-height: 1; cursor: pointer; }
+.tpl-ghost { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit; }
+.tpl-ghost:disabled { opacity: .45; cursor: default; }
+.tpl-fill { min-height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: var(--fc-signal, #FFC531); color: #1A1300; font-weight: 800; font-size: 15px; cursor: pointer; font-family: inherit; }
+.tpl-notice { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--bg-element); color: var(--text-secondary); font-size: 14px; }
+.tpl-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; }
+.tpl-settings > div > span { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+.tpl-seg { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 12px; }
+.tpl-seg button { min-width: 40px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit; }
+.tpl-seg button[aria-pressed="true"] { background: var(--fc-ink, var(--text-primary)); color: var(--fc-ink-text, var(--bg)); }
+.tpl-progress { margin-left: auto; display: flex; flex-direction: column; gap: 6px; min-width: 200px; font-size: 14px; color: var(--text-secondary); }
+.tpl-progress strong { color: var(--text-primary); }
+.tpl-bar { display: block; height: 8px; border-radius: 4px; background: var(--bg-element); overflow: hidden; }
+.tpl-bar i { display: block; height: 100%; background: var(--green); border-radius: 4px; }
+.tpl-grid { display: flex; flex-direction: column; gap: 12px; }
+.tpl-day { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tpl-day.is-today { border-color: var(--fc-primary, var(--accent)); box-shadow: inset 0 0 0 1px var(--fc-primary, var(--accent)); }
+.tpl-day.is-off { opacity: .6; }
+.tpl-day header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 2px 4px; }
+.tpl-day header span { font-weight: 700; font-size: 15px; color: var(--text-primary); }
+.tpl-day header small { font-size: 12px; color: var(--text-secondary); }
+.tpl-items { display: flex; flex-direction: column; gap: 8px; }
+.tpl-rest { margin: 0; padding: 14px 4px; font-size: 13px; color: var(--text-secondary); text-align: center; border: 1px dashed var(--border); border-radius: 10px; }
+.tpl-item { position: relative; border-radius: 12px; padding: 10px 12px 12px; background: var(--bg); border-left: 4px solid var(--fc-primary, var(--accent)); display: flex; flex-direction: column; gap: 4px; }
+.tpl-item--weak { border-left-color: var(--fc-signal, #FFC531); }
+.tpl-item--strong { border-left-color: var(--green); }
+.tpl-item--mix { border-left-color: var(--fc-primary, var(--accent)); }
+.tpl-item--own { border-left-color: var(--text-secondary); }
+.tpl-item.is-done { opacity: .75; }
+.tpl-item-top { display: flex; justify-content: space-between; align-items: center; }
+.tpl-tag { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+.tpl-item strong { font-size: 15px; color: var(--text-primary); }
+.tpl-focus { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.tpl-why { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+.tpl-x { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 18px; cursor: pointer; }
+.tpl-x:hover { background: var(--bg-element); color: var(--red); }
+.tpl-start { align-self: flex-start; margin-top: 4px; padding: 6px 12px; border-radius: 8px; background: var(--fc-primary-soft, var(--bg-element)); color: var(--fc-primary-text, var(--accent)); font-weight: 700; font-size: 13px; text-decoration: none; }
+.tpl-done { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--green); }
+.tpl-add { min-height: 36px; border: 1px dashed var(--border); border-radius: 10px; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit; }
+.tpl-add:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+.tpl-add-list { display: flex; flex-direction: column; gap: 4px; }
+.tpl-add-list button { text-align: left; min-height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.tpl-add-list button:hover { border-color: var(--fc-primary, var(--accent)); }
+.tpl-add-list .tpl-add-cancel { color: var(--text-secondary); border-style: dashed; }
+.tpl-coach-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.tpl-coach-card h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary); }
+.tpl-coach { display: grid; gap: 14px 28px; }
+.tpl-coach h3 { margin: 0 0 6px; font-size: 14px; color: var(--text-secondary); }
+.tpl-coach ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text-secondary); }
+.tpl-coach li strong { color: var(--text-primary); margin-right: 4px; }
+.tpl-coach > .tpl-why { grid-column: 1 / -1; font-size: 13px; }
+.tpl button:focus-visible, .tpl a:focus-visible { outline: 3px solid var(--fc-primary, var(--accent)); outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+    html.fc-p-training-plan .app-wrapper { max-width: 1480px; }
+    .tpl-intro { display: none !important; }
+    .tpl-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: start; }
+    .tpl-day { min-height: 260px; }
+    .tpl-coach { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

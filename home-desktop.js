@@ -59,7 +59,7 @@
         // Photo from Gemini, shown only once the file exists
         const img = new Image();
         img.onload = () => { const el = $('dh-photo'); el.style.setProperty('--dh-photo', `url("${img.src}")`); el.hidden = false; };
-        img.src = 'img/start.jpg';
+        img.src = 'img/start.jpg?v=2';
     }
 
     async function form(user) {
