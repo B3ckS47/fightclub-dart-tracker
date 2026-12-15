@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="desktop.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +16,8 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
+    <script src="shell.js"></script>
+    <script src="home-desktop.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="online-game.js"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -68,6 +71,57 @@
                 </div>
             </div>
         </nav>
+
+        <!-- DESKTOP START PAGE (from 1024px, see desktop.css + home-desktop.js) -->
+        <section class="dh" aria-labelledby="dh-title">
+            <header class="dh-head">
+                <div>
+                    <div class="dh-date" id="dh-date"></div>
+                    <h1 class="dh-title" id="dh-title">Hallo</h1>
+                </div>
+                <span class="dh-status dh-member-only" id="dh-ad"><i></i><span>Autodarts nicht verknüpft</span></span>
+            </header>
+
+            <section class="dh-hero" aria-label="Spiel starten">
+                <div class="dh-hero-main">
+                    <div>
+                        <div class="dh-kicker">Neues Spiel</div>
+                        <div class="dh-big">501</div>
+                        <div class="dh-sub">Startpunkte, Check-out und Legs wählst du im nächsten Schritt</div>
+                    </div>
+                    <div>
+                        <div class="dh-label" id="dh-opp-label">Gegner</div>
+                        <div class="dh-seg" id="dh-opp" role="group" aria-labelledby="dh-opp-label">
+                            <button type="button" data-opp="member" aria-pressed="true">Mitglied</button>
+                            <button type="button" data-opp="bot" aria-pressed="false">Bot</button>
+                            <button type="button" data-opp="online" aria-pressed="false">Online</button>
+                            <button type="button" data-opp="doubles" aria-pressed="false">Doppel</button>
+                        </div>
+                    </div>
+                    <div class="dh-actions">
+                        <button type="button" class="dh-btn dh-btn--primary" id="dh-start">Weiter zum Spiel</button>
+                        <a class="dh-btn dh-btn--secondary" href="training.html">Training wählen</a>
+                    </div>
+                </div>
+                <div class="dh-photo" id="dh-photo" role="img" aria-label="Darts im Board" hidden></div>
+            </section>
+
+            <div class="dh-grid">
+                <section class="dh-card dh-member-only" aria-labelledby="dh-form-h">
+                    <div class="dh-card-head"><h2 id="dh-form-h">Deine Form</h2><a href="training-stats.html">Mein Training</a></div>
+                    <div id="dh-form-body"><p class="dh-empty">Lädt …</p></div>
+                </section>
+                <section class="dh-card dh-member-only" aria-labelledby="dh-rank-h">
+                    <div class="dh-card-head"><h2 id="dh-rank-h">Rangliste</h2><a href="dashboard.html">Alle Spieler</a></div>
+                    <div class="dh-rank" id="dh-rank"><p class="dh-empty">Lädt …</p></div>
+                </section>
+                <section class="dh-card dh-next" aria-labelledby="dh-next-h">
+                    <div class="dh-card-head"><h2 id="dh-next-h">Als Nächstes</h2><a href="schedule.html">Alle Termine</a></div>
+                    <div id="dh-next-slot"></div>
+                    <a class="dh-fines dh-member-only" id="dh-fines" href="fines.html"><span>Strafenkasse</span></a>
+                </section>
+            </div>
+        </section>
 
         <div class="menu-wrapper">
             <!-- Next Appointment Teaser -->
@@ -186,6 +240,8 @@
 
         function showMenu(user) {
             document.getElementById('menu-page').style.display = 'block';
+            if (window.fcShellRefresh) fcShellRefresh();
+            if (window.FcHome) FcHome.init(user);
             document.getElementById('menu-user-display').textContent = user.username.toUpperCase();
 
             // ipad role: only show "Neues Spiel" + Turniere

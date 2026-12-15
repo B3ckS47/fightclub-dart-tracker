@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="desktop.css">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
+    <script src="shell.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="checkout.js"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -561,16 +563,22 @@
         })();
     </script>
     <script>
-        // Handle Training-Dashboard deep link — game.html?opponent=bot
-        // pre-selects the Bot/Training tab instead of requiring a manual switch
+        // Deep links from the training page and the desktop start page:
+        // game.html?opponent=bot|online|member pre-selects the opponent tab,
+        // game.html?game_type=doubles the doubles mode (not for tournaments,
+        // which handle game_type above)
         (function() {
             var p = new URLSearchParams(window.location.search);
-            if (p.get('opponent') !== 'bot') return;
+            if (p.get('tournament_match_id')) return;
+            var opp = p.get('opponent');
+            var doubles = p.get('game_type') === 'doubles';
+            if (['bot', 'online', 'member'].indexOf(opp) === -1 && !doubles) return;
             window.addEventListener('DOMContentLoaded', function() {
                 var interval = setInterval(function() {
-                    if (typeof setOpponentType === 'function') {
+                    if (typeof setOpponentType === 'function' && typeof setGameType === 'function') {
                         clearInterval(interval);
-                        setOpponentType('bot');
+                        if (doubles) setGameType('doubles');
+                        else setOpponentType(opp);
                     }
                 }, 100);
             });

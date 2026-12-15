@@ -1,0 +1,137 @@
+// ── DESKTOP SHELL ──
+// Builds the fixed sidebar of the desktop design (desktop.css, from 1024px).
+// Loaded in the <head> of every page right after ui-utils.js. On phones and
+// tablets the sidebar is hidden by CSS and the old top bars stay as they are.
+//  - Menu entries depend on the role, like the tiles on the start page
+//  - While a game or training is running the sidebar shrinks to icons
+(function () {
+    'use strict';
+
+    const html = document.documentElement;
+
+    function currentUser() {
+        try {
+            const raw = window.fcGetUser ? window.fcGetUser() : sessionStorage.getItem('fc47_user');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+    }
+
+    let user = currentUser();
+    if (!user) html.classList.add('fc-nouser');
+
+    const page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
+    const SECTION = {
+        index: 'start', game: 'spielen', spectator: 'spielen',
+        training: 'training', 'training-clock': 'training', 'training-bobs27': 'training',
+        'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
+        'training-calc': 'training', 'training-stats': 'training',
+        tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
+        dashboard: 'statistik', 'player-profile': 'statistik',
+        punkte: 'punkte', schedule: 'termine',
+        fines: 'strafen', 'fines-detail': 'strafen',
+        spieltag: 'spieltage', 'spieltag-detail': 'spieltage',
+        admin: 'admin', settings: 'einstellungen'
+    };
+    const active = SECTION[page] || '';
+
+    const I = {
+        start:     'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+        spielen:   'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 12h.01',
+        training:  'M4 19V9M10 19V5M16 19v-7M22 19H2',
+        turniere:  'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8',
+        statistik: 'M3 3v18h18M7 15l4-5 3 3 5-6',
+        punkte:    'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
+        termine:   'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
+        strafen:   'M3 7h18v12H3zM16 13h2M3 10h18',
+        spieltage: 'M9 4h6v3H9zM6 6h3M15 6h3M6 6v14h12V6M9 12h6M9 16h4',
+        admin:     'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z',
+        einstellungen: 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',
+        board:     'M3 5h18v12H3zM8 21h8M12 17v4',
+        logout:    'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10'
+    };
+    const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+    function entries() {
+        if (!user) return [];
+        if (user.role === 'ipad') {
+            return [['start', 'Start', 'index.html'], ['spielen', 'Spielen', 'game.html'], ['turniere', 'Turniere', 'tournaments.html']];
+        }
+        const list = [
+            ['start', 'Start', 'index.html'],
+            ['spielen', 'Spielen', 'game.html'],
+            ['training', 'Training', 'training.html'],
+            ['turniere', 'Turniere', 'tournaments.html'],
+            ['statistik', 'Statistik', 'dashboard.html'],
+            ['punkte', 'Vereinspunkte', 'punkte.html'],
+            ['termine', 'Termine', 'schedule.html'],
+            ['strafen', 'Strafenkasse', 'fines.html']
+        ];
+        if (user.role === 'admin') {
+            list.push(null, ['spieltage', 'Spieltagsplanung', 'spieltag.html'], ['admin', 'Verwaltung', 'admin.html']);
+        }
+        return list;
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function build() {
+        if (!user || document.querySelector('.fc-sidebar')) return;
+        const name = user.username || 'Profil';
+        const initials = name.slice(0, 2).toUpperCase();
+        const role = user.role === 'admin' ? 'Admin' : user.role === 'ipad' ? 'Vereins-iPad' : 'Mitglied';
+        const nav = entries().map(e => e === null
+            ? '<div class="fc-nav-sep" role="separator"></div>'
+            : `<a href="${e[2]}" aria-label="${e[1]}"${e[0] === active ? ' aria-current="page"' : ''}>${icon(I[e[0]])}<span>${e[1]}</span></a>`
+        ).join('');
+
+        const aside = document.createElement('aside');
+        aside.className = 'fc-sidebar';
+        aside.setAttribute('aria-label', 'Hauptmenü');
+        aside.innerHTML = `
+            <a class="fc-brand" href="index.html" aria-label="Flight Club 47, Start">
+                <img src="img/crest.png" alt=""><span>Flight Club<br><b>47</b></span>
+            </a>
+            <nav class="fc-nav">${nav}</nav>
+            <div class="fc-sidebar-foot">
+                ${user.role === 'ipad' ? '' : `<a class="fc-board" href="anzeige.html" aria-label="Punkteanzeige am Board">${icon(I.board)}<span>Punkteanzeige</span></a>`}
+                <a href="settings.html" aria-label="Einstellungen"${active === 'einstellungen' ? ' aria-current="page"' : ''}>${icon(I.einstellungen)}<span>Einstellungen</span></a>
+                <div class="fc-user">
+                    <div class="fc-user-avatar">${esc(initials)}</div>
+                    <div class="fc-user-text"><strong>${esc(name)}</strong><span>${role}</span></div>
+                    <button type="button" class="fc-logout" aria-label="Abmelden" title="Abmelden">${icon(I.logout)}</button>
+                </div>
+            </div>`;
+        aside.querySelector('.fc-logout').addEventListener('click', () => {
+            if (typeof window.fcRemoveUser === 'function') window.fcRemoveUser();
+            else { localStorage.removeItem('fc47_user'); sessionStorage.removeItem('fc47_user'); }
+            location.href = 'index.html';
+        });
+        document.body.insertBefore(aside, document.body.firstChild);
+    }
+
+    // Slim sidebar while a game (game.html) or a training (#play-view) runs
+    function watchSlim() {
+        const view = document.getElementById('active-game-view') || document.getElementById('play-view');
+        if (!view) return;
+        // both start hidden with an inline display:none; the game view is
+        // shown by clearing it, #play-view by setting display:block
+        const update = () => html.classList.toggle('fc-slim', view.style.display !== 'none');
+        update();
+        new MutationObserver(update).observe(view, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+
+    // index.html logs in without a reload: it calls this afterwards
+    window.fcShellRefresh = function () {
+        user = currentUser();
+        html.classList.toggle('fc-nouser', !user);
+        build();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => { build(); watchSlim(); });
+    } else {
+        build(); watchSlim();
+    }
+})();
