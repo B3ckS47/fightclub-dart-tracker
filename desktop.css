@@ -51,6 +51,8 @@
     --fc-hero-chip:    #1C38B8;
     --fc-hero-line:    #4A66E6;
     --fc-signal:       #FFC531;
+    --fc-signal-soft:  #3A3214;
+    --fc-signal-text:  #FFD666;
     --fc-ink:          #E8EDF7;   /* selected segment */
     --fc-ink-text:     #0B1222;
     --fc-dim:          #7C89A6;
@@ -87,6 +89,8 @@
     --fc-hero-chip:    #1D2D52;
     --fc-hero-line:    #22335C;
     --fc-signal:       #FFC531;
+    --fc-signal-soft:  #FFF3CC;
+    --fc-signal-text:  #6B4E00;
     --fc-ink:          #0C1B3A;
     --fc-ink-text:     #FFFFFF;
     --fc-dim:          #66748F;
@@ -524,7 +528,9 @@ html.fc-home .dh { display: flex; }
 .dh-btn--primary { background: var(--fc-primary); color: #FFFFFF; border: 0; font-stretch: 112%; }
 .dh-btn--secondary { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-light); font-size: 15px; font-weight: 600; }
 .dh-photo { min-height: 300px; background: var(--bg-hover) center / cover no-repeat; background-image: var(--dh-photo, none); }
-.dh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.dh-grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.dh-grid > .dh-card { flex: 1 1 260px; }
+.dh-grid > .dh-next { flex-grow: 1.35; }
 .dh-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .dh-card h2 { margin: 0; font: 700 18px var(--font-body); color: var(--text-primary); }
 .dh-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -539,13 +545,64 @@ html.fc-home .dh { display: flex; }
 .dh-kpis strong { display: block; font: 800 22px var(--font-display); font-stretch: 125%; color: var(--text-primary); }
 .dh-kpis span { font-size: 13px; color: var(--text-secondary); }
 .dh-rank { display: flex; flex-direction: column; gap: 2px; }
-.dh-rank a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: 8px; color: var(--text-primary); text-decoration: none; }
+.dh-rank a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 10px; border-radius: 10px; color: var(--text-primary); text-decoration: none; }
 .dh-rank a:hover, .dh-rank a.is-me { background: var(--bg-element); }
-.dh-rank b { width: 22px; font: 800 15px var(--font-display); font-stretch: 125%; color: var(--text-secondary); }
-.dh-rank span { flex: 1; font-weight: 600; }
-.dh-rank em { font: 800 15px var(--font-display); font-stretch: 125%; font-style: normal; }
-.dh-next .menu-wrapper { display: flex; flex-direction: column; gap: 10px; }
-.dh-next .next-appt-card { margin: 0 !important; }
+.dh-rank b { width: 16px; font: 800 15px var(--font-display); font-stretch: 125%; color: var(--text-secondary); }
+.dh-rank span:not(.dh-av) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dh-rank span strong { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-rank span small { font-size: 13px; color: var(--text-secondary); }
+.dh-rank em { font: 800 16px var(--font-display); font-stretch: 125%; font-style: normal; }
+.dh-av, .fc-avatar { --ring: transparent; width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 13px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--ring); }
+.dh-av img, .fc-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.dh-av.is-gold, .fc-table--rank tbody tr:nth-child(1) .fc-avatar { --ring: #E3B23C; }
+.dh-av.is-silver, .fc-table--rank tbody tr:nth-child(2) .fc-avatar { --ring: #A7B1C2; }
+.dh-av.is-bronze, .fc-table--rank tbody tr:nth-child(3) .fc-avatar { --ring: #C27A47; }
+
+/* ── START: "Als Nächstes" as rows with a date block ─────── */
+.dh-next .menu-wrapper { display: flex; flex-direction: column; gap: 0; }
+.dh-next #next-appt-card { display: none !important; }
+.dh-rows { display: flex; flex-direction: column; }
+.dh-card.dh-next { gap: 0; }
+.dh-next > .dh-card-head { margin-bottom: 4px; }
+.dh-next > .dh-fines { margin-top: 10px; }
+.dh-rows:empty, #dh-next-slot:not(:has(.live-game-card, .online-invite-card)) { display: none; }
+.dh-row, .dh-next .next-appt-card {
+    display: flex !important; align-items: center; gap: 14px;
+    margin: 0 !important; padding: 12px 0 !important; min-height: 72px;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    color: var(--text-primary); text-decoration: none;
+}
+.dh-row:hover { background: transparent; }
+.dh-next .dh-fines { border-top: 0; padding-top: 4px; }
+.dh-row:hover .dh-row-main strong { color: var(--accent); }
+.dh-cal { width: 52px; flex: none; text-align: center; border-radius: 12px; padding: 7px 0; background: var(--bg-element); color: var(--text-primary); }
+.dh-cal small { display: block; font-size: 13px; font-weight: 600; }
+.dh-cal strong { display: block; font: 900 22px/1 var(--font-display); font-stretch: 112%; }
+.dh-cal--blue { background: var(--fc-primary-soft); color: var(--fc-primary-text); }
+.dh-cal--signal, .dh-cal--live { background: var(--fc-signal-soft); color: var(--fc-signal-text); }
+.dh-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dh-row-main strong { font-weight: 700; line-height: 1.25; }
+.dh-row-main small { font-size: 14px; line-height: 1.35; color: var(--text-secondary); }
+.dh-row[href="schedule.html"] .dh-row-main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-state { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+.dh-state b { font-weight: 700; color: var(--text-primary); }
+.dh-state b.dh-state--yes { color: var(--green); }
+.dh-pill { flex: none; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.dh-pill--signal { background: var(--fc-signal); color: #1A1300; }
+/* live games and online invites that index.html drops into the card */
+.dh-next .next-appt-row { display: flex !important; align-items: center; gap: 14px; width: 100%; }
+.dh-next .live-teaser-left, .dh-next .next-appt-left { flex: 1; min-width: 0; display: flex !important; align-items: center; gap: 14px; }
+.dh-next .live-teaser-badge, .dh-next .online-invite-card .appt-type-badge {
+    width: 52px; flex: none; text-align: center; border-radius: 12px; padding: 14px 0 !important;
+    background: var(--fc-signal-soft) !important; color: var(--fc-signal-text) !important;
+    font-size: 13px; font-weight: 800; animation: none !important;
+}
+.dh-next .next-appt-title, .dh-next .live-teaser-names { white-space: normal; overflow: visible; font-weight: 700; }
+.dh-next .next-appt-arrow { display: none; }
+.dh-next .online-invite-card .next-appt-row { flex-wrap: wrap; }
+.dh-next .online-invite-actions { display: flex; gap: 8px; padding-left: 66px; }
+.dh-next .online-invite-actions .btn { width: auto; min-height: 36px; padding: 6px 14px; }
 .dh-fines { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: 1px solid var(--border); padding-top: 12px; color: var(--text-primary); text-decoration: none; font-weight: 600; }
 .dh-fines strong { font: 800 16px var(--font-display); font-stretch: 125%; }
 .dh-empty { font-size: 14px; color: var(--text-secondary); }
@@ -634,12 +691,6 @@ html.fc-p-training .app-wrapper > .card:first-child { display: none; }
 #admin-bulk-section p { flex-basis: 100%; text-align: right; }
 .schedule-new-wrap .btn, #create-btn-wrap .btn { background: var(--fc-primary); color: #FFFFFF; }
 
-/* ── START: next appointment in the narrow card ──────────── */
-.dh-next .next-appt-card { padding: 14px 16px !important; }
-.dh-next .next-appt-row { display: grid !important; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
-.dh-next .next-appt-left { grid-column: 1 / -1; min-width: 0; }
-.dh-next .next-appt-title, .dh-next .live-teaser-names { white-space: normal; overflow: visible; font-weight: 700; }
-.dh-next .next-appt-center { text-align: left; }
 .dh-photo { min-height: 320px; }
 
 /* ── SETTINGS: profile as a row instead of a big centered block ── */
@@ -668,7 +719,6 @@ html.fc-p-training .app-wrapper > .card:first-child { display: none; }
 .fc-table .fc-rank { text-align: left; width: 56px; color: var(--text-secondary); font: 800 15px var(--font-display); font-stretch: 125%; }
 .fc-table tbody tr:nth-child(-n+3) .fc-rank { color: var(--text-primary); }
 .fc-player { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; color: var(--text-primary); text-decoration: none; }
-.fc-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 13px; font-weight: 700; }
 .fc-avatar img { width: 100%; height: 100%; object-fit: cover; }
 #player-list-box { margin-top: 8px; }
 .player-tab-switch { max-width: 420px; }

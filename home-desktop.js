@@ -12,6 +12,12 @@
 
     const $ = id => document.getElementById(id);
     const fmt1 = n => Number(n).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    // Profile picture, initials as fallback; podium places get a coloured ring
+    const avatar = (name, url, i) => {
+        const ring = i === 0 ? ' is-gold' : i === 1 ? ' is-silver' : i === 2 ? ' is-bronze' : '';
+        const inner = url ? `<img src="${esc(url)}" alt="" loading="lazy">` : esc((name || '?').slice(0, 2).toUpperCase());
+        return `<span class="dh-av${ring}">${inner}</span>`;
+    };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // The old menu (with its live/invite/appointment teasers, which other
@@ -95,7 +101,7 @@
         const box = $('dh-rank');
         try {
             const [pRes, hist, uRes] = await Promise.all([
-                supa.from('players').select('id, name'),
+                supa.from('players').select('id, name, avatar_url'),
                 fetchAllRows(() => supa.from('game_history').select('player_id, avg_game, is_win').order('id')),
                 supa.from('app_users').select('player_id').not('player_id', 'is', null)
             ]);
@@ -104,7 +110,7 @@
                 const h = hist.filter(r => r.player_id === p.id);
                 const n = h.length;
                 return {
-                    id: p.id, name: p.name, n,
+                    id: p.id, name: p.name, avatar: p.avatar_url, n,
                     win: n ? Math.round(h.filter(r => r.is_win).length / n * 100) : 0,
                     avg: n ? h.reduce((s, r) => s + (r.avg_game || 0), 0) / n : 0
                 };
@@ -114,11 +120,95 @@
             if (rows.length === 0) { box.innerHTML = '<p class="dh-empty">Noch keine Spiele im Verein.</p>'; return; }
             box.innerHTML = rows.map((r, i) => `
                 <a href="player-profile.html?id=${encodeURIComponent(r.id)}"${String(r.id) === String(user.player_id) ? ' class="is-me"' : ''}>
-                    <b>${i + 1}</b><span>${esc(r.name)}</span><em>${r.win} %</em>
+                    <b>${i + 1}</b>${avatar(r.name, r.avatar, i)}
+                    <span><strong>${esc(r.name)}</strong><small>Ø ${fmt1(r.avg)} in ${r.n} Spielen</small></span>
+                    <em>${r.win} %</em>
                 </a>`).join('');
         } catch (e) {
             box.innerHTML = '<p class="dh-empty">Rangliste konnte nicht geladen werden.</p>';
         }
+    }
+
+    // "Als Nächstes": running tournament with your next match, then the next
+    // three appointments with your vote. Live games and online invites from
+    // index.html keep landing in #dh-next-slot above this list.
+    const TYPES = {
+        Training:   { label: 'Training', tone: 'blue' },
+        Gameday:    { label: 'Spieltag', tone: 'signal' },
+        Tournament: { label: 'Turnier',  tone: 'signal' },
+        Event:      { label: 'Event',    tone: 'grey' }
+    };
+    const startOf = a => new Date(a.start_time || a.date);
+    const endOf = a => {
+        if (a.end_time) return new Date(a.end_time);
+        const d = startOf(a);
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    };
+    const sameDay = (a, b) => a.toDateString() === b.toDateString();
+
+    async function upcoming(user) {
+        const box = $('dh-appts');
+        const now = new Date();
+        const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
+        const { data, error } = await supa.from('appointments')
+            .select('*').gte('date', from).order('date', { ascending: true }).limit(8);
+        if (error) { box.innerHTML = '<p class="dh-empty">Termine konnten nicht geladen werden.</p>'; return; }
+        const list = (data || []).filter(a => endOf(a) > now)
+            .sort((a, b) => startOf(a) - startOf(b)).slice(0, 3);
+        if (list.length === 0) {
+            box.innerHTML = '<p class="dh-empty">Keine Termine geplant. Neue Termine siehst du hier, sobald sie angelegt sind.</p>';
+            return;
+        }
+        const { data: votes } = await supa.from('appointment_votes')
+            .select('appointment_id, user_id, vote').in('appointment_id', list.map(a => a.id));
+        const canVote = user.role !== 'ipad';
+        box.innerHTML = list.map(a => {
+            const t = TYPES[a.type] || TYPES.Event;
+            const start = startOf(a);
+            const v = (votes || []).filter(x => String(x.appointment_id) === String(a.id));
+            const yes = v.filter(x => x.vote === 'yes').length;
+            const mine = v.find(x => x.user_id === user.id);
+            const running = start <= now;
+            const day = running ? 'Jetzt' : sameDay(start, now) ? 'Heute'
+                : start.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+            const time = a.start_time ? start.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'ganztägig';
+            const count = `${yes} ${yes === 1 ? 'Zusage' : 'Zusagen'}`;
+            const sub = [time, a.place].filter(Boolean).map(esc).join(', ');
+            let mark = '';
+            if (canVote && !mine) mark = '<span class="dh-pill dh-pill--signal">Abstimmen</span>';
+            else if (mine && mine.vote === 'yes') mark = '<b class="dh-state--yes">Du bist dabei</b>';
+            else if (mine) mark = '<b>Abgesagt</b>';
+            const state = `<span class="dh-state">${mark}<small>${count}</small></span>`;
+            return `
+                <a class="dh-row" href="schedule.html">
+                    <span class="dh-cal dh-cal--${t.tone}"><small>${esc(day)}</small><strong>${start.getDate()}</strong></span>
+                    <span class="dh-row-main"><strong>${esc(a.title)}</strong><small>${sub}</small></span>
+                    ${state}
+                </a>`;
+        }).join('');
+    }
+
+    async function tournamentNext(user) {
+        const box = $('dh-tourn');
+        const { data: ts } = await supa.from('tournaments').select('id, name').eq('status', 'active');
+        if (!ts || ts.length === 0) return;
+        const { data: ms } = await supa.from('tournament_matches')
+            .select('tournament_id, round, status, p1_id, p2_id')
+            .in('tournament_id', ts.map(t => t.id)).eq('status', 'pending');
+        const me = String(user.player_id);
+        const mine = (ms || []).filter(m => m.p1_id && m.p2_id && (String(m.p1_id) === me || String(m.p2_id) === me));
+        const ids = new Set(mine.map(m => m.tournament_id));
+        const show = ts.filter(t => ids.has(t.id)).slice(0, 1);
+        if (show.length === 0) return;
+        const t = show[0];
+        const m = mine.find(x => x.tournament_id === t.id);
+        const oppId = String(m.p1_id) === me ? m.p2_id : m.p1_id;
+        const { data: opp } = await supa.from('players').select('name').eq('id', oppId).maybeSingle();
+        box.innerHTML = `
+            <a class="dh-row" href="tournament-view.html?id=${encodeURIComponent(t.id)}">
+                <span class="dh-cal dh-cal--live"><small>Live</small><strong>R${esc(m.round || 1)}</strong></span>
+                <span class="dh-row-main"><strong>${esc(t.name)}</strong><small>Turnier läuft, dein nächstes Spiel gegen ${esc(opp ? opp.name : 'offen')}</small></span>
+            </a>`;
     }
 
     async function fines(user) {
@@ -147,8 +237,9 @@
         quickStart();
         const isIpad = user.role === 'ipad';
         document.querySelectorAll('.dh-member-only').forEach(el => { el.hidden = isIpad || !user.player_id; });
+        upcoming(user);
         if (!isIpad && user.player_id) {
-            form(user); ranking(user); fines(user); autodarts(user);
+            form(user); ranking(user); fines(user); autodarts(user); tournamentNext(user);
         }
     }
 
