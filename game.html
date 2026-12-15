@@ -390,6 +390,79 @@
     <script src="game-logic.js"></script>
     <script src="ui-manager-game.js"></script>
     <script src="online-game.js"></script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT (training vs. bot) ──
+        // Collects the darts of the member's visit and submits the visit total
+        // through quickScore(), like a tap on the keypad. Checkout and bust are
+        // decided per dart, so a double-out finish needs a real double.
+        (function () {
+            const raw  = fcGetUser();
+            const user = raw ? JSON.parse(raw) : null;
+            if (!user || !user.player_id || !window.AutodartsInput) return;
+
+            let visit      = [];
+            let visitStart = null; // remaining score when the visit started
+
+            const isOpen = id => document.getElementById(id).style.display === 'flex';
+            function canTakeInput() {
+                return gameState.opponentType === 'bot'
+                    && gameState.gameType === 'singles'
+                    && document.getElementById('active-game-view').style.display !== 'none'
+                    && !gameState.ausbullenActive
+                    && !isOpen('leg-modal-overlay') && !isOpen('match-modal-overlay') && !isOpen('exit-modal-overlay');
+            }
+
+            function showVisit(sum) {
+                const el = document.getElementById('input-preview');
+                if (el) el.innerText = `${AutodartsInput.formatDarts(visit)} = ${sum}`;
+            }
+
+            function submitVisit(points) {
+                visit = [];
+                visitStart = null;
+                quickScore(points);
+            }
+
+            // A value submitTurn() treats as a bust (it only knows totals):
+            // overshooting by one, or — at 180/181 — leaving exactly 1.
+            function bustValue(remaining) {
+                return remaining + 1 <= 180 ? remaining + 1 : remaining - 1;
+            }
+
+            function onDart(dart) {
+                if (!canTakeInput()) return;
+                if (gameState.currentIdx !== 0) {
+                    showToast('🤖 Der Bot ist dran – Wurf nicht gezählt');
+                    return;
+                }
+                const remaining = gameState.scores[0];
+                if (visitStart !== remaining) { visit = []; visitStart = remaining; } // new visit or manual input in between
+
+                visit.push(dart);
+                const sum  = visit.reduce((s, d) => s + d.points, 0);
+                const rest = remaining - sum;
+                const doubleOut = gameState.mode === 'double';
+
+                const bust = rest < 0 || (doubleOut && (rest === 1 || (rest === 0 && dart.multiplier !== 2)));
+                if (bust)               { submitVisit(bustValue(remaining)); return; }
+                if (rest === 0)         { submitVisit(sum); return; }
+                if (visit.length === 3) { submitVisit(sum); return; }
+                showVisit(sum);
+            }
+
+            // Darts pulled before three were detected (e.g. a bounce-out):
+            // count the visit with what we have.
+            function onTakeout() {
+                if (!canTakeInput() || gameState.currentIdx !== 0) return;
+                if (visit.length > 0 && visitStart === gameState.scores[0]) {
+                    submitVisit(visit.reduce((s, d) => s + d.points, 0));
+                }
+            }
+
+            AutodartsInput.init({ supa, playerId: user.player_id, onDart, onTakeout });
+        })();
+    </script>
 
     <script>
         (function() {

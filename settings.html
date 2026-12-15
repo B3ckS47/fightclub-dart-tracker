@@ -110,6 +110,40 @@
             <p id="push-msg" class="settings-msg" style="margin-top:10px;"></p>
         </div>
 
+        <!-- AUTODARTS -->
+        <div class="card" id="autodarts-card" style="display:none;">
+            <h2 class="card-title">AUTODARTS</h2>
+            <div class="divider"></div>
+            <p class="muted-text" style="font-size:0.85rem; margin:8px 0 12px;">
+                Mit Autodarts werden deine Darts automatisch erkannt und in FlightClub eingetragen –
+                beim Spiel gegen den Bot und bei Around the Clock.
+            </p>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <span id="autodarts-status-text" style="font-size:0.9rem; color:var(--text-secondary);">Lade Status…</span>
+                <button id="autodarts-link-btn" class="btn btn-primary" onclick="createAutodartsLink()" style="min-width:140px;">Verknüpfen</button>
+            </div>
+            <div id="autodarts-token-wrap" style="display:none; margin-top:14px;">
+                <h3 class="section-label">Dein Verknüpfungscode</h3>
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                    <input type="text" id="autodarts-token" class="input-field" readonly style="font-family:monospace;">
+                    <button class="btn btn-ghost btn-sm" onclick="copyAutodartsToken()">Kopieren</button>
+                </div>
+                <p class="muted-text" style="font-size:0.78rem; margin-top:6px;">
+                    Der Code wird nur jetzt angezeigt. Wer ihn kennt, kann Würfe für dich eintragen – also nicht weitergeben.
+                </p>
+            </div>
+            <div class="divider" style="margin-top:16px;"></div>
+            <h3 class="section-label" style="margin-top:12px;">Einrichtung (einmalig, am Rechner mit Autodarts)</h3>
+            <ol class="muted-text" style="font-size:0.85rem; margin:8px 0 0 18px; line-height:1.6;">
+                <li>Browser-Erweiterung <strong>Tampermonkey</strong> installieren.</li>
+                <li><a href="autodarts/flightclub-bridge.user.js" target="_blank" rel="noopener">FlightClub-Bridge installieren</a> und bestätigen.</li>
+                <li>play.autodarts.com öffnen, unten links auf <strong>„FlightClub“</strong> klicken und den Code einfügen.</li>
+                <li>Zum Spielen in Autodarts ein beliebiges Spiel starten (z.&nbsp;B. X01) und in FlightClub das Training öffnen.</li>
+            </ol>
+            <button id="autodarts-unlink-btn" class="btn btn-danger-outline btn-full" onclick="deleteAutodartsLink()" style="display:none; margin-top:16px;">Verknüpfung lösen</button>
+            <p id="autodarts-msg" class="settings-msg" style="margin-top:10px;"></p>
+        </div>
+
         <!-- SECURITY -->
         <div class="card">
             <h2 class="card-title">SICHERHEIT</h2>
@@ -198,6 +232,76 @@
         const roleBadge = document.getElementById('settings-role-badge');
         roleBadge.textContent = currentUser.role.toUpperCase();
         roleBadge.classList.add('role-badge', `role-badge--${currentUser.role}`);
+
+        // ── AUTODARTS LINK ──
+        // The token is only shown right after creating it (the database never
+        // returns it again) — see sql/autodarts-integration.sql.
+        async function loadAutodartsStatus() {
+            const statusEl  = document.getElementById('autodarts-status-text');
+            const linkBtn   = document.getElementById('autodarts-link-btn');
+            const unlinkBtn = document.getElementById('autodarts-unlink-btn');
+            const { data, error } = await supa.rpc('autodarts_link_status', { p_player_id: String(currentUser.player_id) });
+            if (error) {
+                statusEl.textContent = '⚠️ Autodarts-Anbindung ist noch nicht eingerichtet.';
+                linkBtn.style.display = 'none';
+                return;
+            }
+            const link = data && data[0];
+            if (link) {
+                const seen = link.last_seen_at
+                    ? 'zuletzt aktiv ' + new Date(link.last_seen_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
+                    : 'noch keine Würfe empfangen';
+                statusEl.textContent  = '✅ Verknüpft · ' + seen;
+                linkBtn.textContent   = 'Neuer Code';
+                unlinkBtn.style.display = 'block';
+            } else {
+                statusEl.textContent  = 'Nicht verknüpft';
+                linkBtn.textContent   = 'Verknüpfen';
+                unlinkBtn.style.display = 'none';
+            }
+        }
+
+        async function createAutodartsLink() {
+            const msgEl = document.getElementById('autodarts-msg');
+            const isRelink = document.getElementById('autodarts-unlink-btn').style.display === 'block';
+            if (isRelink) {
+                const ok = await showConfirm('Neuer Code', 'Der alte Code funktioniert danach nicht mehr. Du musst den neuen Code im Userscript eintragen.', '🎯');
+                if (!ok) return;
+            }
+            const { data, error } = await supa.rpc('autodarts_link_create', { p_player_id: String(currentUser.player_id) });
+            if (error || !data) {
+                msgEl.textContent = 'Fehler: ' + (error ? error.message : 'kein Code erhalten');
+                msgEl.style.color = 'var(--red)';
+                return;
+            }
+            document.getElementById('autodarts-token').value = data;
+            document.getElementById('autodarts-token-wrap').style.display = 'block';
+            msgEl.textContent = '';
+            loadAutodartsStatus();
+        }
+
+        async function copyAutodartsToken() {
+            const input = document.getElementById('autodarts-token');
+            try {
+                await navigator.clipboard.writeText(input.value);
+                showToast('Code kopiert', 'success');
+            } catch (e) {
+                input.select();
+            }
+        }
+
+        async function deleteAutodartsLink() {
+            const ok = await showConfirm('Verknüpfung lösen', 'Autodarts trägt danach keine Würfe mehr für dich ein.', '⚠️');
+            if (!ok) return;
+            await supa.rpc('autodarts_link_delete', { p_player_id: String(currentUser.player_id) });
+            document.getElementById('autodarts-token-wrap').style.display = 'none';
+            loadAutodartsStatus();
+        }
+
+        if (currentUser.player_id) {
+            document.getElementById('autodarts-card').style.display = 'block';
+            loadAutodartsStatus();
+        }
 
         // ── PROFILE PICTURE ──
         const avatarImgEl   = document.getElementById('settings-avatar-img');

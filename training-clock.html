@@ -556,6 +556,30 @@
             loadLeaderboard();
         }
     </script>
+    <script src="autodarts-input.js"></script>
+    <script>
+        // ── AUTODARTS INPUT ──
+        // A detected dart counts as a hit when its number is the current target
+        // (any single, double or triple; 25 and bullseye for "Bull").
+        if (currentUser && currentUser.player_id && window.AutodartsInput) {
+            AutodartsInput.init({
+                supa,
+                playerId: currentUser.player_id,
+                onDart(dart) {
+                    if (document.getElementById('play-view').style.display === 'none') return;
+                    const p = players[activeIdx];
+                    if (!p || p.finished) return;
+                    if (p.id !== currentUser.player_id) {
+                        showToast(`${p.name} ist dran – Wurf nicht gezählt`);
+                        return;
+                    }
+                    const target = sequence[p.seqIndex];
+                    const hit = target === 'Bull' ? dart.number === 25 : dart.number === target;
+                    recordThrow(hit);
+                }
+            });
+        }
+    </script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
