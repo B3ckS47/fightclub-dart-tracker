@@ -10,7 +10,7 @@
    ============================================================ */
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap');
 
-.fc-sidebar, .dh { display: none; }
+.fc-sidebar, .dh, .fc-page-head { display: none; }
 
 @media (min-width: 1024px) {
 
@@ -549,4 +549,130 @@ html.fc-home .dh { display: flex; }
 .dh-fines { display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-top: 1px solid var(--border); padding-top: 12px; color: var(--text-primary); text-decoration: none; font-weight: 600; }
 .dh-fines strong { font: 800 16px var(--font-display); font-stretch: 125%; }
 .dh-empty { font-size: 14px; color: var(--text-secondary); }
+
+/* ── ONE TYPE VOICE ──────────────────────────────────────── */
+/* No more spaced-out capitals: texts show as written */
+body * { text-transform: none !important; letter-spacing: 0 !important; }
+:root #active-game-view .score-display, .dh-big, .dh-avg strong, .training-target-number { letter-spacing: -0.03em !important; }
+:root #active-game-view .legs-badge { letter-spacing: 3px !important; }
+
+/* ── PAGE TITLE (injected by shell.js) ───────────────────── */
+.fc-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 40px 0;
+    box-sizing: border-box;
+}
+nav[id^="nav-"] + .fc-page-head { padding-top: 8px; }
+.fc-page-head h1 { margin: 0; font: 800 40px/1.05 var(--font-display); font-stretch: 112%; letter-spacing: -0.02em !important; color: var(--text-primary); }
+.fc-page-head p { margin: 8px 0 0; font-size: 16px; color: var(--text-secondary); }
+.fc-page-head-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fc-page-head-actions > * { margin: 0 !important; }
+.fc-page-head-actions .btn, .fc-page-head-actions a.btn { width: auto; min-height: 48px; padding: 0 22px; display: inline-flex; }
+.fc-page-head + .app-wrapper { padding-top: 24px; }
+.fc-dup { display: none !important; }
+html.fc-slim .fc-page-head { display: none; }
+html.fc-slim.fc-p-training-clock .fc-page-head, html.fc-slim.fc-p-training-bobs27 .fc-page-head,
+html.fc-slim.fc-p-training-checkout .fc-page-head, html.fc-slim.fc-p-training-jdc .fc-page-head,
+html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head { display: flex; max-width: 1440px; }
+html.fc-slim .fc-page-head + .app-wrapper { max-width: 1440px; }
+
+/* ── LOGIN (index.html splash) ───────────────────────────── */
+#splash-screen {
+    justify-content: flex-start;
+    background: #070D1A url("img/login.jpg") right center / cover no-repeat;
+}
+#splash-content {
+    align-self: stretch;
+    justify-content: center;
+    align-items: flex-start;
+    max-width: 520px;
+    padding: 64px 64px;
+    background: rgba(7, 13, 26, 0.86);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    color: #E8EDF7;
+    animation: none;
+}
+#splash-logo { content: url("img/crest.png"); width: 56px; height: auto; filter: none; animation: none; border-radius: 0; }
+#splash-content::before {
+    content: 'Willkommen beim DC Flight Club 47';
+    order: 1;
+    font: 800 34px/1.1 var(--font-display);
+    font-stretch: 112%;
+    color: #FFFFFF;
+}
+#splash-logo { order: 0; }
+.splash-subtitle { order: 2; margin: 0; font: 500 16px var(--font-body); color: #93A0BA; }
+.splash-form { order: 3; gap: 12px; }
+.splash-error { order: 4; }
+.pwa-install-btn { order: 5; }
+.splash-input {
+    text-align: left;
+    min-height: 48px;
+    background: #0E1628;
+    border-color: #2E3B5A;
+    color: #E8EDF7;
+    font: 500 16px var(--font-body);
+}
+.splash-btn { min-height: 52px; background: #3E5CF0; color: #FFFFFF; font: 700 17px var(--font-body); }
+
+/* ── TRAINING HUB ────────────────────────────────────────── */
+html.fc-p-training .app-wrapper > .card:first-child { display: none; }
+#training-cards { margin-top: 0; }
+#training-cards a[href="training-stats.html"] .menu-card-arrow::after { content: 'Öffnen'; background: var(--bg-element); color: var(--text-primary); }
+
+/* ── HEADER ACTIONS ──────────────────────────────────────── */
+.fc-page-head-actions .btn { border: 1px solid var(--border-light); }
+.fc-page-head-actions .btn-primary, .fc-page-head-actions .btn-accent { border: 0; }
+#admin-bulk-section { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; max-width: 560px; }
+#admin-bulk-section .btn { width: auto; background: var(--bg-card) !important; }
+#admin-bulk-section p { flex-basis: 100%; text-align: right; }
+.schedule-new-wrap .btn, #create-btn-wrap .btn { background: var(--fc-primary); color: #FFFFFF; }
+
+/* ── START: next appointment in the narrow card ──────────── */
+.dh-next .next-appt-card { padding: 14px 16px !important; }
+.dh-next .next-appt-row { display: grid !important; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+.dh-next .next-appt-left { grid-column: 1 / -1; min-width: 0; }
+.dh-next .next-appt-title, .dh-next .live-teaser-names { white-space: normal; overflow: visible; font-weight: 700; }
+.dh-next .next-appt-center { text-align: left; }
+.dh-photo { min-height: 320px; }
+
+/* ── SETTINGS: profile as a row instead of a big centered block ── */
+#settings-wrapper > .settings-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    text-align: left;
+    gap: 6px 20px;
+    padding: 20px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 0;
+}
+#settings-wrapper .settings-avatar { width: 72px; height: 72px; font-size: 1.6rem; border-width: 2px; }
+#settings-wrapper .settings-username { font: 800 26px var(--font-display); font-stretch: 112%; }
+
+/* ── TABLES (dashboard ranking) ──────────────────────────── */
+.fc-table { width: 100%; border-collapse: collapse; font-size: 15px; color: var(--text-primary); }
+.fc-table th { text-align: left; font: 600 13px var(--font-body); color: var(--text-secondary); padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.fc-table td { padding: 0 12px; height: 56px; border-bottom: 1px solid var(--border); }
+.fc-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.fc-table tbody tr { cursor: pointer; }
+.fc-table tbody tr:hover { background: var(--bg-hover); }
+.fc-table .fc-rank { text-align: left; width: 56px; color: var(--text-secondary); font: 800 15px var(--font-display); font-stretch: 125%; }
+.fc-table tbody tr:nth-child(-n+3) .fc-rank { color: var(--text-primary); }
+.fc-player { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; color: var(--text-primary); text-decoration: none; }
+.fc-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 13px; font-weight: 700; }
+.fc-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#player-list-box { margin-top: 8px; }
+.player-tab-switch { max-width: 420px; }
+html.fc-p-dashboard .register-section { display: flex; align-items: center; gap: 16px; }
+html.fc-p-dashboard .register-section .section-label { margin: 0; white-space: nowrap; }
+html.fc-p-dashboard .register-row { flex: 1; }
 }

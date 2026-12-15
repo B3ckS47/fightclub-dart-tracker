@@ -52,7 +52,7 @@
 
         <!-- QUICK SETTINGS -->
         <div class="card">
-            <h2 class="card-title">SCHNELLEINSTELLUNGEN</h2>
+            <h2 class="card-title">Schnelleinstellungen</h2>
             <div class="divider"></div>
 
             <!-- THEME -->
@@ -61,12 +61,12 @@
                 <button id="theme-btn-dark" class="theme-btn" onclick="selectTheme('dark')">
                     <div class="theme-btn-preview theme-btn-preview--dark"></div>
                     <span class="theme-btn-icon">🌑</span>
-                    DARK
+                    Dunkel
                 </button>
                 <button id="theme-btn-light" class="theme-btn" onclick="selectTheme('light')">
                     <div class="theme-btn-preview theme-btn-preview--light"></div>
                     <span class="theme-btn-icon">☀️</span>
-                    LIGHT
+                    Hell
                 </button>
             </div>
 
@@ -114,7 +114,7 @@
 
         <!-- AUTODARTS -->
         <div class="card" id="autodarts-card" style="display:none;">
-            <h2 class="card-title">AUTODARTS</h2>
+            <h2 class="card-title">Autodarts</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem; margin:8px 0 12px;">
                 Mit Autodarts werden deine Darts automatisch erkannt und in FlightClub eingetragen –
@@ -167,7 +167,7 @@
 
         <!-- SECURITY -->
         <div class="card">
-            <h2 class="card-title">SICHERHEIT</h2>
+            <h2 class="card-title">Sicherheit</h2>
             <div class="divider"></div>
 
             <h3 class="section-label">Passwort ändern</h3>
@@ -184,7 +184,7 @@
                     <label class="settings-label">Passwort bestätigen</label>
                     <input type="password" id="confirm-password" placeholder="Passwort wiederholen" class="input-field" autocomplete="new-password">
                 </div>
-                <button onclick="changePassword()" class="btn btn-primary btn-full">PASSWORT ÄNDERN</button>
+                <button onclick="changePassword()" class="btn btn-primary btn-full">Passwort ändern</button>
             </div>
             <p id="settings-msg" class="settings-msg"></p>
         </div>
@@ -248,10 +248,10 @@
         // ── POPULATE HEADER ──
         const initials = currentUser.username.slice(0, 2).toUpperCase();
         document.getElementById('settings-avatar-initials').textContent = initials;
-        document.getElementById('settings-username').textContent = currentUser.username.toUpperCase();
+        document.getElementById('settings-username').textContent = currentUser.username;
 
         const roleBadge = document.getElementById('settings-role-badge');
-        roleBadge.textContent = currentUser.role.toUpperCase();
+        roleBadge.textContent = ({ admin: 'Admin', member: 'Mitglied', ipad: 'Vereins-iPad' })[currentUser.role] || currentUser.role;
         roleBadge.classList.add('role-badge', `role-badge--${currentUser.role}`);
 
         // ── AUTODARTS LINK ──
@@ -585,11 +585,11 @@
             btnEl.style.display = 'inline-block';
             if (existing) {
                 statusEl.textContent = '🔔 Benachrichtigungen aktiviert';
-                btnEl.textContent    = 'DEAKTIVIEREN';
+                btnEl.textContent    = 'Deaktivieren';
                 btnEl.className      = 'btn';
             } else {
                 statusEl.textContent = '🔕 Benachrichtigungen deaktiviert';
-                btnEl.textContent    = 'AKTIVIEREN';
+                btnEl.textContent    = 'Aktivieren';
                 btnEl.className      = 'btn btn-primary';
             }
         }

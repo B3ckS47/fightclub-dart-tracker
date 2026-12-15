@@ -35,7 +35,7 @@
     <div class="app-wrapper">
 
         <div class="card">
-            <h2 class="card-title">CHECKOUT-TRAINING</h2>
+            <h2 class="card-title">Checkout-Training</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem;">Restpunktzahl auschecken, danach Erfolg/Kein Erfolg markieren — Trefferquote wird mitgezählt.</p>
         </div>
@@ -54,12 +54,12 @@
             <div class="game-type-selector" style="margin-top:10px;">
                 <button type="button" id="checkout-mode-random" class="game-type-btn game-type-btn--active" onclick="setCheckoutMode('random')">
                     <span class="game-type-icon">🎲</span>
-                    <span class="game-type-label">ZUFÄLLIG</span>
+                    <span class="game-type-label">Zufällig</span>
                     <span class="game-type-sub">Bunt gemischt</span>
                 </button>
                 <button type="button" id="checkout-mode-ladder" class="game-type-btn" onclick="setCheckoutMode('ladder')">
                     <span class="game-type-icon">📈</span>
-                    <span class="game-type-label">STEIGERND</span>
+                    <span class="game-type-label">Steigernd</span>
                     <span class="game-type-sub">Checkout-Leiter</span>
                 </button>
             </div>
@@ -84,12 +84,12 @@
                 <select id="checkout-darts-select" class="select-field" style="display:block; width:100%; margin-top:8px;"></select>
             </div>
 
-            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startSession()">START</button>
+            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startSession()">Start</button>
         </div>
 
         <!-- PLAY -->
         <div class="card training-target-card" id="play-view" style="display:none;">
-            <div class="training-target-label">RESTPUNKTZAHL</div>
+            <div class="training-target-label">Restpunktzahl</div>
             <div class="training-target-number" id="target-number">170</div>
             <div class="training-target-sub" id="checkout-path">T20 T20 Bull</div>
             <p class="muted-text" id="checkout-darts-info" style="font-size:0.8rem; margin-top:4px;"></p>
@@ -117,7 +117,7 @@
 
         <!-- RESULT -->
         <div class="card training-result-card" id="result-view" style="display:none;">
-            <h2 class="card-title" id="result-title">SESSION BEENDET</h2>
+            <h2 class="card-title" id="result-title">Session beendet</h2>
             <div class="divider"></div>
             <div class="training-result-number" id="result-rate">0 %</div>
             <div class="training-result-label">Trefferquote</div>
@@ -388,8 +388,8 @@
             document.getElementById('play-view').style.display   = 'none';
             document.getElementById('result-view').style.display = 'block';
             document.getElementById('result-title').textContent  = ladderComplete === true
-                ? 'LEITER GESCHAFFT!'
-                : 'SESSION BEENDET';
+                ? 'Leiter geschafft!'
+                : 'Session beendet';
             document.getElementById('result-rate').textContent   = rate + ' %';
 
             const bestEl = document.getElementById('result-best');

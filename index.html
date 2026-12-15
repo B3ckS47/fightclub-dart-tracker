@@ -28,7 +28,7 @@
     <div id="splash-screen">
         <div id="splash-content">
             <img src="Logo.png" alt="DC Flight Club 47" id="splash-logo">
-            <p class="splash-subtitle">MEMBERS ONLY</p>
+            <p class="splash-subtitle">Nur für Mitglieder</p>
 
             <div class="splash-form">
                 <input
@@ -43,12 +43,12 @@
                 <input
                     type="password"
                     id="splash-password"
-                    placeholder="Password"
+                    placeholder="Passwort"
                     class="splash-input"
                     onkeydown="if(event.key==='Enter') checkLogin()"
                     autocomplete="off"
                 >
-                <button onclick="checkLogin()" class="splash-btn" id="splash-btn">EINLOGGEN</button>
+                <button onclick="checkLogin()" class="splash-btn" id="splash-btn">Einloggen</button>
             </div>
             <p id="splash-error" class="splash-error"></p>
 
@@ -147,14 +147,14 @@
 
             <div class="menu-logo-wrap">
                 <img src="Logo.png" alt="DC Flight Club 47" class="menu-logo">
-                <div class="menu-welcome">DC FLIGHT CLUB 47</div>
+                <div class="menu-welcome">DC Flight Club 47</div>
             </div>
 
             <div class="menu-cards" id="menu-cards">
                 <a href="game.html" class="menu-card menu-card--game">
                     <div class="menu-card-icon">🎯</div>
                     <div class="menu-card-body">
-                        <div class="menu-card-title">NEUES SPIEL</div>
+                        <div class="menu-card-title">Neues Spiel</div>
                         <div class="menu-card-sub">501 · 301 · Einzel · Doppel</div>
                     </div>
                     <div class="menu-card-arrow">»</div>
@@ -163,7 +163,7 @@
                 <a href="dashboard.html" class="menu-card menu-card--dashboard" id="dashboard-card">
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-body">
-                        <div class="menu-card-title">DASHBOARD</div>
+                        <div class="menu-card-title">Statistik</div>
                         <div class="menu-card-sub">Statistiken · Leaderboard · Profile</div>
                     </div>
                     <div class="menu-card-arrow">»</div>
@@ -202,7 +202,7 @@
                 .eq('password', password)
                 .single();
 
-            btn.textContent = 'EINLOGGEN';
+            btn.textContent = 'Einloggen';
             btn.disabled = false;
 
             if (error || !data) {
@@ -250,7 +250,7 @@
                 const t = document.createElement('a');
                 t.href = 'tournaments.html';
                 t.className = 'menu-card menu-card--tournament';
-                t.innerHTML = `<div class="menu-card-icon">🏆</div><div class="menu-card-body"><div class="menu-card-title">TURNIERE</div><div class="menu-card-sub">K.O. · Swiss · Einzel · Doppel</div></div><div class="menu-card-arrow">»</div>`;
+                t.innerHTML = `<div class="menu-card-icon">🏆</div><div class="menu-card-body"><div class="menu-card-title">Turniere</div><div class="menu-card-sub">K.O. · Swiss · Einzel · Doppel</div></div><div class="menu-card-arrow">»</div>`;
                 document.getElementById('menu-cards').appendChild(t);
                 return;
             }
@@ -265,7 +265,7 @@
             tournCard.innerHTML = `
                 <div class="menu-card-icon">🏆</div>
                 <div class="menu-card-body">
-                    <div class="menu-card-title">TURNIERE</div>
+                    <div class="menu-card-title">Turniere</div>
                     <div class="menu-card-sub">K.O. · Swiss · Einzel · Doppel</div>
                 </div>
                 <div class="menu-card-arrow">»</div>
@@ -299,7 +299,7 @@
             finesCard.innerHTML = `
                 <div class="menu-card-icon">💸</div>
                 <div class="menu-card-body">
-                    <div class="menu-card-title">STRAFEN</div>
+                    <div class="menu-card-title">Strafenkasse</div>
                     <div class="menu-card-sub" id="fines-card-sub">Übersicht · Verlauf · Saldo</div>
                 </div>
                 <div class="menu-card-arrow">»</div>
@@ -327,7 +327,7 @@
             pointsCard.innerHTML = `
                 <div class="menu-card-icon">🏅</div>
                 <div class="menu-card-body">
-                    <div class="menu-card-title">PUNKTE</div>
+                    <div class="menu-card-title">Punkte</div>
                     <div class="menu-card-sub">Rangliste · Aufschlüsselung</div>
                 </div>
                 <div class="menu-card-arrow">»</div>
@@ -341,7 +341,7 @@
             trainingCard.innerHTML = `
                 <div class="menu-card-icon">🔁</div>
                 <div class="menu-card-body">
-                    <div class="menu-card-title">TRAINING</div>
+                    <div class="menu-card-title">Training</div>
                     <div class="menu-card-sub">Bot · Around the Clock · Bob's 27 · Checkout</div>
                 </div>
                 <div class="menu-card-arrow">»</div>
@@ -358,7 +358,7 @@
                 spieltagCard.innerHTML = `
                     <div class="menu-card-icon">📋</div>
                     <div class="menu-card-body">
-                        <div class="menu-card-title">SPIELTAGS&shy;PLANUNG</div>
+                        <div class="menu-card-title">Spieltags&shy;planung</div>
                         <div class="menu-card-sub">Aufstellung · Brackets · Spieltage</div>
                     </div>
                     <div class="menu-card-arrow">»</div>
@@ -371,7 +371,7 @@
                 adminCard.innerHTML = `
                     <div class="menu-card-icon">⚙️</div>
                     <div class="menu-card-body">
-                        <div class="menu-card-title">ADMIN</div>
+                        <div class="menu-card-title">Admin</div>
                         <div class="menu-card-sub">Benutzer · Rollen · Verwaltung</div>
                     </div>
                     <div class="menu-card-arrow">»</div>
@@ -382,10 +382,10 @@
 
         async function loadNextAppointment() {
             const TYPE_COLORS = {
-                Training:   { bg: 'rgba(59,130,246,0.15)',  color: '#60a5fa', label: 'TRAINING'  },
-                Tournament: { bg: 'rgba(245,166,35,0.15)',  color: '#f5a623', label: 'TURNIER'   },
-                Event:      { bg: 'rgba(168,85,247,0.15)',  color: '#a855f7', label: 'EVENT'     },
-                Gameday:    { bg: 'rgba(255,68,85,0.15)',   color: '#ff4455', label: 'SPIELTAG'  }
+                Training:   { bg: 'rgba(59,130,246,0.15)',  color: '#60a5fa', label: 'Training'  },
+                Tournament: { bg: 'rgba(245,166,35,0.15)',  color: '#f5a623', label: 'Turnier'   },
+                Event:      { bg: 'rgba(168,85,247,0.15)',  color: '#a855f7', label: 'Event'     },
+                Gameday:    { bg: 'rgba(255,68,85,0.15)',   color: '#ff4455', label: 'Spieltag'  }
             };
 
             const { data: appointments } = await supa
@@ -469,7 +469,7 @@
                 card.innerHTML = `
                     <div class="next-appt-row">
                         <div class="live-teaser-left">
-                            <span class="live-teaser-badge">● LIVE</span>
+                            <span class="live-teaser-badge">● Live</span>
                             <div class="live-teaser-names">${s.pNames[0]} <span class="live-teaser-vs">vs</span> ${s.pNames[1]}</div>
                         </div>
                         <div class="live-teaser-scores">

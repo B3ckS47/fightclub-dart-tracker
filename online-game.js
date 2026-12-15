@@ -386,7 +386,7 @@ async function loadPendingInvites() {
         card.innerHTML = `
             <div class="next-appt-row">
                 <div class="next-appt-left">
-                    <span class="appt-type-badge" style="background:rgba(96,165,250,0.15); color:#60a5fa;">ONLINE</span>
+                    <span class="appt-type-badge" style="background:rgba(96,165,250,0.15); color:#60a5fa;">Online</span>
                     <div class="next-appt-title">🎮 ${_escHtmlOnline(row.inviter_name)} lädt dich zu einem Spiel ein</div>
                 </div>
                 <div class="online-invite-actions">
@@ -440,7 +440,7 @@ async function loadActiveOnlineGame() {
     card.innerHTML = `
         <div class="next-appt-row">
             <div class="live-teaser-left">
-                <span class="live-teaser-badge">🌐 ONLINE</span>
+                <span class="live-teaser-badge">Online</span>
                 <div class="live-teaser-names">Laufendes Spiel gegen ${_escHtmlOnline(opponentName)}</div>
             </div>
             <div class="next-appt-arrow">»</div>

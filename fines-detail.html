@@ -38,9 +38,9 @@
                 <div id="entry-sheet-note-row" class="entry-sheet-row" style="display:none;"><span class="entry-sheet-label">Notiz</span><span id="entry-sheet-note" class="entry-sheet-value"></span></div>
             </div>
             <div id="entry-sheet-delete-wrap" style="display:none; margin-top:20px;">
-                <button class="btn btn-danger-outline btn-full" onclick="deleteCurrentEntry()">EINTRAG LÖSCHEN</button>
+                <button class="btn btn-danger-outline btn-full" onclick="deleteCurrentEntry()">Eintrag löschen</button>
             </div>
-            <button class="btn btn-full" style="margin-top:10px; background:var(--bg-element);" onclick="closeEntrySheet()">SCHLIESSEN</button>
+            <button class="btn btn-full" style="margin-top:10px; background:var(--bg-element);" onclick="closeEntrySheet()">Schließen</button>
         </div>
     </div>
 
@@ -49,15 +49,15 @@
     <div id="payment-sheet" class="entry-sheet" style="display:none;">
         <div class="entry-sheet-handle"></div>
         <div class="entry-sheet-content">
-            <h2 class="card-title" id="payment-sheet-title" style="margin-bottom:6px;">ZAHLUNG</h2>
+            <h2 class="card-title" id="payment-sheet-title" style="margin-bottom:6px;">Zahlung</h2>
             <p class="muted-text" id="payment-sheet-open" style="margin-bottom:12px;"></p>
             <div class="divider" style="margin-bottom:16px;"></div>
             <div class="fines-add-form">
                 <input type="number" id="payment-amount" placeholder="Gezahlter Betrag (€)" min="0.01" step="0.01" inputmode="decimal" class="input-field" style="width:100%;">
                 <input type="text" id="payment-note" placeholder="Notiz (optional)" class="input-field">
                 <p id="payment-msg" class="settings-msg"></p>
-                <button onclick="submitPayment()" class="btn btn-primary btn-full">ZAHLUNG EINTRAGEN</button>
-                <button onclick="closePaymentSheet()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element); color:var(--text-secondary);">ABBRECHEN</button>
+                <button onclick="submitPayment()" class="btn btn-primary btn-full">Zahlung eintragen</button>
+                <button onclick="closePaymentSheet()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element); color:var(--text-secondary);">Abbrechen</button>
             </div>
         </div>
     </div>
@@ -95,7 +95,7 @@
             <!-- Admin: add a fine, record a payment. (The monthly contribution is
                  booked automatically on the 1st, so it needs no manual option.) -->
             <div class="card" id="fines-add-card" style="display:none;">
-                <h2 class="card-title">STRAFE HINZUFÜGEN</h2>
+                <h2 class="card-title">Strafe hinzufügen</h2>
                 <div class="divider"></div>
                 <div class="fines-add-form">
                     <div class="fines-add-row">
@@ -105,7 +105,7 @@
                         <input type="number" id="fine-amount" placeholder="Betrag (€)" min="0.01" step="0.01" class="input-field fines-amount-input">
                     </div>
                     <input type="text" id="fine-note" placeholder="Zusätzliche Notiz (optional)" class="input-field">
-                    <button onclick="addEntry()" class="btn btn-primary btn-full">STRAFE HINZUFÜGEN</button>
+                    <button onclick="addEntry()" class="btn btn-primary btn-full">Strafe hinzufügen</button>
                 </div>
                 <p id="fines-add-msg" class="settings-msg"></p>
 
@@ -113,16 +113,16 @@
                      cash sum, unrelated to the odd open balance), so it lives behind
                      its own button + sheet instead of being a form option. -->
                 <div class="divider" style="margin:18px 0 16px;"></div>
-                <button type="button" onclick="openPaymentSheet()" class="btn btn-full fines-pay-open-btn">✅ ZAHLUNG ERFASSEN</button>
+                <button type="button" onclick="openPaymentSheet()" class="btn btn-full fines-pay-open-btn">Zahlung erfassen</button>
             </div>
 
             <!-- Ledger -->
             <div class="card" id="fines-ledger-card">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                    <h2 class="card-title" style="margin:0;">VERLAUF</h2>
+                    <h2 class="card-title" style="margin:0;">Verlauf</h2>
                     <div style="display:flex; gap:8px;">
-                        <button class="btn btn-sm" onclick="exportCSV()">⬇ CSV</button>
-                        <button class="btn btn-sm" onclick="exportPDF()">⬇ PDF</button>
+                        <button class="btn btn-sm" onclick="exportCSV()">Als CSV</button>
+                        <button class="btn btn-sm" onclick="exportPDF()">Als PDF</button>
                     </div>
                 </div>
                 <div class="divider"></div>
@@ -512,7 +512,7 @@
         // is usually a round sum, unrelated to the odd open balance) — the
         // open balance is shown only as a hint, never prefilled.
         function openPaymentSheet() {
-            document.getElementById('payment-sheet-title').textContent = 'ZAHLUNG · ' + (detailPlayerName || '').toUpperCase();
+            document.getElementById('payment-sheet-title').textContent = 'Zahlung · ' + (detailPlayerName || '').toUpperCase();
             document.getElementById('payment-sheet-open').textContent  =
                 _balance < -0.005 ? `Aktuelles Guthaben: ${formatEur(_balance)}` : `Aktuell offen: ${formatEur(_balance)}`;
             document.getElementById('payment-amount').value = '';
@@ -621,11 +621,11 @@
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8);
             doc.setTextColor(120, 120, 145);
-            doc.text('DATUM',  14,  y);
+            doc.text('Datum',  14,  y);
             doc.text('TYP',    46,  y);
-            doc.text('GRUND',  76,  y);
+            doc.text('Grund',  76,  y);
             doc.text('VON',   148,  y);
-            doc.text('BETRAG', 196, y, { align: 'right' });
+            doc.text('Betrag', 196, y, { align: 'right' });
             y += 3;
             doc.line(14, y, 196, y);
             y += 6;

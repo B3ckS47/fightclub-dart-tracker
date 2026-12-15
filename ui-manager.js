@@ -185,7 +185,7 @@ function refreshDisplay() {
     document.getElementById('p2-name-display').innerText = gameState.pNames[1];
     document.getElementById('p1-score-display').innerText = gameState.scores[0];
     document.getElementById('p2-score-display').innerText = gameState.scores[1];
-    document.getElementById('mode-display').innerText = `FIRST TO ${gameState.targetLegs} LEGS`;
+    document.getElementById('mode-display').innerText = `First to ${gameState.targetLegs} ${gameState.targetLegs === 1 ? 'Leg' : 'Legs'}`;
     document.getElementById('p1-legs-display').innerText = `LEGS: ${gameState.legScore[0]}`;
     document.getElementById('p2-legs-display').innerText = `LEGS: ${gameState.legScore[1]}`;
 

@@ -54,7 +54,7 @@ function setOpponentType(type) {
     document.getElementById('online-config').style.display     = isOnline ? '' : 'none';
     document.getElementById('game-mode-selector').style.display = isSolo  ? 'none' : '';
 
-    document.getElementById('start-game-btn').textContent = isOnline ? 'EINLADEN' : 'SPIEL STARTEN';
+    document.getElementById('start-game-btn').textContent = isOnline ? 'Einladen' : 'Spiel starten';
 
     if (isBot) refreshBotMemberCarousel();
     if (isOnline) {
@@ -91,7 +91,7 @@ function syncBotAvgFromNumber(val) {
     document.getElementById('bot-target-avg-slider').value = clamped;
 }
 
-// ── "WIE MITGLIED" CARD PICKER (weakest → strongest, left to right) ──
+// ── "Wie Mitglied" CARD PICKER (weakest → strongest, left to right) ──
 let selectedBotMemberName = null;
 
 function refreshBotMemberCarousel() {
@@ -327,7 +327,7 @@ function refreshDisplay() {
     document.getElementById('p2-name-display').innerText = gameState.pNames[1];
     document.getElementById('p1-score-display').innerText = gameState.scores[0];
     document.getElementById('p2-score-display').innerText = gameState.scores[1];
-    document.getElementById('mode-display').innerText = `FIRST TO ${gameState.targetLegs} LEGS`;
+    document.getElementById('mode-display').innerText = `First to ${gameState.targetLegs} ${gameState.targetLegs === 1 ? 'Leg' : 'Legs'}`;
 
     // Render legs as dots: ● filled, ○ empty
     [0, 1].forEach(idx => {

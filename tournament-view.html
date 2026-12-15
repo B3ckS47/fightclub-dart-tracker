@@ -25,7 +25,7 @@
     <div id="joker-sheet" class="entry-sheet" style="display:none;">
         <div class="entry-sheet-handle"></div>
         <div class="entry-sheet-content">
-            <h2 class="card-title" style="margin-bottom:6px;">🎲 JOKER-PARTNER</h2>
+            <h2 class="card-title" style="margin-bottom:6px;">Joker-Partner</h2>
             <p class="muted-text" id="joker-sheet-sub" style="margin-bottom:12px;"></p>
             <div class="divider" style="margin-bottom:12px;"></div>
             <div class="joker-partner-box">
@@ -35,11 +35,11 @@
             <div id="joker-manual-list" class="guest-pick-list" style="display:none; margin-bottom:12px;"></div>
             <div class="schedule-form">
                 <div class="joker-btn-row">
-                    <button id="joker-reroll-btn" class="btn btn-ghost btn-full" onclick="rerollJoker()">🎲 NEU WÜRFELN</button>
-                    <button id="joker-manual-btn" class="btn btn-ghost btn-full" onclick="toggleJokerManual()">✋ MANUELL</button>
+                    <button id="joker-reroll-btn" class="btn btn-ghost btn-full" onclick="rerollJoker()">Neu würfeln</button>
+                    <button id="joker-manual-btn" class="btn btn-ghost btn-full" onclick="toggleJokerManual()">Manuell</button>
                 </div>
-                <button id="joker-start-btn" class="btn btn-accent btn-full" onclick="startJokerMatch()">SPIEL STARTEN</button>
-                <button class="btn btn-full" onclick="closeJokerSheet()" style="background:var(--bg-element); color:var(--text-secondary);">ABBRECHEN</button>
+                <button id="joker-start-btn" class="btn btn-accent btn-full" onclick="startJokerMatch()">Spiel starten</button>
+                <button class="btn btn-full" onclick="closeJokerSheet()" style="background:var(--bg-element); color:var(--text-secondary);">Abbrechen</button>
             </div>
         </div>
     </div>
@@ -59,69 +59,69 @@
         <div class="card tcard-hero" id="tourn-header-card">
             <div id="tourn-hero"></div>
             <div id="close-btn-wrap" style="display:none; margin-top:14px;">
-                <button class="btn btn-danger btn-full" onclick="closeTournament()">TURNIER SCHLIESSEN</button>
+                <button class="btn btn-danger btn-full" onclick="closeTournament()">Turnier schließen</button>
             </div>
             <!-- Finished: overview with podium, highlights and match history -->
-            <a id="summary-link" href="#" class="btn btn-ghost btn-full" style="display:none; margin-top:14px;">📊 TURNIERÜBERSICHT</a>
-            <button id="delete-btn" class="btn btn-danger-outline btn-full" style="display:none; margin-top:10px;" onclick="removeTournament()">🗑️ TURNIER LÖSCHEN</button>
+            <a id="summary-link" href="#" class="btn btn-ghost btn-full" style="display:none; margin-top:14px;">Turnierübersicht</a>
+            <button id="delete-btn" class="btn btn-danger-outline btn-full" style="display:none; margin-top:10px;" onclick="removeTournament()">Turnier löschen</button>
         </div>
 
         <!-- 2) Alle Spiele: Winner + Loser zusammen, farblich unterschieden -->
         <div id="all-matches-section" style="display:none;">
-            <h2 class="section-title" id="all-matches-title">AKTUELLE PARTIEN</h2>
+            <h2 class="section-title" id="all-matches-title">Aktuelle Partien</h2>
             <div id="all-matches-list"></div>
         </div>
 
         <!-- Swiss "Sofort": wer wartet gerade auf einen Gegner -->
         <div id="instant-waiting-card" class="card" style="display:none;">
-            <h2 class="card-title">⏳ WARTET AUF GEGNER</h2>
+            <h2 class="card-title">Wartet auf Gegner</h2>
             <div class="divider"></div>
             <div id="instant-waiting-list"></div>
         </div>
 
         <!-- Für K.O.-Modus: nur Winner-Matches -->
         <div id="current-round-section" style="display:none;">
-            <h2 class="section-title" id="current-round-title">AKTUELLE RUNDE</h2>
+            <h2 class="section-title" id="current-round-title">Aktuelle Runde</h2>
             <div id="current-round-matches"></div>
         </div>
 
         <!-- 3) Winner-Pool Turnierbaum -->
         <div class="card">
-            <h2 class="card-title" id="bracket-title">TURNIERPLAN</h2>
+            <h2 class="card-title" id="bracket-title">Turnierplan</h2>
             <div class="divider"></div>
             <div id="bracket-tree" class="bracket-tree"></div>
         </div>
 
         <!-- 4) Loser-Pool Turnierbaum -->
         <div id="loser-bracket-card" class="card" style="display:none; margin-top:24px;">
-            <h2 class="card-title">LOSER-POOL · 1 NIEDERLAGE</h2>
+            <h2 class="card-title">Loser-Pool (1 Niederlage)</h2>
             <div class="divider"></div>
             <div id="loser-bracket-tree" class="bracket-tree"></div>
         </div>
 
         <!-- Swiss "Sofort": bisherige Ergebnisse -->
         <div id="instant-results-card" class="card" style="display:none; margin-top:24px;">
-            <h2 class="card-title">BISHERIGE ERGEBNISSE</h2>
+            <h2 class="card-title">Bisherige Ergebnisse</h2>
             <div class="divider"></div>
             <div id="instant-results-list"></div>
         </div>
 
         <!-- 5) Swiss Standings -->
         <div id="swiss-standings-card" class="card" style="display:none; margin-top:24px;">
-            <h2 class="card-title">SWISS · STANDINGS</h2>
+            <h2 class="card-title">Swiss: Tabelle</h2>
             <div class="divider"></div>
             <div id="swiss-standings"></div>
         </div>
 
         <!-- Bounty Hunter: aktuelle Partien -->
         <div id="bounty-matches-section" style="display:none;">
-            <h2 class="section-title" id="bounty-matches-title">AKTUELLE RUNDE</h2>
+            <h2 class="section-title" id="bounty-matches-title">Aktuelle Runde</h2>
             <div id="bounty-matches-list"></div>
         </div>
 
         <!-- Bounty Hunter: Standings -->
         <div id="bounty-standings-card" class="card" style="display:none; margin-top:24px;">
-            <h2 class="card-title">💰 BOUNTY HUNTER · STANDINGS</h2>
+            <h2 class="card-title">Bounty Hunter: Tabelle</h2>
             <div class="divider"></div>
             <div id="bounty-standings"></div>
         </div>
@@ -290,7 +290,7 @@
             document.getElementById('delete-btn').style.display = user.role === 'admin' ? 'block' : 'none';
 
             document.getElementById('bracket-title').textContent =
-                t.mode === 'swiss' ? 'WINNER-POOL · 0 NIEDERLAGEN' : 'TURNIERPLAN';
+                t.mode === 'swiss' ? 'Winner-Pool (0 Niederlagen)' : 'Turnierplan';
 
             if (t.mode === 'bounty') {
                 // Hide bracket and swiss sections
@@ -396,7 +396,7 @@
             section.style.display = 'block';
             const currentRound = Math.max(...matches.map(m => m.round));
             document.getElementById('bounty-matches-title').textContent =
-                `RUNDE ${currentRound} · ${pending.length} ${pending.length === 1 ? 'MATCH' : 'MATCHES'}`;
+                `Runde ${currentRound} · ${pending.length} ${pending.length === 1 ? 'MATCH' : 'Partien'}`;
 
             document.getElementById('bounty-matches-list').innerHTML = pending.map(m => {
                 const p1   = participants.find(p => p.id === m.p1_id);
@@ -435,7 +435,7 @@
 
                 const label = document.createElement('div');
                 label.className = 'bracket-round-label';
-                label.textContent = r === maxRound ? 'FINALE' : `RUNDE ${r}`;
+                label.textContent = r === maxRound ? 'Finale' : `Runde ${r}`;
                 col.appendChild(label);
 
                 const rMatches = winnerMatches.filter(m => m.round === r);
@@ -477,18 +477,18 @@
             const loserCount  = current.filter(m => m.bracket === 'losers').length;
 
             let titleParts = [];
-            if (winnerCount > 0) titleParts.push(`${winnerCount} WINNER`);
-            if (loserCount  > 0) titleParts.push(`${loserCount} LOSER`);
+            if (winnerCount > 0) titleParts.push(`${winnerCount} Winner`);
+            if (loserCount  > 0) titleParts.push(`${loserCount} Loser`);
             document.getElementById('all-matches-title').textContent =
-                `AKTUELLE PARTIEN · ${titleParts.join(' + ')}`;
+                `Aktuelle Partien · ${titleParts.join(' + ')}`;
 
             const el = document.getElementById('all-matches-list');
             el.innerHTML = current.map(m => {
                 const isLoser   = m.bracket === 'losers';
                 const isFinal   = m.bracket === 'final';
-                const poolBadge = isLoser ? '<span class="match-pool-badge match-pool-badge--loser">LOSER POOL</span>'
-                                : isFinal ? '<span class="match-pool-badge match-pool-badge--final">FINALE</span>'
-                                :           '<span class="match-pool-badge match-pool-badge--winner">WINNER POOL</span>';
+                const poolBadge = isLoser ? '<span class="match-pool-badge match-pool-badge--loser">Loser-Pool</span>'
+                                : isFinal ? '<span class="match-pool-badge match-pool-badge--final">Finale</span>'
+                                :           '<span class="match-pool-badge match-pool-badge--winner">Winner-Pool</span>';
                 const cardClass = isLoser ? 'tourn-match-card tourn-match-card--loser'
                                 : isFinal ? 'tourn-match-card tourn-match-card--final'
                                 :           'tourn-match-card';
@@ -517,7 +517,7 @@
 
             document.getElementById('current-round-section').style.display = 'block';
             document.getElementById('current-round-title').textContent =
-                `RUNDE ${currentRound} · ${currentMatches.length} ${currentMatches.length === 1 ? 'MATCH' : 'MATCHES'}`;
+                `Runde ${currentRound} · ${currentMatches.length} ${currentMatches.length === 1 ? 'MATCH' : 'Partien'}`;
 
             document.getElementById('current-round-matches').innerHTML = currentMatches.map(m => {
                 return `
@@ -553,7 +553,7 @@
                 const label = document.createElement('div');
                 label.className = 'bracket-round-label';
                 label.textContent = r === maxRound && loserMatches.filter(m => m.round === r).length === 1
-                    ? 'FINALE L.' : `RUNDE ${r}`;
+                    ? 'Finale L.' : `Runde ${r}`;
                 col.appendChild(label);
 
                 loserMatches.filter(m => m.round === r).forEach(m => {

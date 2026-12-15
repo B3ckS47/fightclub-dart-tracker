@@ -35,7 +35,7 @@
 
         <!-- Add User -->
         <div class="card" id="admin-adduser-card">
-            <h2 class="card-title">NEUEN BENUTZER HINZUFÜGEN</h2>
+            <h2 class="card-title">Neuen Benutzer hinzufügen</h2>
             <div class="divider"></div>
             <div class="admin-form">
                 <input type="text" id="new-username" placeholder="Username" class="input-field">
@@ -44,7 +44,7 @@
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
                 </select>
-                <button onclick="addUser()" class="btn btn-accent">HINZUFÜGEN</button>
+                <button onclick="addUser()" class="btn btn-accent">Hinzufügen</button>
             </div>
             <p id="admin-msg" class="admin-msg"></p>
         </div>
@@ -53,7 +53,7 @@
             <!-- User List (collapsible on mobile, open by default on desktop) -->
             <div class="card" id="admin-users-card">
                 <div class="fold-header" onclick="toggleAdminFold('admin-users', 'icon-users')">
-                    <h2 class="card-title" style="margin:0;">ALLE BENUTZER</h2>
+                    <h2 class="card-title" style="margin:0;">Alle Benutzer</h2>
                     <span class="fold-icon" id="icon-users">▶</span>
                 </div>
                 <div id="admin-users" class="fold-body" style="display:none;">
@@ -67,7 +67,7 @@
             <!-- Fines Reasons (collapsible on mobile, open by default on desktop) -->
             <div class="card" id="admin-reasons-card">
                 <div class="fold-header" onclick="toggleAdminFold('admin-reasons', 'icon-reasons')">
-                    <h2 class="card-title" style="margin:0;">STRAFENGRÜNDE</h2>
+                    <h2 class="card-title" style="margin:0;">Strafengründe</h2>
                     <span class="fold-icon" id="icon-reasons">▶</span>
                 </div>
                 <div id="admin-reasons" class="fold-body" style="display:none;">
@@ -75,7 +75,7 @@
                     <div class="admin-form" style="margin:10px 0 12px;">
                         <input type="text"   id="new-reason-name"   placeholder="Bezeichnung" class="input-field">
                         <input type="number" id="new-reason-amount" placeholder="Betrag (€)" min="0.01" step="0.01" class="input-field">
-                        <button onclick="addReason()" class="btn btn-accent">HINZUFÜGEN</button>
+                        <button onclick="addReason()" class="btn btn-accent">Hinzufügen</button>
                     </div>
                     <p id="reasons-msg" class="admin-msg"></p>
                     <div id="reasons-list">

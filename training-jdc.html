@@ -34,7 +34,7 @@
     <div class="app-wrapper">
 
         <div class="card">
-            <h2 class="card-title">JDC CHALLENGE</h2>
+            <h2 class="card-title">JDC Challenge</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem;">3 Abschnitte: 10–14 (3 Darts/Zahl), alle Doppel 1–20+Bull (1 Dart/Doppel), dann 15–20 (3 Darts/Zahl). S+D+T an einer Zahl = +100 Bonus. Doppel-Treffer = +50.</p>
         </div>
@@ -53,12 +53,12 @@
             <div class="game-type-selector" style="margin-top:10px;">
                 <button type="button" id="jdc-mode-solo" class="game-type-btn game-type-btn--active" onclick="setJdcMode('solo')">
                     <span class="game-type-icon">🎯</span>
-                    <span class="game-type-label">ALLEIN</span>
+                    <span class="game-type-label">Allein</span>
                     <span class="game-type-sub">Solo-Training</span>
                 </button>
                 <button type="button" id="jdc-mode-vs" class="game-type-btn" onclick="setJdcMode('vs')">
                     <span class="game-type-icon">⚔️</span>
-                    <span class="game-type-label">GEGENEINANDER</span>
+                    <span class="game-type-label">Gegeneinander</span>
                     <span class="game-type-sub">2 Spieler</span>
                 </button>
             </div>
@@ -70,12 +70,12 @@
                 </select>
             </div>
 
-            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startJdcGame()">START</button>
+            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startJdcGame()">Start</button>
         </div>
 
         <!-- PLAY -->
         <div class="card training-target-card" id="play-view" style="display:none;">
-            <div class="training-target-label" id="jdc-section-label">ABSCHNITT 1</div>
+            <div class="training-target-label" id="jdc-section-label">Abschnitt 1</div>
             <div class="training-target-number" id="target-number">10</div>
             <div class="training-target-sub" id="jdc-sub-info">Dart 1/3</div>
 
@@ -91,10 +91,10 @@
             <div class="clock-players" id="jdc-players" style="display:none;"></div>
 
             <div class="training-action-buttons training-action-buttons--four" id="jdc-triple-buttons">
-                <button class="btn btn-ghost training-action-btn" onclick="recordDart('single')">SINGLE</button>
-                <button class="btn btn-ghost training-action-btn" onclick="recordDart('double')">DOUBLE</button>
-                <button class="btn btn-accent training-action-btn" onclick="recordDart('triple')">TRIPLE</button>
-                <button class="btn btn-danger-outline training-action-btn" onclick="recordDart('miss')">MISS</button>
+                <button class="btn btn-ghost training-action-btn" onclick="recordDart('single')">Single</button>
+                <button class="btn btn-ghost training-action-btn" onclick="recordDart('double')">Double</button>
+                <button class="btn btn-accent training-action-btn" onclick="recordDart('triple')">Triple</button>
+                <button class="btn btn-danger-outline training-action-btn" onclick="recordDart('miss')">Miss</button>
             </div>
             <div class="training-action-buttons" id="jdc-double-buttons" style="display:none;">
                 <button class="btn btn-accent training-action-btn" onclick="recordDart(true)">✓ Getroffen</button>
@@ -104,7 +104,7 @@
 
         <!-- RESULT -->
         <div class="card training-result-card" id="result-view" style="display:none;">
-            <h2 class="card-title" id="result-title">FERTIG!</h2>
+            <h2 class="card-title" id="result-title">Fertig!</h2>
             <div class="divider"></div>
             <div class="training-result-number" id="result-score">0</div>
             <div class="training-result-label">Gesamtpunkte</div>
@@ -381,14 +381,14 @@
             if (!unit) return;
 
             if (unit.kind === 'triple') {
-                document.getElementById('jdc-section-label').textContent = `ABSCHNITT ${unit.section}`;
+                document.getElementById('jdc-section-label').textContent = `Abschnitt ${unit.section}`;
                 document.getElementById('target-number').textContent     = unit.targets[0];
                 document.getElementById('jdc-sub-info').textContent      = `Dart ${p.dartInUnit + 1}/3`;
                 document.getElementById('jdc-triple-buttons').style.display = 'flex';
                 document.getElementById('jdc-double-buttons').style.display = 'none';
             } else {
                 const doubleNum = unit.targets[p.dartInUnit];
-                document.getElementById('jdc-section-label').textContent = `ABSCHNITT 2 · RUNDE ${unit.roundNum}/7`;
+                document.getElementById('jdc-section-label').textContent = `Abschnitt 2, Runde ${unit.roundNum}/7`;
                 document.getElementById('target-number').textContent     = doubleNum;
                 document.getElementById('jdc-sub-info').textContent      = `Doppel ${p.dartInUnit + 1}/3`;
                 document.getElementById('jdc-triple-buttons').style.display = 'none';
@@ -441,7 +441,7 @@
 
                 document.getElementById('result-title').textContent = winner
                     ? `SIEGER: ${winner.name.toUpperCase()}`
-                    : 'UNENTSCHIEDEN';
+                    : 'Unentschieden';
 
                 summary.style.display = 'block';
                 summary.innerHTML = players.map(pl => {
@@ -450,7 +450,7 @@
                 }).join('');
                 bestEl.textContent = '';
             } else {
-                document.getElementById('result-title').textContent = 'FERTIG!';
+                document.getElementById('result-title').textContent = 'Fertig!';
                 summary.style.display = 'none';
 
                 if (personalBest === null) {

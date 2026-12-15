@@ -38,6 +38,32 @@ function updateStatsUI() {
         return;
     }
 
+    // Desktop: one table with all key figures instead of the card list
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+        const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        box.innerHTML = `
+<table class="fc-table fc-table--rank">
+    <thead><tr>
+        <th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col" class="num">Siegquote</th>
+        <th scope="col" class="num">Ø</th><th scope="col" class="num">Spiele</th><th scope="col" class="num">Siege – Niederl.</th><th scope="col" class="num">180er</th>
+    </tr></thead>
+    <tbody>${list.map((p, i) => {
+        const initials = (p.name || '?').slice(0, 2).toUpperCase();
+        const avatar = p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(initials);
+        return `<tr onclick="window.location.href='player-profile.html?id=${p.id}'">
+            <td class="num fc-rank">${i + 1}</td>
+            <td><a class="fc-player" href="player-profile.html?id=${p.id}"><span class="fc-avatar">${avatar}</span>${esc(p.name)}</a></td>
+            <td class="num"><strong>${p.stats.winRatio} %</strong></td>
+            <td class="num">${String(p.stats.avgGame).replace('.', ',')}</td>
+            <td class="num">${p.stats.totalGames}</td>
+            <td class="num">${p.stats.gamesWon} – ${p.stats.gamesLost}</td>
+            <td class="num">${p.stats.total180s}</td>
+        </tr>`;
+    }).join('')}</tbody>
+</table>`;
+        return;
+    }
+
     box.innerHTML = list.map((p, index) => {
         const rank        = index + 1;
         const medalClass  = rank === 1 ? 'lb-avatar--gold' : rank === 2 ? 'lb-avatar--silver' : rank === 3 ? 'lb-avatar--bronze' : '';

@@ -977,7 +977,7 @@ function showMatchModal(winnerName) {
         </tr>`;
     }
 
-    const dividerRow = maxLegs > 0 ? `<tr class="mstat-divider-row"><td colspan="3"><span>AVG PRO LEG</span></td></tr>` : '';
+    const dividerRow = maxLegs > 0 ? `<tr class="mstat-divider-row"><td colspan="3"><span>Ø pro Leg</span></td></tr>` : '';
 
     const tableRows = fixedRows.map(renderRow).join('') + dividerRow + legRows.join('');
 

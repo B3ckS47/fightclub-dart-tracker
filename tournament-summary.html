@@ -38,28 +38,28 @@
 
         <!-- Podium -->
         <div class="card" id="sum-podium-card" style="display:none;">
-            <h2 class="card-title">PODIUM</h2>
+            <h2 class="card-title">Podium</h2>
             <div class="divider"></div>
             <div id="sum-podium"></div>
         </div>
 
         <!-- Highlights -->
         <div class="card" id="sum-highlights-card" style="display:none;">
-            <h2 class="card-title">HIGHLIGHTS</h2>
+            <h2 class="card-title">Highlights</h2>
             <div class="divider"></div>
             <div id="sum-highlights"></div>
         </div>
 
         <!-- Final standings (only when no final was played) -->
         <div class="card" id="sum-standings-card" style="display:none;">
-            <h2 class="card-title">ENDSTAND</h2>
+            <h2 class="card-title">Endstand</h2>
             <div class="divider"></div>
             <div id="sum-standings"></div>
         </div>
 
         <!-- Match history -->
         <div class="card">
-            <h2 class="card-title">SPIELVERLAUF</h2>
+            <h2 class="card-title">Spielverlauf</h2>
             <div class="divider"></div>
             <div id="sum-matches"><p class="muted-text">Lade…</p></div>
             <p class="muted-text" id="sum-matches-note" style="display:none; font-size:0.78rem; margin-top:12px;"></p>
@@ -67,8 +67,8 @@
 
         <!-- Actions -->
         <div id="sum-actions" style="margin-top:4px;">
-            <a id="sum-bracket-link" href="#" class="btn btn-ghost btn-full">📋 TURNIERPLAN ANSEHEN</a>
-            <button id="sum-delete-btn" class="btn btn-danger-outline btn-full" style="display:none; margin-top:10px;" onclick="removeTournament()">🗑️ TURNIER LÖSCHEN</button>
+            <a id="sum-bracket-link" href="#" class="btn btn-ghost btn-full">Turnierplan ansehen</a>
+            <button id="sum-delete-btn" class="btn btn-danger-outline btn-full" style="display:none; margin-top:10px;" onclick="removeTournament()">Turnier löschen</button>
         </div>
 
     </div>
@@ -326,7 +326,7 @@
             const byes = ms.filter(m => m.status === 'done' && m.p1_id && !m.p2_id);
             if (list.length === 0 && byes.length === 0) { el.innerHTML = '<p class="muted-text">Es wurden keine Partien gespielt.</p>'; return; }
 
-            const tag = m => m.bracket === 'final' ? '🏆 FINALE' : m.bracket === 'losers' ? 'LOSER POOL' : (T.mode === 'swiss' ? 'WINNER POOL' : '');
+            const tag = m => m.bracket === 'final' ? 'Finale' : m.bracket === 'losers' ? 'Loser-Pool' : (T.mode === 'swiss' ? 'Winner-Pool' : '');
             const row = (m, no) => {
                 const g   = link.get(m.id);
                 const win = m.winner_id;
@@ -354,7 +354,7 @@
                 // every round with its matches and byes
                 const rounds = [...new Set([...list.map(m => m.round), ...byes.map(m => m.round)])].sort((a, b) => a - b);
                 html = rounds.map(r =>
-                    `<div class="sum-round-head">RUNDE ${r}</div>` +
+                    `<div class="sum-round-head">Runde ${r}</div>` +
                     list.filter(m => m.round === r).map(m => row(m, '')).join('') +
                     byes.filter(m => m.round === r).map(byeRow).join('')
                 ).join('');

@@ -33,6 +33,51 @@
         admin: 'admin', settings: 'einstellungen'
     };
     const active = SECTION[page] || '';
+    html.classList.add('fc-p-' + page);
+
+    // Page title of the desktop layout (the first card's own heading is
+    // hidden there when it says the same). null: the page has its own header.
+    const TITLES = {
+        game: ['Neues Spiel', 'Gegner, Modus und Länge wählen'],
+        training: ['Training', 'Wähle eine Trainingsform'],
+        'training-clock': ['Around the Clock'], 'training-bobs27': ["Bob's 27"], 'training-checkout': ['Checkout-Training'],
+        'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'],
+        'training-stats': ['Meine Statistiken', 'Verlauf, Heatmaps und Bilanzen deiner Trainings'],
+        dashboard: ['Statistik', 'Rangliste aller Spieler, ein Klick öffnet das Profil'],
+        punkte: ['Vereinspunkte', 'Grundlage für die Spieltagsplanung'],
+        schedule: ['Termine', 'Training, Spieltage, Turniere und Events'],
+        fines: ['Strafenkasse', 'Offene Beträge aller Mitglieder'],
+        tournaments: ['Turniere'], 'tournament-create': ['Neues Turnier'],
+        spieltag: ['Spieltagsplanung', 'Aufstellungen für die Ligaspieltage'],
+        admin: ['Verwaltung', 'Benutzer und Strafengründe'],
+        settings: ['Einstellungen'], spectator: ['Live']
+    };
+    // Buttons that move from the page into the title bar (they keep their
+    // handlers and role checks, only their place changes)
+    const HEAD_ACTIONS = {
+        tournaments: '#create-btn-wrap',
+        schedule: '#admin-create-section',
+        fines: '#admin-bulk-section'
+    };
+
+    function pageHead() {
+        const t = TITLES[page];
+        const wrap = document.querySelector('.app-wrapper');
+        if (!t || !wrap || document.querySelector('.fc-page-head')) return;
+        const head = document.createElement('header');
+        head.className = 'fc-page-head';
+        head.innerHTML = `<div class="fc-page-head-text"><h1>${esc(t[0])}</h1>${t[1] ? `<p>${esc(t[1])}</p>` : ''}</div><div class="fc-page-head-actions"></div>`;
+        wrap.parentNode.insertBefore(head, wrap);
+        const move = HEAD_ACTIONS[page] && document.querySelector(HEAD_ACTIONS[page]);
+        if (move && window.matchMedia('(min-width: 1024px)').matches) head.querySelector('.fc-page-head-actions').appendChild(move);
+        // same heading in the first card: hide it (and its divider) on desktop
+        const firstTitle = wrap.querySelector('.card .card-title');
+        if (firstTitle && firstTitle.textContent.trim().toLowerCase() === t[0].toLowerCase()) {
+            firstTitle.classList.add('fc-dup');
+            const next = firstTitle.nextElementSibling;
+            if (next && next.classList.contains('divider')) next.classList.add('fc-dup');
+        }
+    }
 
     const I = {
         start:     'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -129,9 +174,7 @@
         build();
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => { build(); watchSlim(); });
-    } else {
-        build(); watchSlim();
-    }
+    function boot() { build(); pageHead(); watchSlim(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
 })();

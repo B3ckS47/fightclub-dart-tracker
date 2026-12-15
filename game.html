@@ -37,8 +37,8 @@
     <nav id="nav-game-active" style="display:none;">
         <div class="nav-inner nav-inner--game">
             <span class="nav-brand">FLIGHTCLUB</span>
-            <h2 id="mode-display" class="nav-game-title">FIRST TO 3 LEGS</h2>
-            <button onclick="exitGame()" class="btn btn-danger btn-exit">EXIT</button>
+            <h2 id="mode-display" class="nav-game-title">First to 3 Legs</h2>
+            <button onclick="exitGame()" class="btn btn-danger btn-exit">Spiel beenden</button>
         </div>
     </nav>
 
@@ -46,24 +46,24 @@
 
         <!-- SETUP VIEW -->
         <div id="setup-view" class="card">
-            <h2 class="card-title">NEUES SPIEL</h2>
+            <h2 class="card-title">Neues Spiel</h2>
             <div class="divider"></div>
 
             <!-- Opponent Selector -->
             <div class="game-type-selector" id="opponent-type-selector">
                 <button type="button" id="opp-member" class="game-type-btn game-type-btn--active" onclick="setOpponentType('member')">
                     <span class="game-type-icon">👤</span>
-                    <span class="game-type-label">MITGLIED</span>
+                    <span class="game-type-label">Mitglied</span>
                     <span class="game-type-sub">vs. Spieler</span>
                 </button>
                 <button type="button" id="opp-bot" class="game-type-btn" onclick="setOpponentType('bot')">
                     <span class="game-type-icon">🤖</span>
-                    <span class="game-type-label">TRAINING</span>
+                    <span class="game-type-label">Training</span>
                     <span class="game-type-sub">vs. App</span>
                 </button>
                 <button type="button" id="opp-online" class="game-type-btn" onclick="setOpponentType('online')">
                     <span class="game-type-icon">🌐</span>
-                    <span class="game-type-label">ONLINE</span>
+                    <span class="game-type-label">Online</span>
                     <span class="game-type-sub">vs. Fernduell</span>
                 </button>
             </div>
@@ -75,12 +75,12 @@
                 <div class="game-type-selector" id="game-type-selector-wrap">
                     <button id="type-singles" class="game-type-btn game-type-btn--active" onclick="setGameType('singles')">
                         <span class="game-type-icon">👤</span>
-                        <span class="game-type-label">EINZEL</span>
+                        <span class="game-type-label">Einzel</span>
                         <span class="game-type-sub">1 vs 1</span>
                     </button>
                     <button id="type-doubles" class="game-type-btn" onclick="setGameType('doubles')">
                         <span class="game-type-icon">👥</span>
-                        <span class="game-type-label">DOPPEL</span>
+                        <span class="game-type-label">Doppel</span>
                         <span class="game-type-sub">2 vs 2</span>
                     </button>
                 </div>
@@ -97,13 +97,13 @@
                 <!-- Doubles Player Select -->
                 <div id="doubles-select" style="display:none; flex-direction:column; align-items:center;">
                     <div class="doubles-team-block">
-                        <div class="doubles-team-label team-label--1">TEAM 1</div>
+                        <div class="doubles-team-label team-label--1">Team 1</div>
                         <select id="t1p1-select" class="select-field"><option>Loading...</option></select>
                         <select id="t1p2-select" class="select-field" style="margin-top:8px;"><option>Loading...</option></select>
                     </div>
                     <div class="vs-label" style="margin: 12px 0;">VS</div>
                     <div class="doubles-team-block">
-                        <div class="doubles-team-label team-label--2">TEAM 2</div>
+                        <div class="doubles-team-label team-label--2">Team 2</div>
                         <select id="t2p1-select" class="select-field"><option>Loading...</option></select>
                         <select id="t2p2-select" class="select-field" style="margin-top:8px;"><option>Loading...</option></select>
                     </div>
@@ -115,11 +115,11 @@
                     <div class="game-type-selector" id="bot-strength-mode-selector">
                         <button type="button" id="bot-mode-custom" class="game-type-btn game-type-btn--active" onclick="setBotStrengthMode('custom')">
                             <span class="game-type-icon">🎚️</span>
-                            <span class="game-type-label">EIGENE STÄRKE</span>
+                            <span class="game-type-label">Eigene Stärke</span>
                         </button>
                         <button type="button" id="bot-mode-member" class="game-type-btn" onclick="setBotStrengthMode('member')">
                             <span class="game-type-icon">👤</span>
-                            <span class="game-type-label">WIE MITGLIED</span>
+                            <span class="game-type-label">Wie Mitglied</span>
                         </button>
                     </div>
 
@@ -156,7 +156,7 @@
                     <div id="online-waiting-panel" style="display:none; text-align:center; padding: 8px 0 0;">
                         <div class="online-waiting-spinner">⏳</div>
                         <p id="online-waiting-text" class="training-subpanel-label" style="margin-top:8px;"></p>
-                        <button type="button" class="btn btn-full" style="background:var(--bg-element); color:var(--red); border:1px solid var(--red);" onclick="cancelOnlineInvite()">EINLADUNG ABBRECHEN</button>
+                        <button type="button" class="btn btn-full" style="background:var(--bg-element); color:var(--red); border:1px solid var(--red);" onclick="cancelOnlineInvite()">Einladung abbrechen</button>
                     </div>
                 </div>
             </div>
@@ -191,7 +191,7 @@
                     <button type="button" id="game-fun-btn" class="game-type-btn" onclick="setGameMode(false)">🎉 Spaßspiel</button>
                 </div>
 
-                <button id="start-game-btn" onclick="onStartButtonClick()" class="btn btn-primary btn-full btn-lg">SPIEL STARTEN</button>
+                <button id="start-game-btn" onclick="onStartButtonClick()" class="btn btn-primary btn-full btn-lg">Spiel starten</button>
             </div>
         </div>
 
@@ -258,7 +258,7 @@
 
                 <!-- Checkout Helper (mobile only) -->
                 <div id="checkout-helper" class="checkout-box" style="display:none;">
-                    <span class="checkout-label">CHECKOUT</span>
+                    <span class="checkout-label">Checkout</span>
                     <div id="checkout-path" class="checkout-path">- - -</div>
                 </div>
             </div>
@@ -284,7 +284,7 @@
                     <button onclick="clearInput()" class="key-btn key-clear">C</button>
                     <button onclick="pressKey('0')" class="key-btn">0</button>
                     <button onclick="undoMove()" class="key-btn key-undo">↩ Undo</button>
-                    <button onclick="submitTurn()" class="key-btn key-submit">EINGABE</button>
+                    <button onclick="submitTurn()" class="key-btn key-submit">Eingabe</button>
                 </div>
                 <!-- Tablet numpad -->
                 <div class="controls controls--tablet">
@@ -307,7 +307,7 @@
                     <button onclick="clearInput()"  class="key-btn key-clear key-tablet-clear">C</button>
                     <button onclick="pressKey('0')" class="key-btn key-tablet-zero">0</button>
                     <button onclick="undoMove()"    class="key-btn key-undo key-tablet-undo">↩ Undo</button>
-                    <button onclick="submitTurn()"  class="key-btn key-submit key-tablet-submit">EINGABE</button>
+                    <button onclick="submitTurn()"  class="key-btn key-submit key-tablet-submit">Eingabe</button>
                 </div>
             </div>
 
@@ -321,9 +321,9 @@
     <div id="vs-intro-overlay" class="vs-intro-overlay" style="display:none;">
         <div class="vs-intro-brand">
             <img src="Logo.png" alt="" class="vs-intro-logo">
-            <span class="vs-intro-brand-text">DC FLIGHT CLUB 47</span>
+            <span class="vs-intro-brand-text">DC Flight Club 47</span>
         </div>
-        <div class="vs-intro-title">BULL OUT</div>
+        <div class="vs-intro-title">Bull Out</div>
         <div class="vs-intro-row">
             <div class="vs-intro-side vs-intro-side--left" onclick="pickStarter(0)">
                 <div class="vs-intro-avatars" id="vs-intro-avatars-p1"></div>
@@ -343,11 +343,11 @@
     <div id="exit-modal-overlay" class="ausbullen-overlay" style="display:none;">
         <div class="ausbullen-modal game-notify-modal">
             <div class="game-notify-icon">⚠️</div>
-            <div class="game-notify-title">SPIEL BEENDEN?</div>
+            <div class="game-notify-title">Spiel beenden?</div>
             <p class="game-notify-subtitle" style="color:var(--text-secondary);">Fortschritt geht unwiderruflich verloren.</p>
             <div class="ausbullen-buttons">
-                <button class="ausbullen-btn" onclick="confirmExit()" style="border-color:var(--red);color:var(--red);">BEENDEN</button>
-                <button class="ausbullen-btn" onclick="cancelExit()">WEITER SPIELEN</button>
+                <button class="ausbullen-btn" onclick="confirmExit()" style="border-color:var(--red);color:var(--red);">Beenden</button>
+                <button class="ausbullen-btn" onclick="cancelExit()">Weiterspielen</button>
             </div>
         </div>
     </div>
@@ -355,7 +355,7 @@
     <!-- ── AUSBULLEN MODAL ── -->
     <div id="ausbullen-overlay" class="ausbullen-overlay" style="display:none;">
         <div class="ausbullen-modal">
-            <div class="ausbullen-title">AUSBULLEN</div>
+            <div class="ausbullen-title">Ausbullen</div>
             <p class="ausbullen-subtitle">20 Aufnahmen erreicht — wer gewinnt das Leg?</p>
             <div class="ausbullen-buttons">
                 <button class="ausbullen-btn ausbullen-btn--p1" onclick="selectAusbullenWinner(0)" id="ausbullen-p1">Player 1</button>
@@ -368,9 +368,9 @@
     <div id="leg-modal-overlay" class="ausbullen-overlay" style="display:none;">
         <div class="ausbullen-modal game-notify-modal">
             <div id="leg-modal-avatar" class="game-notify-avatar"></div>
-            <div class="game-notify-title" id="leg-modal-title">LEG GEWONNEN</div>
+            <div class="game-notify-title" id="leg-modal-title">Leg gewonnen</div>
             <p class="game-notify-subtitle" id="leg-modal-subtitle"></p>
-            <button class="btn btn-primary btn-full" onclick="dismissLegModal()">WEITER</button>
+            <button class="btn btn-primary btn-full" onclick="dismissLegModal()">Weiter</button>
         </div>
     </div>
 
@@ -378,11 +378,11 @@
     <div id="match-modal-overlay" class="ausbullen-overlay" style="display:none;">
         <div class="ausbullen-modal game-notify-modal">
             <div id="match-modal-avatar" class="game-notify-avatar"></div>
-            <div class="game-notify-title">MATCH OVER</div>
+            <div class="game-notify-title">Spiel vorbei</div>
             <p class="game-notify-subtitle" id="match-modal-subtitle"></p>
             <div id="match-modal-stats" class="match-modal-stats"></div>
-            <button class="btn btn-primary btn-full" style="margin-top:16px;" onclick="dismissMatchModal()">ABSCHLUSS</button>
-            <button id="match-modal-undo-btn" class="btn btn-full" style="margin-top:8px; background:var(--bg-element); color:var(--red); border:1px solid var(--red);" onclick="undoFromMatchModal()">↩ UNDO LETZTEN WURF</button>
+            <button class="btn btn-primary btn-full" style="margin-top:16px;" onclick="dismissMatchModal()">Abschluss</button>
+            <button id="match-modal-undo-btn" class="btn btn-full" style="margin-top:8px; background:var(--bg-element); color:var(--red); border:1px solid var(--red);" onclick="undoFromMatchModal()">Letzten Wurf rückgängig</button>
         </div>
     </div>
 

@@ -34,13 +34,13 @@
 
     <div class="app-wrapper">
         <div class="card">
-            <h2 class="card-title">STRAFEN</h2>
+            <h2 class="card-title">Strafenkasse</h2>
             <div id="admin-bulk-section" style="display:none;">
                 <button onclick="openBulkFineModal()" class="btn btn-full" style="background:var(--bg-element); margin-bottom:4px;">
-                    STRAFE FÜR ALLE MITGLIEDER
+                    Strafe für alle Mitglieder
                 </button>
                 <button onclick="openBulkContribModal()" class="btn btn-full" style="background:var(--bg-element); margin-bottom:4px;">
-                    BEITRAG FÜR ALLE MITGLIEDER
+                    Beitrag für alle Mitglieder
                 </button>
                 <p class="muted-text" style="font-size:0.78rem; margin:6px 2px 0;">
                     ℹ️ Der Monatsbeitrag (10&nbsp;€) wird am 1. jedes Monats <strong>automatisch</strong> für alle Mitglieder eingetragen.
@@ -68,7 +68,7 @@
     <div id="bulk-contrib-modal" class="entry-sheet" style="display:none;">
         <div class="entry-sheet-handle"></div>
         <div class="entry-sheet-content">
-            <h2 class="card-title" style="margin-bottom:12px;">BEITRAG FÜR ALLE MITGLIEDER</h2>
+            <h2 class="card-title" style="margin-bottom:12px;">Beitrag für alle Mitglieder</h2>
             <div class="divider" style="margin-bottom:16px;"></div>
             <p class="muted-text" style="font-size:0.82rem; margin-bottom:14px;">
                 ⚠️ Der Monatsbeitrag wird am 1. jedes Monats automatisch eingetragen.
@@ -79,8 +79,8 @@
                 <input type="number" id="bulk-contrib-amount" placeholder="Betrag (€)" min="0.01" step="0.01" class="input-field fines-amount-input">
                 <input type="text" id="bulk-contrib-note" placeholder="Zusätzliche Notiz, z.B. Monat (optional)" class="input-field">
                 <p id="bulk-contrib-msg" class="settings-msg"></p>
-                <button onclick="submitBulkContrib()" class="btn btn-primary btn-full">BEITRAG EINTRAGEN</button>
-                <button onclick="closeBulkContribModal()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element);">ABBRECHEN</button>
+                <button onclick="submitBulkContrib()" class="btn btn-primary btn-full">Beitrag eintragen</button>
+                <button onclick="closeBulkContribModal()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element);">Abbrechen</button>
             </div>
         </div>
     </div>
@@ -90,7 +90,7 @@
     <div id="bulk-fine-modal" class="entry-sheet" style="display:none;">
         <div class="entry-sheet-handle"></div>
         <div class="entry-sheet-content">
-            <h2 class="card-title" style="margin-bottom:12px;">STRAFE FÜR ALLE MITGLIEDER</h2>
+            <h2 class="card-title" style="margin-bottom:12px;">Strafe für alle Mitglieder</h2>
             <div class="divider" style="margin-bottom:16px;"></div>
             <div class="fines-add-form">
                 <select id="bulk-reason" class="select-field" onchange="prefillBulkAmount()">
@@ -99,8 +99,8 @@
                 <input type="number" id="bulk-amount" placeholder="Betrag (€)" min="0.01" step="0.01" class="input-field fines-amount-input">
                 <input type="text" id="bulk-note" placeholder="Zusätzliche Notiz (optional)" class="input-field">
                 <p id="bulk-msg" class="settings-msg"></p>
-                <button onclick="submitBulkFine()" class="btn btn-primary btn-full">STRAFE EINTRAGEN</button>
-                <button onclick="closeBulkFineModal()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element);">ABBRECHEN</button>
+                <button onclick="submitBulkFine()" class="btn btn-primary btn-full">Strafe eintragen</button>
+                <button onclick="closeBulkFineModal()" class="btn btn-full" style="margin-top:8px; background:var(--bg-element);">Abbrechen</button>
             </div>
         </div>
     </div>
@@ -184,7 +184,7 @@
         function renderTotalRow(total) {
             return `
 <div class="fines-total-row">
-    <div class="fines-total-label">GESAMT OFFEN</div>
+    <div class="fines-total-label">Gesamt offen</div>
     <div class="fines-total-amount ${total > 0 ? 'fines-amount--debt' : 'fines-amount--zero'}">${formatEur(total)}</div>
 </div>`;
         }

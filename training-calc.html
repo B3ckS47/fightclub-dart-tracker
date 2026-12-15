@@ -37,7 +37,7 @@
 
         <!-- SETUP -->
         <div class="card" id="calc-setup-view">
-            <h2 class="card-title">RECHNEN</h2>
+            <h2 class="card-title">Rechnen</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem; line-height:1.5;">
                 Der Bot wirft, du bist der Schreiber: Jeder Dart wird einzeln gezeigt und du tippst die Summe der Aufnahme ein.
@@ -66,7 +66,7 @@
                 </p>
             </div>
 
-            <button class="btn btn-primary btn-full" style="margin-top:8px;" onclick="startGame()">START</button>
+            <button class="btn btn-primary btn-full" style="margin-top:8px;" onclick="startGame()">Start</button>
         </div>
 
         <!-- PLAY -->
@@ -76,7 +76,7 @@
                 <span id="calc-bot-label">🤖 Ø 45</span>
             </div>
 
-            <div class="calc-rest-label">REST</div>
+            <div class="calc-rest-label">Rest</div>
             <div class="calc-rest" id="calc-rest">501</div>
 
             <div class="calc-darts" id="calc-darts"></div>
@@ -101,7 +101,7 @@
                 <button class="key-btn key-clear" onclick="clearInput()">C</button>
                 <button class="key-btn" onclick="pressKey('0')">0</button>
                 <button class="key-btn key-undo" onclick="backspace()">⌫</button>
-                <button class="key-btn key-submit" id="calc-submit" onclick="submitAnswer()">EINGABE</button>
+                <button class="key-btn key-submit" id="calc-submit" onclick="submitAnswer()">Eingabe</button>
             </div>
 
             <div class="stats-grid calc-stats">
@@ -123,7 +123,7 @@
 
         <!-- RESULT -->
         <div class="card training-result-card" id="calc-result-view" style="display:none;">
-            <h2 class="card-title" id="calc-result-title">LEG BEENDET</h2>
+            <h2 class="card-title" id="calc-result-title">Leg beendet</h2>
             <div class="divider"></div>
             <div class="training-result-number" id="calc-result-rate">0 %</div>
             <div class="training-result-label">Richtig gerechnet</div>
@@ -308,7 +308,7 @@
             } else {
                 fb.className = 'calc-feedback calc-feedback--bad';
                 fb.innerHTML = `✗ Richtig wäre <b>${visit.sum}</b> <span class="calc-feedback-sub">Du hast ${entered} eingegeben.<br>${detail}</span>
-                                <button class="btn btn-primary btn-full calc-next" onclick="afterFeedback()">WEITER</button>`;
+                                <button class="btn btn-primary btn-full calc-next" onclick="afterFeedback()">Weiter</button>`;
                 setStatus('');
             }
 
@@ -357,7 +357,7 @@
             const rate = st.visits ? Math.round(100 * st.correct / st.visits) : 0;
             const avgMs = st.times.length ? st.times.reduce((a, b) => a + b, 0) / st.times.length : 0;
 
-            document.getElementById('calc-result-title').textContent = completed ? 'LEG GESPIELT' : 'BEENDET';
+            document.getElementById('calc-result-title').textContent = completed ? 'Leg gespielt' : 'Beendet';
             document.getElementById('calc-result-rate').textContent  = st.visits ? rate + ' %' : '–';
             document.getElementById('calc-res-correct').textContent  = `${st.correct} / ${st.visits}`;
             document.getElementById('calc-res-time').textContent     = avgMs ? (avgMs / 1000).toFixed(1) + ' s' : '–';

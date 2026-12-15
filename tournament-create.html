@@ -32,18 +32,18 @@
 
         <!-- Setup -->
         <div class="card">
-            <h2 class="card-title">TURNIER SETUP</h2>
+            <h2 class="card-title">Turnier einrichten</h2>
             <div class="divider"></div>
 
             <div class="settings-form">
 
                 <div class="settings-field">
-                    <label class="settings-label">NAME</label>
+                    <label class="settings-label">Name</label>
                     <input id="tourn-name" class="select-field" type="text" placeholder="z.B. FC47 Herbstturnier" maxlength="60" style="font-family:var(--font-body);">
                 </div>
 
                 <div class="settings-field">
-                    <label class="settings-label">TURNIERMODUS</label>
+                    <label class="settings-label">Turniermodus</label>
                     <select id="mode-select" class="select-field" onchange="setMode(this.value)">
                         <option value="swiss" selected>Swiss – Verlierer-Bracket</option>
                         <option value="ko">K.O. – Verlierer scheidet aus</option>
@@ -53,7 +53,7 @@
 
                 <!-- Swiss only: when are new matches set up? -->
                 <div class="settings-field" id="pairing-field">
-                    <label class="settings-label">PAARUNG</label>
+                    <label class="settings-label">Paarung</label>
                     <div class="game-type-selector">
                         <button type="button" id="pairing-instant" class="game-type-btn game-type-btn--active" onclick="setPairing('instant')">⚡ Sofort</button>
                         <button type="button" id="pairing-rounds" class="game-type-btn" onclick="setPairing('rounds')">📋 Runden</button>
@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="settings-field">
-                    <label class="settings-label">SPIELTYP</label>
+                    <label class="settings-label">Spieltyp</label>
                     <div class="game-type-selector">
                         <button type="button" id="official-btn" class="game-type-btn game-type-btn--active" onclick="setOfficial(true)">🏆 Offiziell</button>
                         <button type="button" id="fun-btn" class="game-type-btn" onclick="setOfficial(false)">🎮 Spaßturnier</button>
@@ -70,7 +70,7 @@
                 </div>
 
                 <div class="settings-field">
-                    <label class="settings-label">SPIELMODUS</label>
+                    <label class="settings-label">Spielmodus</label>
                     <div class="game-type-selector">
                         <button type="button" id="type-singles" class="game-type-btn game-type-btn--active" onclick="setType('singles')">👤 Einzel</button>
                         <button type="button" id="type-doubles" class="game-type-btn" onclick="setType('doubles')">👥 Doppel</button>
@@ -79,14 +79,14 @@
 
                 <div class="tourn-form-row">
                     <div class="settings-field">
-                        <label class="settings-label">START</label>
+                        <label class="settings-label">Start</label>
                         <select id="tourn-score" class="select-field">
                             <option value="501" selected>501</option>
                             <option value="301">301</option>
                         </select>
                     </div>
                     <div class="settings-field">
-                        <label class="settings-label">CHECKOUT</label>
+                        <label class="settings-label">Checkout</label>
                         <select id="tourn-checkout" class="select-field">
                             <option value="double" selected>Double Out</option>
                             <option value="single">Single Out</option>
@@ -95,7 +95,7 @@
                 </div>
 
                 <div class="settings-field">
-                    <label class="settings-label">LEGS</label>
+                    <label class="settings-label">Legs</label>
                     <select id="tourn-legs" class="select-field">
                         <option value="1">First to 1 Leg</option>
                         <option value="2" selected>First to 2 Legs</option>
@@ -109,7 +109,7 @@
                     <div class="divider" style="margin: 4px 0 12px;"></div>
                     <div class="tourn-form-row">
                         <div class="settings-field">
-                            <label class="settings-label">💙 LEBEN</label>
+                            <label class="settings-label">Leben</label>
                             <select id="bounty-lives" class="select-field">
                                 <option value="1">1 Leben</option>
                                 <option value="2">2 Leben</option>
@@ -119,7 +119,7 @@
                             </select>
                         </div>
                         <div class="settings-field">
-                            <label class="settings-label">💰 BOUNTY (€)</label>
+                            <label class="settings-label">Bounty (€)</label>
                             <input type="number" id="bounty-amount" class="input-field" value="10" min="1" step="1" style="font-family:var(--font-body);">
                         </div>
                     </div>
@@ -130,7 +130,7 @@
 
         <!-- Participants (pool of individual players) -->
         <div class="card" id="participants-card">
-            <h2 class="card-title">TEILNEHMER</h2>
+            <h2 class="card-title">Teilnehmer</h2>
             <div class="divider"></div>
 
             <div class="settings-form">
@@ -145,7 +145,7 @@
 
                 <!-- Player search -->
                 <div class="settings-field">
-                    <label class="settings-label" id="add-player-label">SPIELER HINZUFÜGEN</label>
+                    <label class="settings-label" id="add-player-label">Spieler hinzufügen</label>
                     <div class="tourn-player-add">
                         <select id="player-search" class="select-field">
                             <option value="">– Spieler wählen –</option>
@@ -164,7 +164,7 @@
 
         <!-- Doubles: Team Builder (shown only for doubles) -->
         <div class="card" id="teams-card" style="display:none;">
-            <h2 class="card-title">DOPPELTEAMS</h2>
+            <h2 class="card-title">Doppelteams</h2>
             <div class="divider"></div>
 
             <!-- Mode toggle -->
@@ -180,22 +180,22 @@
                 <div class="settings-form">
                     <div class="tourn-form-row">
                         <div class="settings-field">
-                            <label class="settings-label">SPIELER 1</label>
+                            <label class="settings-label">Spieler 1</label>
                             <select id="team-p1" class="select-field">
                                 <option value="">– wählen –</option>
                             </select>
                         </div>
                         <div class="settings-field">
-                            <label class="settings-label">SPIELER 2</label>
+                            <label class="settings-label">Spieler 2</label>
                             <select id="team-p2" class="select-field">
                                 <option value="">– wählen –</option>
                             </select>
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-full" onclick="addTeam()">TEAM HINZUFÜGEN</button>
+                    <button class="btn btn-primary btn-full" onclick="addTeam()">Team hinzufügen</button>
                     <div id="team-joker-wrap" style="display:none; margin-top:10px;">
                         <p class="tourn-hint" style="margin-bottom:8px;"><strong id="team-joker-name"></strong> hat keinen Partner übrig.</p>
-                        <button class="btn btn-accent btn-full" onclick="addJokerTeam()">🎲 ALS JOKER-TEAM AUFNEHMEN</button>
+                        <button class="btn btn-accent btn-full" onclick="addJokerTeam()">Als Joker-Team aufnehmen</button>
                     </div>
                 </div>
             </div>
@@ -203,14 +203,14 @@
             <!-- Random section -->
             <div id="team-random-section" style="display:none; margin-top:14px;">
                 <p class="tourn-hint" style="margin-bottom:14px;">Das System weist alle Spieler im Pool zufällig zu Teams zu. Bei ungerader Anzahl wird ein Spieler zum Joker.</p>
-                <button class="btn btn-accent btn-full" onclick="randomizeTeams()">🎲 TEAMS AUSLOSEN</button>
+                <button class="btn btn-accent btn-full" onclick="randomizeTeams()">Teams auslosen</button>
             </div>
 
             <!-- Clever section -->
             <div id="team-clever-section" style="display:none; margin-top:14px;">
                 <p class="tourn-hint" style="margin-bottom:14px;">Das System paart den stärksten mit dem schwächsten Spieler, den zweitstärksten mit dem zweitschw&auml;chsten usw. – basierend auf dem Lifetime Average. Bei ungerader Anzahl wird der Spieler in der Mitte zum Joker.</p>
                 <div id="team-clever-preview" style="margin-bottom:12px;"></div>
-                <button class="btn btn-accent btn-full" onclick="cleverizeTeams()">🧠 TEAMS AUSBALANCIEREN</button>
+                <button class="btn btn-accent btn-full" onclick="cleverizeTeams()">Teams ausbalancieren</button>
             </div>
 
             <!-- Team list -->
@@ -222,7 +222,7 @@
         <div id="create-error" class="tourn-error" style="display:none;"></div>
 
         <!-- Submit -->
-        <button class="btn btn-primary btn-full btn-lg" onclick="createTournament()">TURNIER ERSTELLEN</button>
+        <button class="btn btn-primary btn-full btn-lg" onclick="createTournament()">Turnier erstellen</button>
 
     </div>
 
@@ -278,7 +278,7 @@
             document.getElementById('type-doubles').classList.toggle('game-type-btn--active', isDoubles);
             document.getElementById('teams-card').style.display = isDoubles ? 'block' : 'none';
             document.getElementById('add-player-label').textContent =
-                isDoubles ? 'SPIELER ZUM POOL HINZUFÜGEN' : 'SPIELER HINZUFÜGEN';
+                isDoubles ? 'Spieler zum Pool hinzufügen' : 'Spieler hinzufügen';
             // Reset teams when switching mode
             teams = [];
             renderTeams();

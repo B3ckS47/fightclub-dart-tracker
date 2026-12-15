@@ -34,7 +34,7 @@
     <div class="app-wrapper">
 
         <div class="card">
-            <h2 class="card-title">AIM-TRAINING</h2>
+            <h2 class="card-title">Aim-Training</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem;">Pro Runde 3 zufällige Ziele, ein Dart je Ziel. Im Vs-Modus bekommen beide Spieler dieselben Ziele je Runde.</p>
         </div>
@@ -53,12 +53,12 @@
             <div class="game-type-selector" style="margin-top:10px;">
                 <button type="button" id="aim-mode-solo" class="game-type-btn game-type-btn--active" onclick="setAimMode('solo')">
                     <span class="game-type-icon">🎯</span>
-                    <span class="game-type-label">ALLEIN</span>
+                    <span class="game-type-label">Allein</span>
                     <span class="game-type-sub">Solo-Training</span>
                 </button>
                 <button type="button" id="aim-mode-vs" class="game-type-btn" onclick="setAimMode('vs')">
                     <span class="game-type-icon">⚔️</span>
-                    <span class="game-type-label">GEGENEINANDER</span>
+                    <span class="game-type-label">Gegeneinander</span>
                     <span class="game-type-sub">2 Spieler</span>
                 </button>
             </div>
@@ -86,24 +86,24 @@
                 <div class="game-type-selector" style="margin-top:10px;">
                     <button type="button" id="aim-pool-all" class="game-type-btn game-type-btn--active" onclick="setAimPool(false)">
                         <span class="game-type-icon">🔢</span>
-                        <span class="game-type-label">ALLE ZAHLEN</span>
+                        <span class="game-type-label">Alle Zahlen</span>
                         <span class="game-type-sub">Single/Double/Triple + Bull</span>
                     </button>
                     <button type="button" id="aim-pool-clever" class="game-type-btn" onclick="setAimPool(true)">
                         <span class="game-type-icon">🧠</span>
-                        <span class="game-type-label">CLEVER MODUS</span>
+                        <span class="game-type-label">Clever-Modus</span>
                         <span class="game-type-sub">Ohne Triple 1–6</span>
                     </button>
                 </div>
             </div>
 
-            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startAimGame()">START</button>
+            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startAimGame()">Start</button>
         </div>
 
         <!-- PLAY -->
         <div class="card training-target-card" id="play-view" style="display:none;">
-            <div class="training-target-label" id="aim-round-label">RUNDE 1</div>
-            <div class="training-target-number training-target-number--text" id="target-number">SINGLE 20</div>
+            <div class="training-target-label" id="aim-round-label">Runde 1</div>
+            <div class="training-target-number training-target-number--text" id="target-number">Single 20</div>
             <div class="training-target-sub" id="aim-sub-info">Dart 1/3</div>
 
             <button type="button" class="btn btn-ghost training-undo-btn" id="aim-undo-btn" onclick="undoLast()" disabled>↩ Rückgängig</button>
@@ -134,7 +134,7 @@
 
         <!-- RESULT -->
         <div class="card training-result-card" id="result-view" style="display:none;">
-            <h2 class="card-title" id="result-title">SESSION BEENDET</h2>
+            <h2 class="card-title" id="result-title">Session beendet</h2>
             <div class="divider"></div>
             <div class="training-result-number" id="result-rate">0 %</div>
             <div class="training-result-label">Trefferquote</div>
@@ -407,8 +407,8 @@
             const target = currentRoundTargets[p.dartInRound];
 
             document.getElementById('aim-round-label').textContent = totalRounds === 'endless'
-                ? `RUNDE ${roundNum}`
-                : `RUNDE ${roundNum} / ${totalRounds}`;
+                ? `Runde ${roundNum}`
+                : `Runde ${roundNum} / ${totalRounds}`;
             document.getElementById('target-number').textContent = targetLabel(target);
             document.getElementById('aim-sub-info').textContent  = `Dart ${p.dartInRound + 1}/3`;
 
@@ -459,7 +459,7 @@
 
                 document.getElementById('result-title').textContent = winner
                     ? `SIEGER: ${winner.name.toUpperCase()}`
-                    : 'UNENTSCHIEDEN';
+                    : 'Unentschieden';
 
                 summary.style.display = 'block';
                 summary.innerHTML = players.map(pl => {
@@ -468,7 +468,7 @@
                 }).join('');
                 bestEl.textContent = '';
             } else {
-                document.getElementById('result-title').textContent = 'SESSION BEENDET';
+                document.getElementById('result-title').textContent = 'Session beendet';
                 summary.style.display = 'none';
 
                 if (me.attempts === 0) {

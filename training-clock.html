@@ -34,7 +34,7 @@
     <div class="app-wrapper">
 
         <div class="card">
-            <h2 class="card-title">AROUND THE CLOCK</h2>
+            <h2 class="card-title">Around the Clock</h2>
             <div class="divider"></div>
             <p class="muted-text" style="font-size:0.85rem;">Triff die Zahlen der Reihe nach. Jeder Wurf zählt als ein Dart. Im 2-Spieler-Modus wird nach jeweils 3 Darts gewechselt — wer zuerst fertig ist, gewinnt.</p>
         </div>
@@ -53,12 +53,12 @@
             <div class="game-type-selector" style="margin-top:10px;">
                 <button type="button" id="clock-mode-solo" class="game-type-btn game-type-btn--active" onclick="setClockMode('solo')">
                     <span class="game-type-icon">🎯</span>
-                    <span class="game-type-label">ALLEIN</span>
+                    <span class="game-type-label">Allein</span>
                     <span class="game-type-sub">Solo-Training</span>
                 </button>
                 <button type="button" id="clock-mode-vs" class="game-type-btn" onclick="setClockMode('vs')">
                     <span class="game-type-icon">⚔️</span>
-                    <span class="game-type-label">GEGENEINANDER</span>
+                    <span class="game-type-label">Gegeneinander</span>
                     <span class="game-type-sub">2 Spieler</span>
                 </button>
             </div>
@@ -84,12 +84,12 @@
                 </div>
             </div>
 
-            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startClockGame()">START</button>
+            <button class="btn btn-primary btn-full" style="margin-top:20px;" onclick="startClockGame()">Start</button>
         </div>
 
         <!-- PLAY -->
         <div class="card training-target-card" id="play-view" style="display:none;">
-            <div class="training-target-label">ZIEL</div>
+            <div class="training-target-label">Ziel</div>
             <div class="training-target-number" id="target-number">1</div>
             <div class="training-target-sub" id="clock-turn-info" style="display:none;"></div>
 
@@ -129,7 +129,7 @@
 
         <!-- RESULT -->
         <div class="card training-result-card" id="result-view" style="display:none;">
-            <h2 class="card-title" id="result-title">GESCHAFFT!</h2>
+            <h2 class="card-title" id="result-title">Geschafft!</h2>
             <div class="divider"></div>
             <div class="training-result-number" id="result-darts">0</div>
             <div class="training-result-label" id="result-label">Darts benötigt</div>
@@ -488,7 +488,7 @@
             const me        = players[0];
 
             if (clockMode === 'solo') {
-                document.getElementById('result-title').textContent = 'GESCHAFFT!';
+                document.getElementById('result-title').textContent = 'Geschafft!';
                 document.getElementById('result-darts').textContent = me.darts;
                 document.getElementById('result-label').textContent = 'Darts benötigt';
                 document.getElementById('result-vs-summary').style.display = 'none';

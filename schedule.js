@@ -4,10 +4,10 @@ const raw         = sessionStorage.getItem('fc47_user');
 const currentUser = raw ? JSON.parse(raw) : null;
 
 const TYPE_COLORS = {
-    Training:   { bg: 'rgba(59,130,246,0.15)', color: '#60a5fa', label: 'TRAINING'  },
-    Tournament: { bg: 'rgba(245,166,35,0.15)',  color: '#f5a623', label: 'TURNIER'   },
-    Event:      { bg: 'rgba(168,85,247,0.15)',  color: '#a855f7', label: 'EVENT'     },
-    Gameday:    { bg: 'rgba(255,68,85,0.15)',   color: '#ff4455', label: 'SPIELTAG'  }
+    Training:   { bg: 'rgba(59,130,246,0.15)', color: '#60a5fa', label: 'Training'  },
+    Tournament: { bg: 'rgba(245,166,35,0.15)',  color: '#f5a623', label: 'Turnier'   },
+    Event:      { bg: 'rgba(168,85,247,0.15)',  color: '#a855f7', label: 'Event'     },
+    Gameday:    { bg: 'rgba(255,68,85,0.15)',   color: '#ff4455', label: 'Spieltag'  }
 };
 
 // Upcoming list: running appointments + the next one are open by default, then
@@ -43,13 +43,13 @@ function setScheduleFilter(type) {
     renderAll();
 }
 
-// Filter bar above the lists — "ALLE" plus one chip per type (applies to the archive too)
+// Filter bar above the lists — "Alle" plus one chip per type (applies to the archive too)
 function renderFilterChips() {
     const chip = (key, label, style, extra) => `
         <button type="button" class="appt-type-chip${extra || ''}${key === _scheduleFilter ? ' appt-type-chip--active' : ''}"
             ${style ? `style="${style}"` : ''} onclick="setScheduleFilter('${key}')">${label}</button>`;
     document.getElementById('schedule-filter').innerHTML =
-        chip('', 'ALLE', '', ' appt-type-chip--all') +
+        chip('', 'Alle', '', ' appt-type-chip--all') +
         Object.entries(TYPE_COLORS).map(([key, t]) => chip(key, t.label, `--tb:${t.bg};--tc:${t.color};`)).join('');
 }
 
@@ -83,7 +83,7 @@ function renderRepeatChips() {
     const chip = (weekly, label) => `
         <button type="button" class="appt-type-chip${weekly === _repeatWeekly ? ' appt-type-chip--active' : ''}"
             onclick="setRepeat(${weekly})">${label}</button>`;
-    document.getElementById('appt-repeat-chips').innerHTML = chip(false, 'EINMALIG') + chip(true, 'WÖCHENTLICH');
+    document.getElementById('appt-repeat-chips').innerHTML = chip(false, 'Einmalig') + chip(true, 'Wöchentlich');
     document.getElementById('appt-repeat-count-wrap').style.display = _repeatWeekly ? 'block' : 'none';
     updateRepeatHint();
 }
@@ -141,8 +141,8 @@ function openApptSheet(id) {
         ['appt-title', 'appt-date', 'appt-start-time', 'appt-end-time', 'appt-place'].forEach(f => set(f, ''));
     }
     _repeatWeekly = false;
-    document.getElementById('appt-sheet-title').textContent = appt ? 'TERMIN BEARBEITEN' : 'NEUER TERMIN';
-    document.getElementById('appt-submit-btn').textContent  = appt ? 'SPEICHERN' : 'TERMIN ANLEGEN';
+    document.getElementById('appt-sheet-title').textContent = appt ? 'Termin bearbeiten' : 'Neuer Termin';
+    document.getElementById('appt-submit-btn').textContent  = appt ? 'Speichern' : 'Termin anlegen';
     document.getElementById('appt-repeat-wrap').style.display = appt ? 'none' : '';
     document.getElementById('schedule-msg').textContent = '';
 
@@ -373,7 +373,7 @@ function appointmentCardHtml(appt, allVotes, isPast, isOpen) {
     // only adds what the row doesn't show: the end time (and place, below)
     const endStr = appt.end_time ? fmtClock(appt.end_time) : '';
 
-    const activeBadge = isActive ? `<span class="appt-active-badge">● LÄUFT</span>` : '';
+    const activeBadge = isActive ? `<span class="appt-active-badge">● Läuft</span>` : '';
 
     // Marker for "my" vote in the collapsed row — voting is mandatory, so an
     // open one has to be visible without expanding the card.
@@ -496,13 +496,13 @@ function appointmentCardHtml(appt, allVotes, isPast, isOpen) {
                 ❌ Absage
             </button>
         </div>
-        <button class="appt-wide-btn" onclick="openGuestSheet('${appt.id}')">＋ GAST HINZUFÜGEN</button>` : isVoteLocked && !isPast ? `
+        <button class="appt-wide-btn" onclick="openGuestSheet('${appt.id}')">Gast hinzufügen</button>` : isVoteLocked && !isPast ? `
         <div class="appt-vote-locked">🔒 Abstimmung geschlossen – Termin läuft</div>` : ''}
 
         ${finesSummary}
 
         ${currentUser && currentUser.role === 'admin'
-            ? `<button class="appt-wide-btn" onclick="openApptSheet('${appt.id}')">BEARBEITEN</button>`
+            ? `<button class="appt-wide-btn" onclick="openApptSheet('${appt.id}')">Bearbeiten</button>`
             : ''}
     </div>
 </div>`;
@@ -573,7 +573,7 @@ function renderGuestList() {
     const n   = _guestSel.size;
     const btn = document.getElementById('guest-submit-btn');
     btn.disabled    = n === 0;
-    btn.textContent = n === 0 ? 'GAST AUSWÄHLEN' : n === 1 ? '1 GAST HINZUFÜGEN' : `${n} GÄSTE HINZUFÜGEN`;
+    btn.textContent = n === 0 ? 'Gast auswählen' : n === 1 ? '1 Gast hinzufügen' : `${n} Gäste hinzufügen`;
 }
 
 function toggleGuestPick(id) {

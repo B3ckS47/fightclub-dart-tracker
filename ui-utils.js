@@ -40,7 +40,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fc-toast-action';
-        btn.textContent = 'RÜCKGÄNGIG';
+        btn.textContent = 'Rückgängig';
         el.append(text, btn);
         document.body.appendChild(el);
         requestAnimationFrame(() => el.classList.add('fc-toast--visible'));
@@ -76,8 +76,8 @@
                 <div class="fc-confirm-title" id="fc-confirm-title"></div>
                 <p class="fc-confirm-msg" id="fc-confirm-msg"></p>
                 <div class="fc-confirm-btns">
-                    <button class="btn" id="fc-confirm-cancel">ABBRECHEN</button>
-                    <button class="btn btn-primary" id="fc-confirm-ok">BESTÄTIGEN</button>
+                    <button class="btn" id="fc-confirm-cancel">Abbrechen</button>
+                    <button class="btn btn-primary" id="fc-confirm-ok">Bestätigen</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -88,7 +88,7 @@
     function _close(result) {
         document.getElementById('fc-confirm-overlay').style.display = 'none';
         document.getElementById('fc-confirm-cancel').style.display = '';
-        document.getElementById('fc-confirm-ok').textContent = 'BESTÄTIGEN';
+        document.getElementById('fc-confirm-ok').textContent = 'Bestätigen';
         if (_resolve) { _resolve(result); _resolve = null; }
     }
 
