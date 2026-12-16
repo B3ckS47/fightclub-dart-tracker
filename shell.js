@@ -51,7 +51,7 @@
         schedule: ['Termine', 'Training, Spieltage, Turniere und Events'],
         fines: ['Strafenkasse', 'Offene Beträge aller Mitglieder'],
         tournaments: ['Turniere'], 'tournament-create': ['Neues Turnier'],
-        spieltag: ['Spieltagsplanung', 'Aufstellungen für die Ligaspieltage'],
+        spieltag: ['Liga', 'Tabelle, Ergebnisse und Spieltage'],
         admin: ['Verwaltung', 'Benutzer und Strafengründe'],
         settings: ['Einstellungen'], spectator: ['Live']
     };
@@ -126,10 +126,11 @@
             ['statistik', 'Statistik', 'dashboard.html'],
             ['punkte', 'Vereinspunkte', 'punkte.html'],
             ['termine', 'Termine', 'schedule.html'],
+            ['spieltage', 'Liga', 'spieltag.html'],
             ['strafen', 'Strafenkasse', 'fines.html']
         ];
         if (user.role === 'admin') {
-            list.push(null, ['spieltage', 'Spieltagsplanung', 'spieltag.html'], ['admin', 'Verwaltung', 'admin.html']);
+            list.push(null, ['admin', 'Verwaltung', 'admin.html']);
         }
         return list;
     }

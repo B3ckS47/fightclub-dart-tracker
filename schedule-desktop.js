@@ -348,6 +348,24 @@
         return [list[i - 1] || null, list[i + 1] || null];
     }
 
+    // league match of a match day (3K Darts via sql/3k-liga.sql), loaded once per appointment
+    const leagues = new Map();
+    function leagueOf(a) {
+        if (a.type !== 'Gameday' || !window.FcLeague) return null;
+        if (!leagues.has(a.id)) {
+            leagues.set(a.id, 'loading');
+            window.FcLeague.loadForAppointment(supa, a.id).then(r => { leagues.set(a.id, r); if (view === String(a.id)) draw(); });
+        }
+        const r = leagues.get(a.id);
+        return r && r !== 'loading' ? r : null;
+    }
+    function leagueChips(a) {
+        const lg = leagueOf(a);
+        if (!lg) return '';
+        const m = lg.match;
+        return `<span class="st-chip ${m.is_home ? 'st-chip--blue' : ''}">${esc(m.round_name)}, ${m.is_home ? 'Heimspiel' : 'auswärts'}</span>${getApptStatus(a) === 'past' ? window.FcLeague.resultChip(m) : ''}`;
+    }
+
     function detailHead(a, extra) {
         const status = getApptStatus(a);
         const ans = answers(a);
@@ -365,7 +383,7 @@
             <div class="tm-hero-top">
                 ${tile(a, true)}
                 <div class="tm-hero-text">
-                    <span class="tm-meta">${chip(a)}${stateChip}</span>
+                    <span class="tm-meta">${chip(a)}${leagueChips(a)}${stateChip}</span>
                     <h1>${esc(a.title)}</h1>
                     <div class="tm-info"><span>${ICON_CLOCK}${esc(longDate(d))}, ${esc(timeText(a))}</span>${a.place
                         ? `<span>${ICON_PIN}${esc(a.place)}</span><a class="st-link" href="${routeUrl(a.place)}" target="_blank" rel="noopener">Route öffnen</a>` : ''}</div>
@@ -399,8 +417,8 @@
                 <div><b class="tm-h-open">Noch offen, ${ans.open.length}</b>${ans.open.length
                     ? `<ul class="tm-names">${ans.open.map(m => `<li>${avatar(m.pid, m.name, 30)}<span>${esc(m.name)}</span></li>`).join('')}</ul>` : '<span class="st-note">Alle haben geantwortet</span>'}</div>
             </div></section>`;
-        const lineup = a.type === 'Gameday' && isAdmin ? `<section class="st-card" aria-labelledby="tm-lu-h"><div class="st-card-head"><h2 id="tm-lu-h">Aufstellung und Ergebnisse</h2></div>
-            <p class="st-note">Aufstellung, Paarungen und nach dem Spieltag die Ergebnisse stehen in der Spieltagsplanung.</p>
+        const lineup = a.type === 'Gameday' && isAdmin ? `<section class="st-card" aria-labelledby="tm-lu-h"><div class="st-card-head"><h2 id="tm-lu-h">Aufstellung</h2></div>
+            <p class="st-note">Die Aufstellung für diesen Spieltag planst du in der Liga.</p>
             <a class="st-btn st-btn--solid tm-self" href="spieltag-detail.html?id=${encodeURIComponent(a.id)}">Zur Aufstellung</a></section>` : '';
         const [prev, next] = neighbours(a);
         const nbRow = (lbl, x) => x ? `<div><span>${lbl}</span><button type="button" class="tm-link" data-open="${esc(x.id)}">${esc(wdShort(startOf(x)) + ', ' + dayMonth(startOf(x)) + ' ' + x.title)}</button></div>` : '';
@@ -531,8 +549,10 @@
             <div class="tm-turn" role="img" aria-label="${same.map((x, i) => `${dayMonth(startOf(x))}: ${counts[i]}`).join(', ')}">${same.map((x, i) => `<span class="${x.id === a.id ? 'is-cur' : ''}"><b>${counts[i]}</b><i style="height:${Math.max(4, counts[i] / max * 100)}px"></i><small>${dayMonth(startOf(x))}</small></span>`).join('')}</div>
             <p class="st-note">Im Schnitt ${dec1(avgTurn)} pro Termin, Gäste mitgezählt</p></section>` : '';
 
+        const lg = leagueOf(a);
+        const result = lg ? window.FcLeague.resultCard(lg.match, lg.games) : '';
         return `${crumbs(a)}${detailHead(a, `<div class="tm-kpis">${kpis}</div>`)}
-            <div class="st-grid"><div class="st-main">${table}</div><aside class="st-side">${hl}${turnout}</aside></div>`;
+            <div class="st-grid"><div class="st-main">${result}${table}</div><aside class="st-side">${hl}${turnout}</aside></div>`;
     }
 
     // ── draw ──

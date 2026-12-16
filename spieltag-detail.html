@@ -8,13 +8,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=74">
+    <link rel="stylesheet" href="desktop.css?v=75">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=74"></script>
+    <script src="shell.js?v=75"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -90,7 +90,10 @@
         const raw    = sessionStorage.getItem('fc47_user');
         if (!raw) window.location.href = 'index.html';
         const user   = JSON.parse(raw);
-        if (user.role !== 'admin') window.location.href = 'index.html';
+        // Members see the league on desktop (Liga); phones and tablets stay admin only
+        const desktopMq = window.matchMedia('(min-width: 1024px)');
+        if (user.role !== 'admin' && !desktopMq.matches) window.location.href = 'index.html';
+        if (user.role !== 'admin') desktopMq.addEventListener('change', e => { if (!e.matches) window.location.href = 'index.html'; });
 
         const params = new URLSearchParams(window.location.search);
         const apptId = params.get('id');
@@ -115,6 +118,7 @@
                 .single();
 
             if (!appt) { window.location.href = 'spieltag.html'; return; }
+            window.fcAppt = appt;
 
             document.getElementById('appt-title').textContent = appt.title;
             const d = new Date(appt.date);
@@ -138,6 +142,7 @@
 
             if (!votes || votes.length === 0) {
                 document.getElementById('player-pool').innerHTML = '<p class="muted-text">Keine Zusagen von Mitgliedern.</p>';
+                await loadSavedSlots();
                 return;
             }
 
@@ -155,6 +160,7 @@
 
             if (memberPlayerIds.length === 0) {
                 document.getElementById('player-pool').innerHTML = '<p class="muted-text">Keine Mitglieder haben zugesagt.</p>';
+                await loadSavedSlots();
                 return;
             }
 
@@ -258,12 +264,18 @@
             // Render player pool
             renderPool();
 
-            // Load existing lineup
+            await loadSavedSlots();
+        }
+
+        // Existing lineup → selects; the desktop layout (spieltag-detail-desktop.js)
+        // draws from attendees / existing after the event
+        async function loadSavedSlots() {
             const { data: savedSlots } = await supa
                 .from('gameday_lineups')
                 .select('*')
                 .eq('appointment_id', apptId);
 
+            existing = {};
             (savedSlots || []).forEach(s => {
                 existing[`${s.bracket}-${s.slot}`] = {
                     player1_id: s.player1_id,
@@ -271,8 +283,9 @@
                 };
             });
 
-            // Render brackets
             BRACKETS.forEach(b => renderBracket(b));
+            window.fcLineupLoaded = true;
+            window.dispatchEvent(new Event('fc-lineup'));
         }
 
         function renderPool() {
@@ -424,6 +437,8 @@
             document.getElementById('player-pool').innerHTML = '<p class="muted-text">Fehler beim Laden der Spielerdaten.</p>';
         });
     </script>
+    <script src="league-kit.js?v=75"></script>
+    <script src="spieltag-detail-desktop.js?v=75"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});
