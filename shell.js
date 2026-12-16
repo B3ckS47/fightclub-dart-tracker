@@ -26,7 +26,7 @@
         'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
         'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
-        party: 'party', 'party-vault': 'party',
+        party: 'party', 'party-vault': 'party', 'party-golf': 'party',
         dashboard: 'statistik', 'player-profile': 'statistik',
         punkte: 'punkte', schedule: 'termine',
         fines: 'strafen', 'fines-detail': 'strafen',
@@ -71,6 +71,18 @@
         head.className = 'fc-page-head';
         head.innerHTML = `<div class="fc-page-head-text"><h1>${esc(t[0])}</h1>${t[1] ? `<p>${esc(t[1])}</p>` : ''}</div><div class="fc-page-head-actions"></div>`;
         wrap.parentNode.insertBefore(head, wrap);
+        // the back link of the old top bar ("« Training") becomes a small link
+        // above the title, so link, title and page content share one left edge
+        const links = document.querySelector('nav[id^="nav-"] .nav-inner--default .nav-links');
+        const back = links ? Array.from(links.querySelectorAll('.nav-btn')).filter(a => a.getAttribute('href') !== 'index.html') : [];
+        if (back.length === 1 && back[0].tagName === 'A' && back[0].getAttribute('href')) {
+            const a = document.createElement('a');
+            a.className = 'fc-crumb';
+            a.href = back[0].getAttribute('href');
+            a.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(back[0].textContent.replace(/[«‹<]/g, '').trim())}</span>`;
+            head.querySelector('.fc-page-head-text').prepend(a);
+            html.classList.add('fc-has-crumb');
+        }
         const move = HEAD_ACTIONS[page] && document.querySelector(HEAD_ACTIONS[page]);
         if (move && window.matchMedia('(min-width: 1024px)').matches) head.querySelector('.fc-page-head-actions').appendChild(move);
         // same heading in the first card: hide it (and its divider) on desktop

@@ -47,6 +47,7 @@
         root.innerHTML = `
             <section class="pv-setup">
                 <header class="pv-hero">
+                    <div class="pv-mark" aria-hidden="true">${doorSvg(true)}<div class="pv-mark-wheel">${wheelSvg()}</div></div>
                     <div>
                         <h1 class="pv-word">Panzerknacker</h1>
                         <p>Fünf Codes, ${cfg.minutes} Minuten. Werft genau die Zahl, die das Schloss verlangt, bevor die Uhr abläuft.</p>

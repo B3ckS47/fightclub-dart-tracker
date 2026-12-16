@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=66">
-    <link rel="stylesheet" href="party.css?v=66">
+    <link rel="stylesheet" href="desktop.css?v=67">
+    <link rel="stylesheet" href="party.css?v=67">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=66"></script>
+    <script src="shell.js?v=67"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
@@ -55,7 +55,7 @@
                     <span class="py-play">Spielen</span>
                 </div>
             </a>
-            <div class="py-game is-soon" aria-label="Minigolf, kommt bald">
+            <a class="py-game" href="party-golf.html">
                 <div class="py-art-wrap"><div class="py-art py-art--golf" data-img="img/party/golf.jpg">
                     <svg viewBox="0 0 320 200" aria-hidden="true">
                         <path d="M40 120 Q40 80 90 80 H230 Q280 80 280 120 Q280 150 240 150 H80 Q40 150 40 120Z" fill="#6CC24A" stroke="#3E8E2A" stroke-width="6"/>
@@ -69,10 +69,10 @@
                 <div class="py-body">
                     <h2>Minigolf</h2>
                     <p>Jeder Dart ist ein Schlag. Das Segment gibt die Richtung vor, der Abstand zum Bull die Stärke.</p>
-                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>Bis zu 9 Darts pro Bahn</span></div>
-                    <span class="py-play">Kommt als Nächstes</span>
+                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>3, 6 oder 9 Bahnen</span><span>Bis zu 9 Darts pro Bahn</span></div>
+                    <span class="py-play">Spielen</span>
                 </div>
-            </div>
+            </a>
             <div class="py-game is-soon" aria-label="Schiffe versenken, kommt bald">
                 <div class="py-art-wrap"><div class="py-art py-art--ships" data-img="img/party/ships.jpg">
                     <svg viewBox="0 0 320 200" aria-hidden="true">
@@ -86,7 +86,7 @@
                     <h2>Schiffe versenken</h2>
                     <p>Auf der Scheibe liegen versteckte Schiffe. Trefft die der anderen und haltet eure eigene Flotte über Wasser.</p>
                     <div class="py-meta"><span>1 bis 6 Spieler</span><span>3, 5 oder 7 Schiffe</span></div>
-                    <span class="py-play">In Planung</span>
+                    <span class="py-play">Kommt als Nächstes</span>
                 </div>
             </div>
         </div>

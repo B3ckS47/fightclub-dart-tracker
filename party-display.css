@@ -56,3 +56,41 @@ body.bd-is-party .bd-title { color: #E8B44C; font-family: 'Archivo', system-ui, 
 .bdp-result.is-open { background: linear-gradient(rgba(10, 9, 7, .55), rgba(10, 9, 7, .85)), url("img/party/vault-open.jpg") center / cover, rgba(10, 9, 7, .96); }
 .bdp-result.is-busted { border-color: #FF5A5F; background: linear-gradient(rgba(20, 4, 6, .55), rgba(20, 4, 6, .85)), url("img/party/vault-busted.jpg") center / cover, rgba(10, 9, 7, .96); }
 .bdp-result.is-busted > b, .bdp-result.is-busted small { color: #FF5A5F; }
+
+/* Minigolf */
+body.bd-is-party:has(.bdp--golf) { background: url("img/party/golf-sky.jpg") center / cover no-repeat, linear-gradient(#4FAEEB, #9CD7F7 65%, #CDEEFC); }
+body.bd-is-party:has(.bdp--golf) .bd-title { color: #FFFFFF; text-shadow: 0 0.3vh 0 #2B7A22; }
+.bdp--golf { color: #12324A; }
+.bdp-golf { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 32vw; gap: 2vw; }
+.bdp-lane { min-height: 0; display: grid; place-items: center; }
+.bdp-lane .pg-svg { width: 100%; height: 100%; max-height: 82vh; overflow: visible; filter: drop-shadow(0 2vh 3vh rgba(18, 50, 74, .28)); }
+.bdp-lane .pg-rose-num { font: 800 17px 'Archivo', system-ui, sans-serif; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: rgba(18, 50, 74, .55); stroke-width: 3.5px; }
+.bdp-lane .pg-rose-num.is-hint { fill: #FFE27A; font-size: 21px; }
+.bdp-gside { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; }
+.bdp-gside > div, .bdp-score { border-radius: 2vh; background: rgba(255, 255, 255, .94); padding: 1.2vh 1.4vw; box-shadow: 0 1vh 3vh rgba(18, 50, 74, .15); }
+.bdp-gside small { display: block; font-size: 2.6vh; font-weight: 600; color: #4F6B7C; }
+.bdp-hole b { display: block; font-size: 6vh; line-height: 1.05; font-weight: 900; font-stretch: 112%; }
+.bdp-hole span { font-size: 3.4vh; font-weight: 700; color: #1E7A3A; }
+.bdp--golf .bdp-who { border: 0; }
+.bdp--golf .bdp-who b { font-size: 6.5vh; }
+.bdp--golf .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8vw; padding: 0; background: none; box-shadow: none; }
+.bdp--golf .bdp-dart { height: 11vh; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.6vh; background: #FFFFFF; border: 0.3vh solid rgba(18, 50, 74, .15); }
+.bdp--golf .bdp-dart b { font-size: 5.5vh; line-height: 1; font-weight: 900; }
+.bdp--golf .bdp-dart small { font-size: 2.2vh; }
+.bdp--golf .bdp-dart.is-crack { border-color: #2E9E4F; background: #E3F6E8; color: #1E7A3A; }
+.bdp--golf .bdp-dart.is-bust { border-color: #D83A2E; background: #FDE7E5; color: #D83A2E; }
+.bdp--golf .bdp-dart.is-empty b { color: #B8C6CF; }
+.bdp-score { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 3.6vh; }
+.bdp-score th { text-align: left; font-weight: 700; padding: 0.6vh 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 18vw; }
+.bdp-score th i { display: inline-block; width: 1.8vh; height: 1.8vh; border-radius: 50%; margin-right: 0.8vw; }
+.bdp-score td { text-align: right; padding: 0.6vh 0 0.6vh 1vw; color: #4F6B7C; font-variant-numeric: tabular-nums; }
+.bdp-score td b { color: #12324A; }
+.bdp-score tr.is-now th { color: #1E7A3A; }
+.bdp--golf .bdp-banner.is-wait { background: #2E9E4F; color: #FFFFFF; }
+.bdp--golf .bdp-banner.is-ok { background: #FFFFFF; color: #1E7A3A; border: 0.5vh solid #2E9E4F; }
+.bdp--golf .bdp-banner.is-bad { background: #FFFFFF; }
+.bdp-result.is-golf { background: rgba(255, 255, 255, .97); border-color: #2E9E4F; }
+.bdp-result.is-golf small { color: #1E7A3A; }
+.bdp-result.is-golf > b { color: #12324A; }
+.bdp-result.is-golf p, .bdp-result.is-golf li span { color: #4F6B7C; }
+.bdp-result.is-golf li { border-color: rgba(18, 50, 74, .15); }

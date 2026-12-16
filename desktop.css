@@ -636,8 +636,18 @@ nav[id^="nav-"] + .fc-page-head { padding-top: 8px; }
 html.fc-slim .fc-page-head { display: none; }
 html.fc-slim.fc-p-training-clock .fc-page-head, html.fc-slim.fc-p-training-bobs27 .fc-page-head,
 html.fc-slim.fc-p-training-checkout .fc-page-head, html.fc-slim.fc-p-training-jdc .fc-page-head,
-html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head { display: flex; max-width: 1440px; }
+html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head { display: flex; max-width: 1280px; }
 html.fc-slim .fc-page-head + .app-wrapper { max-width: 1440px; }
+/* training pages: title bar and content share one width and one left edge */
+html.fc-tp .fc-page-head, html.fc-tp .fc-page-head + .app-wrapper { max-width: 1280px; }
+/* back link above the title (shell.js), the old top bar steps aside */
+html.fc-has-crumb nav[id^="nav-"] { display: none; }
+html.fc-has-crumb .fc-page-head { padding-top: 28px; align-items: flex-end; }
+.fc-crumb { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px -4px; padding: 2px 6px 2px 2px; border-radius: 8px; color: var(--accent); font: 600 14px var(--font-body); text-decoration: none; }
+.fc-crumb svg { width: 18px; height: 18px; }
+.fc-crumb:hover { text-decoration: underline; }
+.fc-crumb:focus-visible { outline: 3px solid var(--fc-primary); outline-offset: 2px; }
+.fc-page-head-text { display: flex; flex-direction: column; align-items: flex-start; }
 
 /* ── LOGIN (index.html splash) ───────────────────────────── */
 #splash-screen {
@@ -1115,7 +1125,7 @@ html.fc-tp #play-view .training-action-buttons + .training-action-buttons { grid
 html.fc-tp #play-view .training-action-buttons--four:not([style*="none"]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html.fc-tp #play-view .training-action-btn { min-height: 64px; width: 100%; margin: 0; border-radius: 14px; font: 700 20px var(--font-body); }
 html.fc-tp #play-view .training-action-buttons:not(.training-action-buttons--four) .training-action-btn:first-child { min-height: 88px; font-size: 24px; font-weight: 800; }
-html.fc-tp .fc-page-head-actions .training-undo-btn { width: auto; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font: 600 14px var(--font-body); }
+html.fc-tp .fc-page-head-actions .training-undo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; min-height: 0; line-height: 1; width: auto; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font: 600 14px var(--font-body); }
 html.fc-tp #play-view .stats-grid, html.fc-tp #play-view .clock-players { grid-column: 1 / -1; margin-top: 20px !important; width: 100%; }
 html.fc-tp #play-view .stats-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; gap: 12px; }
 html.fc-tp #play-view .stats-grid .stat-box { width: auto; max-width: none; }
@@ -1213,7 +1223,7 @@ button.ck-step { cursor: pointer; }
 /* game */
 html.fc-ck.tp-playing #play-view.training-target-card { display: flex !important; flex-direction: column; gap: 16px; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html.fc-ck #play-view > :not(.ck-play):not(#clock-banner):not(#clock-end-early-btn) { display: none !important; }
-.ck-play { display: flex; flex-direction: column; gap: 16px; }
+.ck-play { display: flex; flex-direction: column; gap: 16px; align-self: stretch; width: 100%; }
 .ck-target { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 40px; align-items: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 28px 36px; }
 .ck-board { width: 300px; }
 .ck-center { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

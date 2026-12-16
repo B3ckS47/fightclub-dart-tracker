@@ -60,9 +60,38 @@
         startTick(el);
     }
 
+    // Minigolf: the lane with the balls on the left, hole, player and score card on the right
+    let golfHole = -1;
+    function golf(el, v) {
+        const G = window.FcGolf;
+        if (!G) { el.innerHTML = ''; return; }
+        const h = G.HOLES[v.holeIndex];
+        const active = v.balls.find(b => b.active);
+        if (!el.querySelector('.bdp-golf') || golfHole !== v.holeIndex) {
+            golfHole = v.holeIndex;
+            el.innerHTML = `<div class="bdp-golf"><section class="bdp-lane">${G.svg(h, { id: 'bd' })}</section><section class="bdp-gside" data-side></section></div><div data-extra></div>`;
+        }
+        const svg = el.querySelector('.pg-svg');
+        svg.querySelector('[data-layer="aim"]').innerHTML = active && v.phase === 'throw' && !active.holed && !v.rolling ? G.aimRose(active.x, active.y, { hint: v.hint }) : '';
+        svg.querySelector('[data-layer="balls"]').innerHTML = v.balls.filter(b => !b.holed).sort((a, b) => a.active - b.active).map(b => G.ball(b.x, b.y, b.color, { dim: !b.active, r: 11 })).join('');
+        const slot = d => d ? `<div class="bdp-dart is-${esc(d.res)}"><b>${esc(d.label)}</b><small>${esc(d.how)}</small></div>` : '<div class="bdp-dart is-empty"><b>–</b></div>';
+        const parAll = v.pars.reduce((a, b) => a + b, 0);
+        el.querySelector('[data-side]').innerHTML = `
+            <div class="bdp-hole"><small>Bahn ${v.hi + 1} von ${v.holes}</small><b>${esc(v.name)}</b><span>Par ${v.par}</span></div>
+            <div class="bdp-who"><small>Am Abschlag, Schlag ${v.player.darts + 1}</small><b style="color:${esc(v.player.color)}">${esc(v.player.name)}</b></div>
+            <div class="bdp-darts">${[0, 1, 2].map(i => slot(v.darts[i])).join('')}</div>
+            <table class="bdp-score"><tbody>${v.players.map(p => `<tr class="${p.active ? 'is-now' : ''}"><th><i style="background:${esc(p.color)}"></i>${esc(p.name)}</th><td>${p.strokes[v.hi] != null ? p.strokes[v.hi] : p.now || ''}</td><td><b>${p.total}</b></td></tr>`).join('')}</tbody></table>`;
+        const banner = v.phase === 'takeout' ? (v.note === 'in' ? ['Eingelocht! Darts ziehen', 'is-ok'] : v.note === 'max' ? ['Bahn zählt 10. Darts ziehen', 'is-bad'] : ['Darts ziehen', 'is-wait'])
+            : v.phase === 'holeEnd' ? [`Bahn ${v.hi + 1} gespielt`, 'is-ok'] : null;
+        el.querySelector('[data-extra]').innerHTML = (banner ? `<div class="bdp-banner ${banner[1]}">${esc(banner[0])}</div>` : '')
+            + (v.result ? `<div class="bdp-result is-golf"><small>Runde vorbei, Par ${parAll}</small><b>${esc(v.result.title)}</b><p>${esc(v.result.text)}</p>${(v.result.ranking || []).length > 1 ? `<ol>${v.result.ranking.map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.text)}</span></li>`).join('')}</ol>` : ''}</div>` : '');
+    }
+
     function render(el, party) {
-        el.className = 'bd-party bdp--' + (party.game || 'x');
+        const cls = 'bd-party bdp--' + (party.game || 'x');
+        if (el.className !== cls) { el.className = cls; el.innerHTML = ''; golfHole = -1; }
         if (party.game === 'vault') vault(el, party);
+        else if (party.game === 'golf') golf(el, party);
         else el.innerHTML = '';
     }
 
