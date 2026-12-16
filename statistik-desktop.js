@@ -102,6 +102,15 @@
         root.className = 'st';
         root.addEventListener('click', onClick);
         root.addEventListener('submit', onSubmit);
+        const cross = e => {
+            const pt = e.target.closest && e.target.closest('.st-pt');
+            const plot = pt && pt.closest('.st-plot');
+            root.querySelectorAll('.st-plot.is-hover').forEach(p => { if (p !== plot) p.classList.remove('is-hover'); });
+            if (plot) { plot.style.setProperty('--cx', pt.dataset.x + '%'); plot.classList.add('is-hover'); }
+        };
+        root.addEventListener('mouseover', cross);
+        root.addEventListener('focusin', cross);
+        root.addEventListener('mouseleave', () => root.querySelectorAll('.st-plot.is-hover').forEach(p => p.classList.remove('is-hover')), true);
         document.querySelector('.app-wrapper').appendChild(root);
         return root;
     }
@@ -119,6 +128,7 @@
             draw();
         } else if (b.dataset.act === 'add') { adding = !adding; draw(); if (adding) { const i = root.querySelector('#st-new-name'); if (i) i.focus(); } }
         else if (b.dataset.act === 'all-games') { allGames = !allGames; draw(); }
+        else if (b.dataset.chartn) { chartN = b.dataset.chartn; try { localStorage.setItem('fc47_statistik_chart', chartN); } catch (x) {} draw(); }
         else if (b.dataset.act === 'del-game' && typeof deleteMatch === 'function') deleteMatch(b.dataset.id, b.dataset.pid);
         else if (b.dataset.act === 'del-player' && typeof deletePlayer === 'function') { const pl = current(); if (pl) deletePlayer(pl.id, pl.name); }
         else if (b.dataset.href && !e.target.closest('a')) location.href = b.dataset.href;
@@ -268,21 +278,96 @@
         draw();
     }
 
-    function chart(rows, own, club) {
-        const pts = newest(rows).slice(0, 20).reverse();
-        if (pts.length < 2) return '<p class="st-empty">Für den Verlauf braucht es mindestens zwei Spiele in diesem Zeitraum.</p>';
-        const vals = pts.map(h => +h.avg_game || 0);
-        const lo = Math.floor((Math.min(...vals, club || 99, own) - 4) / 5) * 5, hi = Math.ceil((Math.max(...vals, club || 0, own) + 4) / 5) * 5;
-        const W = 760, Hh = 230, pl = 40, pr = 16, pt = 14, pb = 28;
-        const X = i => pl + i * (W - pl - pr) / (pts.length - 1);
-        const Y = v => pt + (Hh - pt - pb) * (1 - (v - lo) / (hi - lo));
-        let grid = '';
-        for (let v = lo; v <= hi; v += 5) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="st-ch-grid"/><text x="${pl - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="st-ch-axis">${v}</text>`;
-        const line = (v, cls, label) => v == null ? '' : `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${cls}"/><text x="${W - pr}" y="${(Y(v) - 6).toFixed(1)}" text-anchor="end" class="${cls}-t">${label} ${de(v)}</text>`;
-        const dots = pts.map((h, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="4.5" class="${h.is_win ? 'is-w' : 'is-l'}"><title>${dayDe(h.created_at)} gegen ${esc(h.opponent_name)}: ${de(vals[i])}, ${h.is_win ? 'Sieg' : 'Niederlage'}</title></circle>`).join('');
-        return `<svg viewBox="0 0 ${W} ${Hh}" class="st-chart" role="img" aria-label="Average der letzten ${pts.length} Spiele">${grid}${line(club, 'st-ch-club', 'Vereinsschnitt')}${line(own, 'st-ch-own', 'Schnitt')}
-            <polyline points="${pts.map((h, i) => `${X(i).toFixed(1)},${Y(vals[i]).toFixed(1)}`).join(' ')}" class="st-ch-line"/>${dots}
-            <text x="${pl}" y="${Hh - 6}" class="st-ch-axis">vor ${pts.length} Spielen</text><text x="${W - pr}" y="${Hh - 6}" text-anchor="end" class="st-ch-axis">zuletzt</text></svg>`;
+    // ── AVERAGE CHART ──
+    // Line with a soft area, filled points for wins, open ones for losses,
+    // First 9 as a dashed line, own and club average, months as dividers.
+    // Every point is a button: hover or focus shows the game in a card.
+    let chartN = '20';
+    try { chartN = localStorage.getItem('fc47_statistik_chart') || '20'; } catch (e) {}
+    function chartCard(rows, own, club, pl) {
+        const all = newest(rows).reverse();
+        const pts = chartN === 'all' ? all : all.slice(-Number(chartN));
+        const seg = `<span class="st-seg st-seg--sm" role="group" aria-label="Anzahl Spiele">${[['20', '20 Spiele'], ['50', '50'], ['all', 'Alle']].map(([k, l]) => `<button type="button" data-chartn="${k}" aria-pressed="${k === chartN}">${l}</button>`).join('')}</span>`;
+        const hasF9 = pts.some(h => h.first9_avg != null);
+        const key = `<span class="st-key"><span><i class="st-key-line"></i>Average</span>${hasF9 ? '<span><i class="st-key-line st-key-line--f9"></i>First 9</span>' : ''}<span><i class="st-dot is-w"></i>Sieg</span><span><i class="st-dot is-l"></i>Niederlage</span></span>`;
+        const head = `<div class="st-card-head"><h2 id="st-chart-h">Average-Verlauf</h2><span class="st-chart-tools">${key}${seg}</span></div>`;
+        if (pts.length < 2) return `<section class="st-card" aria-labelledby="st-chart-h">${head}<p class="st-empty">Für den Verlauf braucht es mindestens zwei Spiele in diesem Zeitraum.</p></section>`;
+
+        // short summary of the games shown
+        const avgs = pts.map(h => +h.avg_game || 0);
+        const sAvg = mean(avgs);
+        const f9s = pts.filter(h => h.first9_avg != null).map(h => +h.first9_avg);
+        const best = pts.reduce((a, h) => (+h.avg_game > +a.avg_game ? h : a));
+        const won = pts.filter(h => h.is_win).length;
+        const diff = sAvg - own;
+        const mini = (label, value, note, cls) => `<div class="st-mini"><small>${label}</small><b>${value}</b><span class="${cls || ''}">${note}</span></div>`;
+        const minis = `<div class="st-minis">
+            ${mini(`Ø letzte ${pts.length}`, de(sAvg), Math.abs(diff) < 0.005 ? 'wie dein Schnitt' : `${diff > 0 ? '+' : '−'}${de(Math.abs(diff))} zu deinem Schnitt`, diff > 0.005 ? 'is-up' : diff < -0.005 ? 'is-down' : '')}
+            ${mini('Ø First 9', f9s.length ? de(mean(f9s)) : '–', f9s.length ? `${de(mean(f9s) - mean(pts.filter(h => h.first9_avg != null).map(h => +h.avg_game || 0)))} über dem Average` : 'wird ab jetzt gezählt')}
+            ${mini('Bestes Spiel', de(best.avg_game), `gegen ${esc(best.opponent_name || '?')}, ${dayDe(best.created_at)}`)}
+            ${mini('Siege', `${won} von ${pts.length}`, pct(won / pts.length * 100))}
+        </div>`;
+
+        // geometry
+        const W = 900, Hh = 300, l = 44, r = 14, t = 22, b = 30;
+        const allVals = avgs.concat(f9s, [own], club != null ? [club] : []);
+        const lo = Math.floor((Math.min(...allVals) - 3) / 5) * 5, hi = Math.ceil((Math.max(...allVals) + 3) / 5) * 5;
+        const X = i => l + i * (W - l - r) / (pts.length - 1);
+        const Y = v => t + (Hh - t - b) * (1 - (v - lo) / (hi - lo));
+        let svg = '';
+        for (let v = lo; v <= hi; v += 5) svg += `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="st-ch-grid"/><text x="${l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="st-ch-axis">${v}</text>`;
+        // months as dividers
+        let lastLabel = -999;
+        pts.forEach((h, i) => {
+            const m = new Date(h.created_at).getMonth();
+            if (i > 0 && m === new Date(pts[i - 1].created_at).getMonth()) return;
+            const x = i === 0 ? l : (X(i) + X(i - 1)) / 2;
+            if (i > 0) svg += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${t - 10}" y2="${Hh - b}" class="st-ch-month"/>`;
+            if (x - lastLabel > 70) { svg += `<text x="${(x + 6).toFixed(1)}" y="${t - 8}" class="st-ch-mtext">${new Date(h.created_at).toLocaleDateString('de-DE', { month: 'long' })}</text>`; lastLabel = x; }
+        });
+        if (club != null) svg += `<line x1="${l}" x2="${W - r}" y1="${Y(club).toFixed(1)}" y2="${Y(club).toFixed(1)}" class="st-ch-club"/><text x="${W - r}" y="${(Y(club) + 15).toFixed(1)}" text-anchor="end" class="st-ch-club-t">Vereinsschnitt ${de(club)}</text>`;
+        svg += `<line x1="${l}" x2="${W - r}" y1="${Y(own).toFixed(1)}" y2="${Y(own).toFixed(1)}" class="st-ch-own"/><text x="${W - r}" y="${(Y(own) - 6).toFixed(1)}" text-anchor="end" class="st-ch-own-t">Schnitt ${de(own)}</text>`;
+        const line = pts.map((h, i) => `${X(i).toFixed(1)},${Y(avgs[i]).toFixed(1)}`);
+        svg += `<path d="M${line.join(' L')} L${X(pts.length - 1).toFixed(1)},${Hh - b} L${l},${Hh - b} Z" class="st-ch-area"/>`;
+        if (hasF9) {
+            // First 9 only where it was counted
+            let seg9 = [];
+            const flush = () => { if (seg9.length > 1) svg += `<polyline points="${seg9.join(' ')}" class="st-ch-f9"/>`; seg9 = []; };
+            pts.forEach((h, i) => { if (h.first9_avg != null) seg9.push(`${X(i).toFixed(1)},${Y(+h.first9_avg).toFixed(1)}`); else flush(); });
+            flush();
+        }
+        svg += `<polyline points="${line.join(' ')}" class="st-ch-line"/>`;
+        const r0 = pts.length > 60 ? 2.5 : pts.length > 30 ? 3.5 : 4.5;
+        svg += pts.map((h, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(avgs[i]).toFixed(1)}" r="${r0}" class="${h.is_win ? 'is-w' : 'is-l'}"/>`).join('');
+        // dates along the axis, about six of them
+        const every = Math.max(1, Math.ceil(pts.length / 6));
+        pts.forEach((h, i) => { if ((i % every === 0 && pts.length - 1 - i >= every * 0.75) || i === pts.length - 1) svg += `<text x="${X(i).toFixed(1)}" y="${Hh - 8}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" class="st-ch-axis">${i === pts.length - 1 ? dayDe(h.created_at) : new Date(h.created_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</text>`; });
+
+        // the points as buttons with their game card
+        const buttons = pts.map((h, i) => {
+            const opp = byName(h.opponent_name) || { name: h.opponent_name || '?' };
+            const d = (+h.avg_game || 0) - own;
+            const x = X(i) / W * 100, y = Y(avgs[i]) / Hh * 100;
+            const co = h.checkout_chances != null ? `${h.legs_won ?? 0} von ${h.checkout_chances}` : '–';
+            return `<button type="button" class="st-pt${x > 62 ? ' is-left' : ''}${y > 55 ? ' is-up' : ''}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-x="${x.toFixed(2)}" aria-label="${dayDe(h.created_at)} gegen ${esc(opp.name)}: Average ${de(h.avg_game || 0)}, ${h.is_win ? 'Sieg' : 'Niederlage'}">
+                <span class="st-tip" role="tooltip">
+                    <span class="st-tip-h">${avatar(opp, 28)}<span><b>gegen ${esc(opp.name)}</b><small>${new Date(h.created_at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })}</small></span><em class="${h.is_win ? 'is-w' : 'is-l'}">${h.is_win ? 'Sieg' : 'Niederlage'}${h.legs_won != null ? ` ${h.legs_won} : ${h.legs_lost}` : ''}</em></span>
+                    <span class="st-tip-grid">
+                        <span>Average</span><b>${de(h.avg_game || 0)}</b>
+                        <span>First 9</span><b>${h.first9_avg != null ? de(h.first9_avg) : '–'}</b>
+                        <span>180er</span><b>${h.one_eighties || '–'}</b>
+                        <span>Finish</span><b>${h.highest_finish || '–'}</b>
+                        <span>Checkout</span><b>${co}</b>
+                        <span>zum Schnitt</span><b class="${d >= 0 ? 'is-up' : 'is-down'}">${d >= 0 ? '+' : '−'}${de(Math.abs(d))}</b>
+                    </span>
+                </span>
+            </button>`;
+        }).join('');
+
+        return `<section class="st-card" aria-labelledby="st-chart-h">${head}${minis}
+            <div class="st-plot"><svg viewBox="0 0 ${W} ${Hh}" class="st-chart" aria-hidden="true">${svg}</svg><span class="st-cross" aria-hidden="true"></span>${buttons}</div>
+            <p class="st-note">Mit der Maus auf einen Punkt zeigen oder mit der Tabulatortaste hinspringen: alle Werte dieses Spiels.</p>
+        </section>`;
     }
 
     function profile() {
@@ -379,7 +464,7 @@
             <section class="st-tiles st-tiles--6" aria-label="Kennzahlen ${periodText()}">${kpis}</section>
             <div class="st-grid">
                 <div class="st-main">
-                    <section class="st-card" aria-labelledby="st-chart-h"><div class="st-card-head"><h2 id="st-chart-h">Average-Verlauf</h2><span><i class="st-dot is-w"></i> Sieg <i class="st-dot is-l"></i> Niederlage, letzte ${Math.min(20, rows.length)} Spiele</span></div>${chart(rows, f.avg || 0, club)}</section>
+                    ${chartCard(rows, f.avg || 0, club, pl)}
                     <section class="st-card" aria-labelledby="st-band-h"><div class="st-card-head"><h2 id="st-band-h">Punkte pro Aufnahme</h2><span>Anzahl Aufnahmen</span></div>${bands}</section>
                     <section class="st-card st-card--table" aria-labelledby="st-games-h"><div class="st-card-head"><h2 id="st-games-h">${allGames ? 'Alle Spiele' : 'Letzte Spiele'}</h2>${list.length > 10 ? `<button type="button" class="st-link" data-act="all-games">${allGames ? 'Weniger anzeigen' : `Alle ${list.length} Spiele`}</button>` : ''}</div>${games}</section>
                 </div>

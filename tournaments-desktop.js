@@ -235,11 +235,14 @@
         build();
         const ipad = me.role === 'ipad';
         if (ipad) $('tn-past-grid').style.display = 'none';
+        // the player list and the finished tournaments don't depend on the page's own
+        // loading, so they start at once; the running ones wait for it (it may close some)
+        const pl = FcTn.load(supa).then(m => { players = m; });
+        const done = ipad ? Promise.resolve(null) : pl.then(loadFinished);
         whenPageLoaded(async () => {
-            players = await FcTn.load(supa);
+            await pl;
             const running = await loadRunning();
-            const done = ipad ? null : await loadFinished();
-            subtitle(running, done);
+            subtitle(running, await done);
         });
     }
 

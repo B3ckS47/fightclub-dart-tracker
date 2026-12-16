@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=71">
+    <link rel="stylesheet" href="desktop.css?v=72">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=71"></script>
+    <script src="shell.js?v=72"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -158,6 +158,9 @@
         }
 
         function render(players) {
+            // the desktop layout (punkte-desktop.js) draws the same list
+            window.fcPoints = players;
+            window.dispatchEvent(new Event('fc-points'));
             const medals = ['🥇', '🥈', '🥉'];
             document.getElementById('points-list').innerHTML = players.map((p, i) => {
                 const isMe = currentUser.player_id === p.pid;
@@ -189,6 +192,8 @@
             document.getElementById('points-list').innerHTML = '<p class="muted-text">Fehler beim Laden der Punkte.</p>';
         });
     </script>
+    <script src="tn-kit.js?v=72"></script>
+    <script src="punkte-desktop.js?v=72"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});
