@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=73">
+    <link rel="stylesheet" href="desktop.css?v=74">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=73"></script>
+    <script src="shell.js?v=74"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -127,17 +127,22 @@
                 [playersRes, usersRes, ledger] = await Promise.all([
                     supa.from('players').select('id, name, avatar_url').order('name'),
                     supa.from('app_users').select('id, player_id, role').in('role', ['member', 'admin']),
-                    fetchAllRows(() => supa.from('fines_ledger').select('player_id, amount').order('id'))
+                    fetchAllRows(() => supa.from('fines_ledger').select('player_id, amount, type, reason, created_at').order('id'))
                 ]);
             } catch (e) {
                 console.error('Strafen laden fehlgeschlagen:', e);
                 document.getElementById('fines-members-list').innerHTML =
                     '<p class="muted-text">Fehler beim Laden. Bitte Seite neu laden.</p>';
+                window.dispatchEvent(new Event('fc-fines-error'));
                 return;
             }
 
             const players  = playersRes.data  || [];
             const users    = usersRes.data     || [];
+
+            // the desktop layout (fines-desktop.js) draws from the same data
+            window.fcFines = { players, users, ledger };
+            window.dispatchEvent(new Event('fc-fines'));
 
             // Build balance map: player_id → total
             const balanceMap = {};
@@ -322,6 +327,7 @@
         }
         loadOverview();
     </script>
+    <script src="fines-desktop.js?v=74"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
