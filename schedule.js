@@ -57,6 +57,8 @@ function renderAll() {
     const matches = a => !_scheduleFilter || a.type === _scheduleFilter;
     renderAppointments(_upcomingRaw.filter(matches), _allVotesRaw, 'upcoming-list', false);
     renderAppointments(_pastRaw.filter(matches),     _allVotesRaw, 'past-list',     true);
+    // the desktop layout (schedule-desktop.js) draws from the same state
+    window.dispatchEvent(new Event('fc-schedule'));
 }
 
 document.addEventListener('DOMContentLoaded', () => {
