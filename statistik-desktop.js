@@ -1,0 +1,429 @@
+// ── STATISTICS, DESKTOP ──
+// From 1024px dashboard.html (ranking) and player-profile.html (one player)
+// get their own layout. Both read what database.js loads anyway: every player
+// (players) and every saved game (rawHistory). A period switch (all, season,
+// 3 months, 30 days) applies to everything on the page and is remembered for
+// both pages.
+//  - Ranking: top values, the ranking table (sortable), "your standing" and
+//    the latest games of the club
+//  - Profile: key figures, average over the last games, points per visit,
+//    the games, the record against every opponent, more values, attendance
+// Values counted from the visit totals (First 9, checkout quote, 60+/100+/140+,
+// best leg) exist from December 2026 on; older games show none of them.
+// Phones and tablets keep the existing pages.
+(function () {
+    'use strict';
+
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const html = document.documentElement;
+    const PAGE = html.classList.contains('fc-p-player-profile') || /player-profile/.test(location.pathname) ? 'profile' : 'ranking';
+    const CLS = PAGE === 'profile' ? 'fc-sp' : 'fc-sd';
+
+    // the columns of game_history these pages show (database.js loads only these)
+    window.FC_HISTORY_COLUMNS = 'id,created_at,player_id,player_name,opponent_name,is_win,avg_game,avg_pre_170,one_eighties,twenty_sixes,legs_won,legs_lost,high_finishes,highest_finish,scores_60,scores_100,scores_140,first9_avg,best_leg_visits,checkout_chances';
+
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const de = (n, d = 2) => Number(n).toFixed(d).replace('.', ',');
+    const pct = n => `${Math.round(n)} %`;
+    const dayDe = iso => {
+        const d = new Date(iso), now = new Date();
+        const days = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+        if (days === 0) return 'heute';
+        if (days === 1) return 'gestern';
+        return d.toLocaleDateString('de-DE', days < 7 ? { weekday: 'short', day: 'numeric', month: 'numeric' } : { day: 'numeric', month: 'numeric', year: '2-digit' });
+    };
+    const user = () => window.loggedInUser || (() => { try { return JSON.parse(sessionStorage.getItem('fc47_user')); } catch (e) { return null; } })();
+    const isAdmin = () => (user() || {}).role === 'admin';
+    const P = () => (typeof players !== 'undefined' ? players : []);
+    const H = () => (typeof rawHistory !== 'undefined' ? rawHistory : []);
+    const byName = n => P().find(p => p.name === n) || null;
+
+    function avatar(p, size, ring) {
+        const name = p ? p.name : '?';
+        const s = size || 28;
+        const style = `width:${s}px;height:${s}px;font-size:${Math.max(9, Math.round(s * 0.36))}px${ring ? `;box-shadow:0 0 0 2px var(--bg-card),0 0 0 4px ${ring}` : ''}`;
+        return `<span class="st-av" style="${style}">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc(String(name).slice(0, 2).toUpperCase())}</span>`;
+    }
+
+    // ── PERIOD ──
+    const PERIODS = [['all', 'Gesamt'], ['season', 'Saison'], ['3m', '3 Monate'], ['30d', '30 Tage']];
+    let period = 'all';
+    try { period = localStorage.getItem('fc47_statistik_period') || 'all'; } catch (e) {}
+    if (!PERIODS.some(p => p[0] === period)) period = 'all';
+    function fromDate(p) {
+        const now = new Date();
+        if (p === '30d') { const d = new Date(now); d.setDate(d.getDate() - 30); return d; }
+        if (p === '3m') { const d = new Date(now); d.setMonth(d.getMonth() - 3); return d; }
+        if (p === 'season') { const sept = new Date(now.getFullYear(), 8, 1); return now >= sept ? sept : new Date(now.getFullYear() - 1, 8, 1); }
+        return null;
+    }
+    const inPeriod = rows => { const f = fromDate(period); return f ? rows.filter(h => new Date(h.created_at) >= f) : rows; };
+    const periodText = () => ({ all: 'insgesamt', season: 'in dieser Saison', '3m': 'in den letzten 3 Monaten', '30d': 'in den letzten 30 Tagen' })[period];
+    const seg = () => `<span class="st-seg" role="group" aria-label="Zeitraum">${PERIODS.map(([k, l]) => `<button type="button" data-period="${k}" aria-pressed="${k === period}">${l}</button>`).join('')}</span>`;
+
+    // ── FIGURES OF A SET OF GAMES ──
+    const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+    function figures(rows) {
+        const n = rows.length;
+        const won = rows.filter(h => h.is_win).length;
+        const withNew = rows.filter(h => h.checkout_chances != null);
+        const chances = withNew.reduce((a, h) => a + (h.checkout_chances || 0), 0);
+        const outs = withNew.reduce((a, h) => a + (h.legs_won || 0), 0);
+        const f9 = rows.filter(h => h.first9_avg != null).map(h => +h.first9_avg);
+        const legs = rows.filter(h => h.best_leg_visits);
+        const sum = k => rows.reduce((a, h) => a + (+h[k] || 0), 0);
+        return {
+            n, won, lost: n - won,
+            quote: n ? won / n * 100 : 0,
+            avg: mean(rows.map(h => +h.avg_game || 0)),
+            best: n ? Math.max(...rows.map(h => +h.avg_game || 0)) : null,
+            pre170: mean(rows.filter(h => h.avg_pre_170).map(h => +h.avg_pre_170)),
+            e180: sum('one_eighties'), e26: sum('twenty_sixes'),
+            hf: sum('high_finishes'), finish: n ? Math.max(0, ...rows.map(h => +h.highest_finish || 0)) : 0,
+            legsW: sum('legs_won'), legsL: sum('legs_lost'),
+            newN: withNew.length,
+            f9: mean(f9),
+            coQuote: chances ? outs / chances * 100 : null, coOut: outs, coChances: chances,
+            bestLeg: legs.length ? Math.min(...legs.map(h => +h.best_leg_visits)) : null,
+            s60: withNew.reduce((a, h) => a + (h.scores_60 || 0), 0),
+            s100: withNew.reduce((a, h) => a + (h.scores_100 || 0), 0),
+            s140: withNew.reduce((a, h) => a + (h.scores_140 || 0), 0),
+            s180new: withNew.reduce((a, h) => a + (h.one_eighties || 0), 0)
+        };
+    }
+    const newest = rows => rows.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const NEW_SINCE = 'Wird seit Dezember 2026 gezählt.';
+
+    // ── FRAME ──
+    let root = null;
+    function ensure() {
+        if (root && root.isConnected) return root;
+        root = document.createElement('div');
+        root.className = 'st';
+        root.addEventListener('click', onClick);
+        root.addEventListener('submit', onSubmit);
+        document.querySelector('.app-wrapper').appendChild(root);
+        return root;
+    }
+    function onClick(e) {
+        const b = e.target.closest('button, [data-href]');
+        if (!b) return;
+        if (b.dataset.period) {
+            period = b.dataset.period;
+            try { localStorage.setItem('fc47_statistik_period', period); } catch (x) {}
+            draw();
+        } else if (b.dataset.tab) { tab = b.dataset.tab; draw(); }
+        else if (b.dataset.sort) {
+            sortDir = sortKey === b.dataset.sort ? -sortDir : -1;
+            sortKey = b.dataset.sort;
+            draw();
+        } else if (b.dataset.act === 'add') { adding = !adding; draw(); if (adding) { const i = root.querySelector('#st-new-name'); if (i) i.focus(); } }
+        else if (b.dataset.act === 'all-games') { allGames = !allGames; draw(); }
+        else if (b.dataset.act === 'del-game' && typeof deleteMatch === 'function') deleteMatch(b.dataset.id, b.dataset.pid);
+        else if (b.dataset.act === 'del-player' && typeof deletePlayer === 'function') { const pl = current(); if (pl) deletePlayer(pl.id, pl.name); }
+        else if (b.dataset.href && !e.target.closest('a')) location.href = b.dataset.href;
+    }
+    async function onSubmit(e) {
+        e.preventDefault();
+        const input = root.querySelector('#st-new-name');
+        const reg = document.getElementById('reg-name');
+        if (!input || !reg || typeof registerPlayer !== 'function' || !input.value.trim()) return;
+        reg.value = input.value.trim();
+        adding = false;
+        await registerPlayer();
+    }
+
+    // ════════ RANKING ════════
+    let tab = 'members', sortKey = 'rank', sortDir = -1, adding = false;
+
+    function rankRows(list, rows) {
+        return list.map(p => {
+            const mine = rows.filter(h => h.player_id === p.id);
+            const f = figures(mine);
+            const form = newest(mine).slice(0, 5).reverse().map(h => h.is_win);
+            return { p, f, form };
+        });
+    }
+    const byRank = (a, b) => (b.f.n > 0) - (a.f.n > 0) || b.f.quote - a.f.quote || (b.f.avg || 0) - (a.f.avg || 0);
+
+    function ranking() {
+        const all = inPeriod(H());
+        const members = P().filter(p => p.isMember), guests = P().filter(p => !p.isMember);
+        const list = tab === 'guests' ? guests : members;
+        const ids = new Set(list.map(p => p.id));
+        const rows = all.filter(h => ids.has(h.player_id));
+        const ranked = rankRows(list, rows).sort(byRank);
+        ranked.forEach((r, i) => { r.rank = r.f.n ? i + 1 : null; });
+        const KEY = { quote: r => r.f.quote, avg: r => r.f.avg || 0, f9: r => r.f.f9 || 0, n: r => r.f.n, e180: r => r.f.e180 };
+        const shown = sortKey === 'rank' ? ranked : ranked.slice().sort((a, b) => (b.f.n > 0) - (a.f.n > 0) || sortDir * (KEY[sortKey](a) - KEY[sortKey](b)) || byRank(a, b));
+        const games = Math.round(all.length / 2);
+
+        // top values
+        const eligible = ranked.filter(r => r.f.n >= 5);
+        const bestAvg = (eligible.length ? eligible : ranked.filter(r => r.f.n)).sort((a, b) => b.f.avg - a.f.avg)[0];
+        const bestGame = rows.slice().sort((a, b) => b.avg_game - a.avg_game)[0];
+        const most180 = ranked.filter(r => r.f.e180 > 0).sort((a, b) => b.f.e180 - a.f.e180 || a.f.n - b.f.n)[0];
+        const bestFin = rows.filter(h => h.highest_finish > 0).sort((a, b) => b.highest_finish - a.highest_finish)[0];
+        const tile = (label, value, p, note) => `<div class="st-tile"><small>${label}</small><b>${value}</b>${p ? `<span class="st-who">${avatar(p, 24)}<span>${esc(p.name)}</span></span><em class="st-tile-note">${esc(note)}</em>` : '<span class="st-mute">noch keine Spiele</span>'}</div>`;
+        const tiles = [
+            tile('Bester Average', bestAvg ? de(bestAvg.f.avg) : '–', bestAvg && bestAvg.p, bestAvg ? `über ${bestAvg.f.n} ${bestAvg.f.n === 1 ? 'Spiel' : 'Spiele'}` : ''),
+            tile('Bestes Spiel', bestGame ? de(bestGame.avg_game) : '–', bestGame && byName(bestGame.player_name), bestGame ? `gegen ${bestGame.opponent_name}, ${dayDe(bestGame.created_at)}` : ''),
+            tile('Meiste 180er', most180 ? most180.f.e180 : '–', most180 && most180.p, most180 ? `in ${most180.f.n} ${most180.f.n === 1 ? 'Spiel' : 'Spielen'}` : ''),
+            tile('Höchstes Finish', bestFin ? bestFin.highest_finish : '–', bestFin && byName(bestFin.player_name), bestFin ? `gegen ${bestFin.opponent_name}, ${dayDe(bestFin.created_at)}` : '')
+        ].join('');
+
+        // table
+        const med = { 1: '#E3B23C', 2: '#A7B1C2', 3: '#C27A47' };
+        const me = user() && user().player_id;
+        const th = (key, label, cls) => `<th scope="col" class="${cls || ''}"${sortKey === key ? ` aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" class="st-sort" data-sort="${key}">${label}${sortKey === key ? (sortDir < 0 ? ' ▾' : ' ▴') : ''}</button></th>`;
+        const body = shown.map(r => {
+            const f = r.f, none = !f.n;
+            return `<tr data-href="player-profile.html?id=${esc(r.p.id)}" class="${String(r.p.id) === String(me) ? 'is-me' : ''}${none ? ' is-none' : ''}">
+                <td class="st-rank">${r.rank || '–'}</td>
+                <td><a class="st-who" href="player-profile.html?id=${esc(r.p.id)}">${avatar(r.p, 34, med[r.rank])}<span>${esc(r.p.name)}</span></a></td>
+                <td>${none ? '<span class="st-mute">–</span>' : `<span class="st-q"><b>${pct(f.quote)}</b><span class="st-bar"><i style="width:${f.quote}%"></i></span></span>`}</td>
+                <td class="num"><b>${none ? '–' : de(f.avg)}</b></td>
+                <td class="num">${f.f9 != null ? de(f.f9) : '–'}</td>
+                <td class="num">${f.n}</td>
+                <td class="num">${none ? '–' : `${f.won} – ${f.lost}`}</td>
+                <td class="num">${none ? '–' : f.e180}</td>
+                <td><span class="st-form" aria-label="Letzte Spiele">${r.form.map(w => `<i class="${w ? 'is-w' : ''}">${w ? 'S' : 'N'}</i>`).join('')}</span></td>
+            </tr>`;
+        }).join('');
+        const table = list.length ? `<div class="st-scroll"><table class="st-table st-table--rank">
+            <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th>${th('quote', 'Siegquote')}${th('avg', 'Ø', 'num')}${th('f9', 'First 9', 'num')}${th('n', 'Spiele', 'num')}<th scope="col" class="num">S – N</th>${th('e180', '180er', 'num')}<th scope="col">Letzte 5</th></tr></thead>
+            <tbody>${body}</tbody></table></div>
+            <p class="st-note">${sortKey === 'rank' ? 'Sortiert nach Siegquote, bei Gleichstand nach Average. ' : ''}Ein Klick auf eine Spalte sortiert danach, ein Klick auf eine Zeile öffnet das Profil.</p>`
+            : `<p class="st-empty">Keine ${tab === 'guests' ? 'Gäste' : 'Mitglieder'} vorhanden.</p>`;
+
+        // your standing
+        let mine = '';
+        const meRow = ranked.find(r => String(r.p.id) === String(me));
+        const meP = P().find(p => String(p.id) === String(me));
+        if (meP) {
+            const mineAll = H().filter(h => String(h.player_id) === String(me));
+            const now = Date.now();
+            const last = figures(mineAll.filter(h => now - new Date(h.created_at) <= 30 * 864e5));
+            const prev = figures(mineAll.filter(h => { const t = now - new Date(h.created_at); return t > 30 * 864e5 && t <= 60 * 864e5; }));
+            const delta = (a, b, d) => a == null || b == null || !prev.n ? '' : `<em class="${a - b >= 0 ? 'is-up' : 'is-down'}">${a - b >= 0 ? '+' : '−'}${de(Math.abs(a - b), d)}</em>`;
+            mine = `<section class="st-hero" aria-label="Dein Stand">
+                <span class="st-kicker">Dein Stand</span>
+                <div class="st-hero-who">${avatar(meP, 56)}<div><b>${meRow && meRow.rank ? `Platz ${meRow.rank}` : 'Noch ohne Platz'}</b><span>${meRow && meRow.rank ? `von ${ranked.filter(r => r.rank).length} ${tab === 'guests' ? 'Gästen' : 'Mitgliedern'}, ${periodText()}` : `keine Spiele ${periodText()}`}</span></div></div>
+                <div class="st-hero-grid">
+                    <div><small>Ø letzte 30 Tage</small><b>${last.n ? de(last.avg) : '–'}</b>${last.n ? delta(last.avg, prev.avg, 2) : ''}</div>
+                    <div><small>Siegquote 30 Tage</small><b>${last.n ? pct(last.quote) : '–'}</b>${last.n ? delta(last.quote, prev.quote, 0) : ''}</div>
+                </div>
+                ${prev.n && last.n ? '<p class="st-hero-note">Veränderung gegenüber den 30 Tagen davor</p>' : ''}
+                <a class="st-btn st-btn--start" href="player-profile.html?id=${esc(meP.id)}">Mein Profil</a>
+            </section>`;
+        }
+
+        // latest games: the winner's row with the loser's row next to it
+        const pairs = [];
+        const used = new Set();
+        newest(all).forEach(h => {
+            if (!h.is_win || used.has(h.id) || pairs.length >= 6) return;
+            const l = all.find(x => !used.has(x.id) && x.player_name === h.opponent_name && x.opponent_name === h.player_name && !x.is_win && Math.abs(new Date(x.created_at) - new Date(h.created_at)) < 120000);
+            used.add(h.id); if (l) used.add(l.id);
+            pairs.push({ w: h, l });
+        });
+        const feed = pairs.length ? `<ul class="st-feed">${pairs.map(({ w, l }) => `<li><div><span class="st-who">${avatar(byName(w.player_name), 24)}<b>${esc(w.player_name)}</b><em>schlägt</em>${avatar(byName(w.opponent_name), 24)}<span>${esc(w.opponent_name)}</span></span><small>${dayDe(w.created_at)}, Ø ${de(w.avg_game)}${l ? ` : ${de(l.avg_game)}` : ''}</small></div><b>${w.legs_won != null ? `${w.legs_won} : ${w.legs_lost}` : ''}</b></li>`).join('')}</ul>` : '<p class="st-empty">Noch keine Spiele in diesem Zeitraum.</p>';
+
+        const add = adding ? `<form class="st-add" autocomplete="off"><label for="st-new-name">Name des neuen Spielers</label><input id="st-new-name" class="st-input" placeholder="Nickname" maxlength="40"><button type="submit" class="st-btn st-btn--solid">Hinzufügen</button><button type="button" class="st-btn st-btn--ghost" data-act="add">Abbrechen</button></form>` : '';
+        ensure().innerHTML = `<header class="st-head">
+                <div class="st-head-text"><h1>Statistik</h1><p>${members.length} Mitglieder, ${games} ${games === 1 ? 'Spiel' : 'Spiele'} ${periodText()}</p></div>
+                <div class="st-head-actions">${seg()}<button type="button" class="st-btn st-btn--solid" data-act="add" aria-expanded="${adding}">Spieler hinzufügen</button></div>
+            </header>
+            ${add}
+            <section class="st-tiles" aria-label="Spitzenwerte ${periodText()}">${tiles}</section>
+            <div class="st-grid">
+                <section class="st-card st-card--table" aria-labelledby="st-rank-h">
+                    <div class="st-card-head"><h2 id="st-rank-h">Rangliste</h2><span class="st-seg st-seg--sm" role="group" aria-label="Spieler"><button type="button" data-tab="members" aria-pressed="${tab === 'members'}">Mitglieder ${members.length}</button><button type="button" data-tab="guests" aria-pressed="${tab === 'guests'}">Gäste ${guests.length}</button></span></div>
+                    ${table}
+                </section>
+                <aside class="st-side">${mine}<section class="st-card" aria-labelledby="st-feed-h"><div class="st-card-head"><h2 id="st-feed-h" class="st-h3">Zuletzt gespielt</h2><span>Legs</span></div>${feed}</section></aside>
+            </div>`;
+    }
+
+    // ════════ PROFILE ════════
+    let allGames = false;
+    let extra = { pid: null, attended: null, total: 0 };
+    const current = () => { const id = new URLSearchParams(location.search).get('id'); return P().find(p => String(p.id) === String(id)) || null; };
+
+    async function loadAttendance(pl) {
+        if (extra.pid === pl.id || typeof supa === 'undefined') return;
+        extra = { pid: pl.id, attended: null, total: 0 };
+        try {
+            const { data: u } = await supa.from('app_users').select('id').eq('player_id', pl.id).maybeSingle();
+            const voteUser = u ? u.id : pl.id;
+            const [{ data: votes }, { data: appts }] = await Promise.all([
+                supa.from('appointment_votes').select('appointment_id').eq('user_id', voteUser).eq('vote', 'yes'),
+                supa.from('appointments').select('*').lt('date', new Date().toISOString()).order('date', { ascending: false }).limit(20)
+            ]);
+            const yes = new Set((votes || []).map(v => v.appointment_id));
+            const past = appts || [];
+            extra.attended = past.filter(a => yes.has(a.id));
+            extra.total = past.length;
+        } catch (e) { extra.attended = []; }
+        draw();
+    }
+
+    function chart(rows, own, club) {
+        const pts = newest(rows).slice(0, 20).reverse();
+        if (pts.length < 2) return '<p class="st-empty">Für den Verlauf braucht es mindestens zwei Spiele in diesem Zeitraum.</p>';
+        const vals = pts.map(h => +h.avg_game || 0);
+        const lo = Math.floor((Math.min(...vals, club || 99, own) - 4) / 5) * 5, hi = Math.ceil((Math.max(...vals, club || 0, own) + 4) / 5) * 5;
+        const W = 760, Hh = 230, pl = 40, pr = 16, pt = 14, pb = 28;
+        const X = i => pl + i * (W - pl - pr) / (pts.length - 1);
+        const Y = v => pt + (Hh - pt - pb) * (1 - (v - lo) / (hi - lo));
+        let grid = '';
+        for (let v = lo; v <= hi; v += 5) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="st-ch-grid"/><text x="${pl - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="st-ch-axis">${v}</text>`;
+        const line = (v, cls, label) => v == null ? '' : `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${cls}"/><text x="${W - pr}" y="${(Y(v) - 6).toFixed(1)}" text-anchor="end" class="${cls}-t">${label} ${de(v)}</text>`;
+        const dots = pts.map((h, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="4.5" class="${h.is_win ? 'is-w' : 'is-l'}"><title>${dayDe(h.created_at)} gegen ${esc(h.opponent_name)}: ${de(vals[i])}, ${h.is_win ? 'Sieg' : 'Niederlage'}</title></circle>`).join('');
+        return `<svg viewBox="0 0 ${W} ${Hh}" class="st-chart" role="img" aria-label="Average der letzten ${pts.length} Spiele">${grid}${line(club, 'st-ch-club', 'Vereinsschnitt')}${line(own, 'st-ch-own', 'Schnitt')}
+            <polyline points="${pts.map((h, i) => `${X(i).toFixed(1)},${Y(vals[i]).toFixed(1)}`).join(' ')}" class="st-ch-line"/>${dots}
+            <text x="${pl}" y="${Hh - 6}" class="st-ch-axis">vor ${pts.length} Spielen</text><text x="${W - pr}" y="${Hh - 6}" text-anchor="end" class="st-ch-axis">zuletzt</text></svg>`;
+    }
+
+    function profile() {
+        const pl = current();
+        if (!pl) return;
+        loadAttendance(pl);
+        const allMine = H().filter(h => String(h.player_id) === String(pl.id));
+        const rows = inPeriod(allMine);
+        const f = figures(rows);
+        const clubRows = inPeriod(H());
+        const club = clubRows.length ? mean(clubRows.map(h => +h.avg_game || 0)) : null;
+
+        // place in the ranking of the period
+        let place = null;
+        if (pl.isMember) {
+            const members = P().filter(p => p.isMember);
+            const ids = new Set(members.map(p => p.id));
+            const ranked = rankRows(members, clubRows.filter(h => ids.has(h.player_id))).sort(byRank).filter(r => r.f.n);
+            const i = ranked.findIndex(r => r.p.id === pl.id);
+            if (i >= 0) place = i + 1;
+        }
+        const lp = typeof loadPlayerProfile === 'function' ? loadPlayerProfile : {};
+        const tw = lp._playerId === pl.id ? lp._tournWins || 0 : 0, ts = lp._playerId === pl.id ? lp._tournSec || 0 : 0;
+        const first = allMine.length ? allMine.reduce((a, h) => new Date(h.created_at) < new Date(a.created_at) ? h : a) : null;
+        const chips = [
+            `<span class="st-chip st-chip--blue">${pl.isMember ? 'Mitglied' : 'Gast'}</span>`,
+            place ? `<span class="st-chip st-chip--gold">Platz ${place} der Rangliste</span>` : '',
+            tw || ts ? `<span class="st-chip st-chip--gold">${[tw ? `${tw} ${tw === 1 ? 'Turniersieg' : 'Turniersiege'}` : '', ts ? `${ts}× Finale` : ''].filter(Boolean).join(', ')}</span>` : '',
+            first ? `<span class="st-line-text">erstes Spiel am ${new Date(first.created_at).toLocaleDateString('de-DE')}</span>` : ''
+        ].join('');
+
+        const kpi = (label, value, note) => `<div class="st-tile st-tile--kpi"><small>${label}</small><b>${value}</b><span>${note}</span></div>`;
+        const kpis = [
+            kpi('Siegquote', f.n ? pct(f.quote) : '–', f.n ? `${f.won} ${f.won === 1 ? 'Sieg' : 'Siege'}, ${f.lost} ${f.lost === 1 ? 'Niederlage' : 'Niederlagen'}` : `keine Spiele ${periodText()}`),
+            kpi('Ø Average', f.n ? de(f.avg) : '–', f.n ? `bestes Spiel ${de(f.best)}` : ''),
+            kpi('First 9', f.f9 != null ? de(f.f9) : '–', f.f9 != null ? 'Ø der ersten 3 Aufnahmen' : 'wird ab jetzt gezählt'),
+            kpi('Checkout-Quote', f.coQuote != null ? pct(f.coQuote) : '–', f.coQuote != null ? `${f.coOut} von ${f.coChances} Chancen` : 'wird ab jetzt gezählt'),
+            kpi('180er', f.e180, f.n ? `dazu ${f.e26}× die 26` : ''),
+            kpi('Höchstes Finish', f.finish || '–', f.hf ? `${f.hf} High ${f.hf === 1 ? 'Finish' : 'Finishes'} ab 100` : '')
+        ].join('');
+
+        // points per visit (games with the new values only)
+        const perGame = v => f.newN ? de(v / f.newN, 1) : '–';
+        const maxBand = Math.max(1, f.s60, f.s100, f.s140, f.s180new);
+        const band = (label, v) => `<div class="st-band"><span>${label}</span><span class="st-bar st-bar--lg"><i style="width:${v / maxBand * 100}%"></i></span><b>${v}</b><em>${perGame(v)} pro Spiel</em></div>`;
+        const bands = f.newN ? `${band('60 bis 99', f.s60)}${band('100 bis 139', f.s100)}${band('140 bis 179', f.s140)}${band('180', f.s180new)}<p class="st-note">Aus ${f.newN} ${f.newN === 1 ? 'Spiel' : 'Spielen'}. ${NEW_SINCE}</p>` : `<p class="st-empty">Noch keine Spiele mit diesen Werten. ${NEW_SINCE}</p>`;
+
+        // games
+        const list = newest(rows);
+        const shown = allGames ? list : list.slice(0, 10);
+        const admin = isAdmin();
+        const games = list.length ? `<div class="st-scroll"><table class="st-table st-table--games">
+            <thead><tr><th scope="col">Datum</th><th scope="col">Gegner</th><th scope="col">Ergebnis</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Ø</th><th scope="col" class="num">First 9</th><th scope="col" class="num">180er</th><th scope="col" class="num">Finish</th>${admin ? '<th scope="col"><span class="st-sr">Löschen</span></th>' : ''}</tr></thead>
+            <tbody>${shown.map(h => `<tr>
+                <td class="st-mute">${dayDe(h.created_at)}</td>
+                <td><a class="st-who" href="${byName(h.opponent_name) ? `player-profile.html?id=${esc(byName(h.opponent_name).id)}` : '#'}">${avatar(byName(h.opponent_name) || { name: h.opponent_name }, 28)}<span>${esc(h.opponent_name || '?')}</span></a></td>
+                <td>${h.is_win ? '<span class="st-chip st-chip--win">Sieg</span>' : '<span class="st-chip st-chip--lose">Niederlage</span>'}</td>
+                <td class="num"><b>${h.legs_won ?? '–'} : ${h.legs_lost ?? '–'}</b></td>
+                <td class="num">${de(h.avg_game || 0)}</td>
+                <td class="num">${h.first9_avg != null ? de(h.first9_avg) : '–'}</td>
+                <td class="num">${h.one_eighties || '–'}</td>
+                <td class="num">${h.highest_finish || '–'}</td>
+                ${admin ? `<td class="num"><button type="button" class="st-x" data-act="del-game" data-id="${esc(h.id)}" data-pid="${esc(pl.id)}" aria-label="Spiel gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td>` : ''}
+            </tr>`).join('')}</tbody></table></div>`
+            : `<p class="st-empty">Keine Spiele ${periodText()}.</p>`;
+
+        // record against every opponent
+        const me = user() && user().player_id;
+        const meName = (P().find(p => String(p.id) === String(me)) || {}).name;
+        const opp = new Map();
+        rows.forEach(h => { const o = opp.get(h.opponent_name) || { w: 0, l: 0 }; h.is_win ? o.w++ : o.l++; opp.set(h.opponent_name, o); });
+        const oppRows = [...opp.entries()].sort((a, b) => (b[0] === meName && String(me) !== String(pl.id)) - (a[0] === meName && String(me) !== String(pl.id)) || (b[1].w + b[1].l) - (a[1].w + a[1].l));
+        const h2h = oppRows.length ? `<div class="st-rows">${oppRows.slice(0, 8).map(([n, o]) => `<div>${avatar(byName(n) || { name: n }, 28)}<div class="st-h2h"><p><b>${esc(n)}${n === meName && String(me) !== String(pl.id) ? ' <span class="st-chip st-chip--blue">Du</span>' : ''}</b><span><b class="is-w">${o.w}</b> : <b class="is-l">${o.l}</b></span></p><span class="st-bar st-bar--h2h"><i style="width:${o.w / (o.w + o.l) * 100}%"></i></span></div></div>`).join('')}</div>${oppRows.length > 8 ? `<p class="st-note">und ${oppRows.length - 8} weitere Gegner</p>` : ''}` : `<p class="st-empty">Keine Spiele ${periodText()}.</p>`;
+
+        const val = (label, v, hint) => `<div><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><b>${v}</b></div>`;
+        const more = `<div class="st-rows st-vals">
+            ${val('Spiele', f.n)}
+            ${val('Legs gewonnen / verloren', f.n ? `${f.legsW} / ${f.legsL}` : '–')}
+            ${val('Ø bis 170 Rest', f.pre170 != null ? de(f.pre170) : '–')}
+            ${val('Bestes Leg', f.bestLeg ? `${f.bestLeg} Aufnahmen` : '–', f.bestLeg ? `${f.bestLeg * 3 - 2} bis ${f.bestLeg * 3} Darts` : 'wird ab jetzt gezählt')}
+            ${val('Aufnahmen pro Checkout', f.coOut ? de(f.coChances / f.coOut, 1) : '–', 'ab einem checkbaren Rest')}
+            ${val('High Finishes (ab 100)', f.hf)}
+            ${val('26er', f.e26)}
+        </div>`;
+
+        const att = extra.pid !== pl.id || extra.attended === null ? '<p class="st-empty">Lade Termine…</p>'
+            : extra.attended.length ? `<div class="st-rows">${extra.attended.slice(0, 5).map(a => { const t = { Training: ['Training', 'blue'], Tournament: ['Turnier', 'gold'], Gameday: ['Spieltag', 'win'], Event: ['Event', ''] }[a.type] || ['Termin', '']; return `<div><span class="st-chip st-chip--${t[1]} st-chip--w">${t[0]}</span><span class="st-grow">${esc(a.title)}</span><span class="st-mute st-small">${new Date(a.date).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span></div>`; }).join('')}</div>`
+            : '<p class="st-empty">Keine bestätigten Termine.</p>';
+
+        ensure().innerHTML = `<header class="st-head">
+                <div class="st-prof">${avatar(pl, 88)}<div class="st-head-text"><a class="fc-crumb" href="dashboard.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Statistik</span></a><h1>${esc(pl.name)}</h1><div class="st-line">${chips}</div></div></div>
+                <div class="st-head-actions">${seg()}</div>
+            </header>
+            <section class="st-tiles st-tiles--6" aria-label="Kennzahlen ${periodText()}">${kpis}</section>
+            <div class="st-grid">
+                <div class="st-main">
+                    <section class="st-card" aria-labelledby="st-chart-h"><div class="st-card-head"><h2 id="st-chart-h">Average-Verlauf</h2><span><i class="st-dot is-w"></i> Sieg <i class="st-dot is-l"></i> Niederlage, letzte ${Math.min(20, rows.length)} Spiele</span></div>${chart(rows, f.avg || 0, club)}</section>
+                    <section class="st-card" aria-labelledby="st-band-h"><div class="st-card-head"><h2 id="st-band-h">Punkte pro Aufnahme</h2><span>Anzahl Aufnahmen</span></div>${bands}</section>
+                    <section class="st-card st-card--table" aria-labelledby="st-games-h"><div class="st-card-head"><h2 id="st-games-h">${allGames ? 'Alle Spiele' : 'Letzte Spiele'}</h2>${list.length > 10 ? `<button type="button" class="st-link" data-act="all-games">${allGames ? 'Weniger anzeigen' : `Alle ${list.length} Spiele`}</button>` : ''}</div>${games}</section>
+                </div>
+                <aside class="st-side">
+                    <section class="st-card" aria-labelledby="st-h2h-h"><div class="st-card-head"><h2 id="st-h2h-h" class="st-h3">Gegen wen?</h2><span>Siege : Niederlagen</span></div>${h2h}</section>
+                    <section class="st-card" aria-labelledby="st-more-h"><h2 id="st-more-h" class="st-h3">Weitere Werte</h2>${more}</section>
+                    <section class="st-card" aria-labelledby="st-att-h"><div class="st-card-head"><h2 id="st-att-h" class="st-h3">Dabei gewesen</h2>${extra.pid === pl.id && extra.attended ? `<span>${extra.attended.length} der letzten ${extra.total} Termine</span>` : ''}</div>${att}</section>
+                    ${admin ? '<button type="button" class="st-btn st-btn--danger" data-act="del-player">Spielerprofil löschen</button>' : ''}
+                </aside>
+            </div>`;
+        document.title = `FlightClub · ${pl.name}`;
+    }
+
+    // ── DRAW ──
+    // The layout switches on at once (desktop.css hides the phone page by its
+    // page class already), with empty placeholders until the data is there.
+    function skeleton() {
+        const tiles = n => Array.from({ length: n }, () => '<div class="st-tile st-skel"><small>&nbsp;</small><b>&nbsp;</b><span>&nbsp;</span></div>').join('');
+        ensure().innerHTML = `<header class="st-head"><div class="st-head-text"><h1>${PAGE === 'profile' ? '&nbsp;' : 'Statistik'}</h1><p>Lade Daten…</p></div><div class="st-head-actions">${seg()}</div></header>
+            <section class="st-tiles${PAGE === 'profile' ? ' st-tiles--6' : ''}">${tiles(PAGE === 'profile' ? 6 : 4)}</section>
+            <div class="st-grid"><div class="st-main"><section class="st-card st-skel" style="height:420px"></section></div><aside class="st-side"><section class="st-card st-skel" style="height:260px"></section><section class="st-card st-skel" style="height:220px"></section></aside></div>`;
+    }
+    function draw() {
+        html.classList.toggle(CLS, mq.matches);
+        if (!mq.matches) return;
+        if (!P().length || (PAGE === 'profile' && !current())) { skeleton(); return; }
+        try { PAGE === 'profile' ? profile() : ranking(); } catch (e) { console.error('Statistik (Desktop):', e); }
+    }
+
+    // the pages draw after loading; draw this layout right after them
+    function wrap(name) {
+        const orig = window[name];
+        if (typeof orig !== 'function' || orig.__st) return;
+        const w = function () {
+            const r = orig.apply(this, arguments);
+            if (r && typeof r.then === 'function') r.then(() => draw(), () => draw()); else draw();
+            return r;
+        };
+        w.__st = true;
+        window[name] = w;
+    }
+    if (PAGE === 'profile') wrap('loadPlayerProfile'); else wrap('updateStatsUI');
+    window.addEventListener('fc-players', draw);
+    mq.addEventListener('change', draw);
+    if (document.querySelector('.app-wrapper')) draw();
+    else document.addEventListener('DOMContentLoaded', draw);
+})();

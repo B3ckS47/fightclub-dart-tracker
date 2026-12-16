@@ -50,27 +50,20 @@ function applyFilter(fromDate) {
 }
 
 // --- DB ACTIONS ---
-async function fetchPlayers() {
-    // 1. Fetch Players, History and app_users simultaneously
-    // game_history gets two rows per match and passed ~1000 rows quickly — a
-    // plain select() would silently cut the newest games off every statistic.
-    const [pRes, history, uRes] = await Promise.all([
-        supa.from('players').select('*').order('name'),
-        fetchAllRows(() => supa.from('game_history').select('*').order('created_at').order('id'))
-            .catch(e => { console.error('Fetch Error (game_history):', e); return null; }),
-        supa.from('app_users').select('player_id').not('player_id', 'is', null)
-    ]);
+// Columns of game_history the pages need: the standings only use these few
+// (about a third of the data of select('*')); pages that show more set
+// window.FC_HISTORY_COLUMNS before DOMContentLoaded (statistik-desktop.js).
+const HISTORY_COLUMNS_DEFAULT = 'id,created_at,player_id,is_win,avg_game,avg_pre_170,one_eighties,twenty_sixes';
 
-    if (pRes.error || history === null) {
-        if (pRes.error) console.error("Fetch Error:", pRes.error);
-        return;
-    }
+// The last loaded players and games are kept in localStorage: a page draws them
+// at once and then again with the fresh data from the database.
+function historyCacheKey() { return 'fc47_cache_players:' + (window.FC_HISTORY_COLUMNS || HISTORY_COLUMNS_DEFAULT); }
 
-    const rawPlayers  = pRes.data || [];
+function applyPlayers(rawPlayers, history, linkedList) {
     rawHistory        = history;
-    const linkedIds   = new Set((uRes.data || []).map(u => u.player_id));
+    const linkedIds   = new Set(linkedList);
 
-    // 2. Attach stats and member/guest flag to each player
+    // Attach stats and member/guest flag to each player
     players = rawPlayers.map(player => ({
         ...player,
         isMember: linkedIds.has(player.id),
@@ -89,6 +82,42 @@ async function fetchPlayers() {
     // Update the UI — functions may not exist on every page
     if (typeof updateDropdowns === 'function') updateDropdowns();
     if (typeof updateStatsUI === 'function') updateStatsUI();
+    window.dispatchEvent(new Event('fc-players'));
+}
+
+let _playersFromCache = false;
+async function fetchPlayers() {
+    const cols = window.FC_HISTORY_COLUMNS || HISTORY_COLUMNS_DEFAULT;
+
+    // 0. First call on this page: draw the cached copy right away
+    if (!_playersFromCache && players.length === 0) {
+        _playersFromCache = true;
+        try {
+            const c = JSON.parse(localStorage.getItem(historyCacheKey()) || 'null');
+            if (c && Array.isArray(c.players) && Array.isArray(c.history)) applyPlayers(c.players, c.history, c.linked || []);
+        } catch (e) { /* no or broken cache: just wait for the database */ }
+    }
+
+    // 1. Fetch Players, History and app_users simultaneously
+    // game_history gets two rows per match and passed ~1000 rows quickly — a
+    // plain select() would silently cut the newest games off every statistic.
+    const [pRes, history, uRes] = await Promise.all([
+        supa.from('players').select('*').order('name'),
+        fetchAllRows(() => supa.from('game_history').select(cols).order('created_at').order('id'))
+            .catch(e => { console.error('Fetch Error (game_history):', e); return null; }),
+        supa.from('app_users').select('player_id').not('player_id', 'is', null)
+    ]);
+
+    if (pRes.error || history === null) {
+        if (pRes.error) console.error("Fetch Error:", pRes.error);
+        return;
+    }
+
+    const rawPlayers = pRes.data || [];
+    const linked     = (uRes.data || []).map(u => u.player_id);
+    applyPlayers(rawPlayers, history, linked);
+    try { localStorage.setItem(historyCacheKey(), JSON.stringify({ players: rawPlayers, history, linked })); }
+    catch (e) { try { localStorage.removeItem(historyCacheKey()); } catch (x) {} }
 }
 
 // Add new Members to the Club
@@ -195,8 +224,22 @@ async function saveMatchToSupabase() {
             highest_finish: pStats.highFinish || 0,
             closing_darts: pStats.dartsToClose
         };
+        // counted from the visit totals since December 2026 (sql/statistik-werte.sql)
+        const extra = {
+            scores_60:        pStats.scores60 || 0,
+            scores_100:       pStats.scores100 || 0,
+            scores_140:       pStats.scores140 || 0,
+            first9_avg:       pStats.first9Darts > 0 ? parseFloat((pStats.first9Points / (pStats.first9Darts / 3)).toFixed(2)) : null,
+            best_leg_visits:  pStats.bestLegVisits || null,
+            checkout_chances: pStats.checkoutChances || 0
+        };
 
-        const { data, error } = await supa.from('game_history').insert([matchData]).select('id');
+        let { data, error } = await supa.from('game_history').insert([{ ...matchData, ...extra }]).select('id');
+        // Without the new columns in the database the game is still saved, just without them
+        if (error && /scores_|first9|best_leg|checkout_chances|column/i.test(error.message || '')) {
+            console.warn('Neue Statistikwerte nicht gespeichert (SQL fehlt?):', error.message);
+            ({ data, error } = await supa.from('game_history').insert([matchData]).select('id'));
+        }
         if (error) {
             console.error(`Supabase Error for ${pName}:`, error.message);
         } else {

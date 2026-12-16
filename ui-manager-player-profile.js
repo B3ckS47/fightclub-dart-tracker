@@ -11,6 +11,9 @@ window.addEventListener('DOMContentLoaded', async () => {
 // Compatibility shim for database.js's deletePlayer(), which calls
 // showPage('stats-page') after a successful delete — this page has no
 // "stats-page" (that's back on dashboard.html), so just navigate there.
+// database.js's deleteMatch() reopens the profile after deleting a game
+function openPlayerProfile() { loadPlayerProfile(); }
+
 function showPage(id) {
     if (id === 'stats-page') window.location.href = 'dashboard.html';
 }

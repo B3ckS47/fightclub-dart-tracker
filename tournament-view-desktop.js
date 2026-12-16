@@ -12,8 +12,7 @@
 
     const mq = window.matchMedia('(min-width: 1024px)');
     const $ = id => document.getElementById(id);
-    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const initials = n => esc(String(n || '?').replace(/^[^A-Za-zÄÖÜäöü0-9]+/, '').slice(0, 2).toUpperCase() || '?');
+    const esc = FcTn.esc;
 
     let playerOf = new Map();   // participant id → player row (avatar)
     let legs = new Map();       // match id → { w, l } legs of winner and loser
@@ -29,10 +28,7 @@
     const isAdmin = () => typeof user !== 'undefined' && user && user.role === 'admin';
 
     function avatar(id, cls, label) {
-        const pl = playerOf.get(id);
-        const url = pl && pl.avatar_url;
-        const name = label || (part(id) || {}).name || '';
-        return `<span class="tn-av ${cls || ''}">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : initials(name)}</span>`;
+        return FcTn.face({ name: label || (part(id) || {}).name || '', player: playerOf.get(id), cls });
     }
     const startLink = (m, cls, text) => {
         const joker = typeof jokerSideOf === 'function' && jokerSideOf(m);
@@ -63,12 +59,11 @@
         if (!t || typeof supa === 'undefined') return;
         if (extraFor !== t.id) {
             extraFor = t.id;
-            const [{ data: tp }, { data: pl }] = await Promise.all([
+            const [{ data: tp }] = await Promise.all([
                 supa.from('tournament_participants').select('id, player_id').eq('tournament_id', t.id),
-                supa.from('players').select('id, name, avatar_url')
+                FcTn.load(supa)
             ]);
-            const byId = new Map((pl || []).map(p => [String(p.id), p]));
-            playerOf = new Map((tp || []).filter(p => p.player_id != null).map(p => [p.id, byId.get(String(p.player_id))]).filter(e => e[1]));
+            playerOf = new Map((tp || []).filter(p => p.player_id != null).map(p => [p.id, FcTn.player(p.player_id)]).filter(e => e[1]));
         }
         const ids = played().map(m => m.id);
         const key = ids.join(',');
@@ -114,6 +109,7 @@
                 <h1>${esc(t.name)}</h1>
                 <div class="tn-line">
                     <span class="tn-chip ${running ? 'tn-chip--live' : ''}">${running ? 'Läuft' : 'Abgeschlossen'}</span>
+                    <span class="tn-chip tn-chip--blue">${t.mode === 'swiss' ? 'Swiss' : 'K.O.'}</span>
                     ${t.is_official === false ? '<span class="tn-chip">Spaß</span>' : '<span class="tn-chip tn-chip--gold">Offiziell</span>'}
                     <span>${esc(rulesLine(t))}</span>
                 </div>
@@ -122,8 +118,8 @@
         </header>`;
     }
     const rulesLine = t => t.mode === 'swiss'
-        ? `Swiss ${t.pairing === 'instant' ? 'mit sofortiger Paarung' : 'in Runden'}, nach 2 Niederlagen raus, ${fmtSpecs(t)}`
-        : `K.O., ${fmtSpecs(t)}`;
+        ? `${t.pairing === 'instant' ? 'Sofortige Paarung' : 'In Runden'}, nach 2 Niederlagen raus, ${fmtSpecs(t)}`
+        : fmtSpecs(t);
 
     function actions(t) {
         const b = [];
@@ -192,7 +188,9 @@
             return `<li><div>${avatar(m.winner_id, 'tn-av--sm', nameOf(m, m.winner_id))}<b>${esc(nameOf(m, m.winner_id))}</b><span class="tn-mute">schlägt</span>${avatar(m.loser_id, 'tn-av--sm', nameOf(m, m.loser_id))}<span>${esc(nameOf(m, m.loser_id))}</span>${lg ? `<b style="margin-left:auto">${lg.w} : ${lg.l}</b>` : ''}</div><small>${[where, when].filter(Boolean).join(', ')}</small></li>`;
         }).join('');
 
-        const right = `<div class="tn-stats"><div><small>Noch dabei</small><b>${inCount} von ${ps.length}</b></div><div><small>Gespielt</small><b>${done.length}</b></div></div>`;
+        const right = `<div class="tn-stats">${t.status === 'finished'
+            ? `<div><small>${t.game_type === 'doubles' ? 'Teams' : 'Spieler'}</small><b>${ps.length}</b></div>`
+            : `<div><small>Noch dabei</small><b>${inCount} von ${ps.length}</b></div>`}<div><small>Gespielt</small><b>${done.length}</b></div></div>`;
         const upper = t.status === 'finished'
             ? ''
             : `<section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="tn-now-h">
@@ -329,12 +327,21 @@
         </div>`;
     }
 
+    // placeholder until the tournament is loaded (the phone page is hidden by desktop.css from the start)
+    function skeleton(el) {
+        el.innerHTML = '<header class="tn-head"><div class="tn-head-text"><h1>&nbsp;</h1><div class="tn-line"><span class="tn-mute">Lade Turnier…</span></div></div></header>'
+            + '<div class="tn-grid"><section class="tn-card st-skel" style="height:420px"></section><aside class="tn-side"><section class="tn-card st-skel" style="height:300px"></section></aside></div>';
+    }
     // ── DRAW ──
     function draw() {
         const t = T();
-        const on = mq.matches && t && (t.mode === 'swiss' || t.mode === 'ko');
-        document.documentElement.classList.toggle('fc-tv', !!on);
-        if (!on) return;
+        // Bounty Hunter keeps the page's own layout
+        const legacy = !!t && t.mode !== 'swiss' && t.mode !== 'ko';
+        document.documentElement.classList.toggle('fc-tv-legacy', legacy);
+        const on = mq.matches && !legacy;
+        document.documentElement.classList.toggle('fc-tv', on);
+        if (!on) { const v = document.querySelector('.tn-view'); if (v) v.remove(); return; }
+        if (!t) { skeleton(ensure()); return; }
         document.title = `FlightClub · ${t.name}`;
         ensure().innerHTML = t.mode === 'swiss' ? swiss(t) : ko(t);
     }
@@ -354,7 +361,8 @@
     function init() {
         hook();
         mq.addEventListener('change', () => draw());
-        if (T()) { draw(); loadExtra(); }
+        draw();
+        if (T()) loadExtra();
     }
     hook();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

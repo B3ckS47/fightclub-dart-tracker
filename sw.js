@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v70';
+const CACHE_NAME = 'flightclub-v71';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -33,6 +33,9 @@ const ASSETS = [
     BASE + '/aim-desktop.js',
     BASE + '/tournaments-desktop.js',
     BASE + '/tournament-view-desktop.js',
+    BASE + '/tournament-summary-desktop.js',
+    BASE + '/tn-kit.js',
+    BASE + '/statistik-desktop.js',
     BASE + '/calc-desktop.js',
     BASE + '/party.html',
     BASE + '/party-vault.html',
@@ -104,7 +107,7 @@ const ASSETS = [
 // Install — cache all static assets
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+        caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
     );
     self.skipWaiting();
 });
@@ -119,21 +122,48 @@ self.addEventListener('activate', event => {
     self.clients.claim();
 });
 
-// Fetch — network first, fall back to cache
+// Fetch
+//  - pages (HTML): network first, the cache only when offline, so a new
+//    version shows up right away
+//  - everything else (scripts, styles, pictures, fonts, supabase-js): from the
+//    cache at once and refreshed in the background for the next visit. Every
+//    release changes CACHE_NAME, which drops the old cache on activate.
 self.addEventListener('fetch', event => {
     // Skip non-GET and Supabase API requests (always need live data)
     if (event.request.method !== 'GET') return;
-    if (event.request.url.includes('supabase.co')) return;
+    const url = event.request.url;
+    if (url.includes('supabase.co')) return;
+    if (!url.startsWith('http')) return;
+
+    const isPage = event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html');
+    if (isPage) {
+        event.respondWith(
+            fetch(event.request)
+                .then(response => {
+                    if (response.ok) {
+                        const clone = response.clone();
+                        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+                    }
+                    return response;
+                })
+                .catch(() => caches.match(event.request, { ignoreSearch: true }))
+        );
+        return;
+    }
 
     event.respondWith(
-        fetch(event.request)
-            .then(response => {
-                // Update cache with fresh response
-                const clone = response.clone();
-                caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-                return response;
+        caches.open(CACHE_NAME).then(cache =>
+            cache.match(event.request).then(cached => {
+                const fresh = fetch(event.request)
+                    .then(response => {
+                        if (response.ok || response.type === 'opaque') cache.put(event.request, response.clone());
+                        return response;
+                    })
+                    .catch(() => cached || caches.match(event.request, { ignoreSearch: true }));
+                if (cached) { event.waitUntil(fresh.catch(() => {})); return cached; }
+                return fresh;
             })
-            .catch(() => caches.match(event.request, { ignoreSearch: true }))
+        )
     );
 });
 // ── PUSH NOTIFICATION HANDLER ──

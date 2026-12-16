@@ -23,10 +23,7 @@
     let me = null;
 
     function avatar(part, cls) {
-        const p = part && part.player_id != null ? players.get(String(part.player_id)) : null;
-        const url = p && p.avatar_url;
-        const name = part ? part.name : '';
-        return `<span class="tn-av ${cls || ''}">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : initials(name)}</span>`;
+        return FcTn.face({ name: part ? part.name : '', playerId: part ? part.player_id : null, cls });
     }
     const dateDe = d => d ? new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
     const specs = t => [
@@ -35,7 +32,7 @@
         `${t.start_score || 501} ${t.checkout === 'single' ? 'Single Out' : 'Double Out'}`,
         t.legs ? `First to ${t.legs} ${t.legs === 1 ? 'Leg' : 'Legs'}` : null
     ].filter(Boolean).join(', ');
-    const modeChip = t => `<span class="tn-chip ${t.mode === 'ko' ? 'tn-chip--gold' : 'tn-chip--blue'}">${esc(MODE[t.mode] || t.mode)}</span>`;
+    const modeChip = t => `<span class="tn-chip tn-chip--blue">${esc(MODE[t.mode] || t.mode)}</span>`;
     const kindChip = t => t.is_official === false ? '<span class="tn-chip">Spaß</span>' : '<span class="tn-chip tn-chip--gold">Offiziell</span>';
 
     // ── BUILD ──
@@ -151,14 +148,14 @@
         const list = finished.filter(t => filter === 'all' || (filter === 'official' ? t.is_official !== false : t.mode === filter));
         const rows = showAll ? list : list.slice(0, SHOW);
         $('tn-done').innerHTML = rows.length ? `<table class="tn-table">
-            <thead><tr><th scope="col" style="width:28%">Turnier</th><th scope="col" style="width:15%">Art</th><th scope="col" style="width:20%">Sieger</th><th scope="col" style="width:19%">Zweiter</th><th scope="col" style="width:18%">Dritter</th></tr></thead>
+            <thead><tr><th scope="col" style="width:23%">Turnier</th><th scope="col" style="width:19%">Art</th><th scope="col" style="width:20%">Sieger</th><th scope="col" style="width:20%">Zweiter</th><th scope="col" style="width:18%">Dritter</th></tr></thead>
             <tbody>${rows.map(t => {
                 const n = parts.filter(p => p.tournament_id === t.id && !p.is_bye).length;
                 const podium = t.closed_by
                     ? `<td colspan="3"><span class="tn-mute">Vorzeitig geschlossen von ${esc(t.closed_by)}</span></td>`
                     : `<td>${who(partOf(t, t.winner_id), 1)}</td><td>${who(partOf(t, t.runner_up_id), 2)}</td><td>${who(partOf(t, t.third_id), 3)}</td>`;
                 return `<tr><td><div class="tn-tname"><a href="tournament-summary.html?id=${esc(t.id)}">${esc(t.name)}</a><small>${dateDe(t.finished_at || t.created_at)}${n ? `, ${n} ${t.game_type === 'doubles' ? 'Teams' : 'Spieler'}` : ''}</small></div></td>
-                    <td><div class="tn-art">${modeChip(t)}<small class="${t.is_official === false ? '' : 'is-off'}">${t.is_official === false ? 'Spaß' : 'Offiziell'}</small></div></td>${podium}</tr>`;
+                    <td><div class="tn-art">${modeChip(t)}${kindChip(t)}</div></td>${podium}</tr>`;
             }).join('')}</tbody></table>`
             : `<p class="tn-empty" style="padding:4px 12px 8px">${finished.length ? 'Keine Turniere für diesen Filter.' : 'Noch keine abgeschlossenen Turniere.'}</p>`;
         $('tn-more').innerHTML = list.length > SHOW ? `<button type="button" class="tn-link" data-more style="border:0;background:none;padding:0;cursor:pointer">${showAll ? 'Weniger anzeigen' : `Alle ${list.length} Turniere anzeigen`}</button>` : '';
@@ -239,8 +236,7 @@
         const ipad = me.role === 'ipad';
         if (ipad) $('tn-past-grid').style.display = 'none';
         whenPageLoaded(async () => {
-            const { data: pl } = await supa.from('players').select('id, name, avatar_url');
-            players = new Map((pl || []).map(p => [String(p.id), p]));
+            players = await FcTn.load(supa);
             const running = await loadRunning();
             const done = ipad ? null : await loadFinished();
             subtitle(running, done);

@@ -169,8 +169,25 @@ function makePlayerStats() {
         dartsPerLeg:   [],       // darts thrown per leg won (cumulative, for undo)
         avgPerLeg:     [],       // avg per individual leg won [{ avg, darts }]
         legPoints:     0,        // points scored in current leg
-        legDarts:      0         // darts thrown in current leg
+        legDarts:      0,        // darts thrown in current leg
+        // counted from the visit totals (game_history: scores_60 … checkout_chances)
+        scores60:      0,        // visits of 60–99
+        scores100:     0,        // visits of 100–139
+        scores140:     0,        // visits of 140–179 (180 is oneEighties)
+        first9Points:  0,        // points of the first three visits of every leg
+        first9Darts:   0,
+        bestLegVisits: 0,        // fewest visits in a leg won (0 = no leg won yet)
+        checkoutChances: 0       // visits started on a score that can be finished with three darts
     };
+}
+
+// Can this rest be finished in one visit? Double out: 2–170 without the bogey
+// numbers, single out: 1–180 without the scores three darts cannot reach.
+const NO_FINISH_DOUBLE = new Set([169, 168, 166, 165, 163, 162, 159]);
+const NO_FINISH_SINGLE = new Set([179, 178, 176, 175, 173, 172, 169, 166, 163]);
+function isFinishable(rest, mode) {
+    if (mode === 'double') return rest >= 2 && rest <= 170 && !NO_FINISH_DOUBLE.has(rest);
+    return rest >= 1 && rest <= 180 && !NO_FINISH_SINGLE.has(rest);
 }
 
 // A finish of at least this many points counts as a "High Finish" (club points + profile)
@@ -726,6 +743,11 @@ async function submitTurn(rawPts) {
         ? gameState.pNames[teamIdx]
         : gameState.teamPlayers[teamIdx][playerWithinTeam];
 
+    if (pStats.legDarts < 9) { pStats.first9Points = (pStats.first9Points || 0) + scored; pStats.first9Darts = (pStats.first9Darts || 0) + 3; }
+    if (isFinishable(gameState.scores[teamIdx], gameState.mode)) pStats.checkoutChances = (pStats.checkoutChances || 0) + 1;
+    if (scored >= 140 && scored < 180) pStats.scores140 = (pStats.scores140 || 0) + 1;
+    else if (scored >= 100 && scored < 140) pStats.scores100 = (pStats.scores100 || 0) + 1;
+    else if (scored >= 60 && scored < 100) pStats.scores60 = (pStats.scores60 || 0) + 1;
     pStats.dartsThrown += 3;
     pStats.totalPoints += scored;
     pStats.legDarts    += 3;
@@ -749,6 +771,8 @@ async function submitTurn(rawPts) {
             celebrate('celebrateHighFinish', throwerName, pts);
         }
         pStats.dartsPerLeg.push(pStats.dartsThrown);
+        const legVisits = pStats.legDarts / 3;
+        if (!pStats.bestLegVisits || legVisits < pStats.bestLegVisits) pStats.bestLegVisits = legVisits;
 
         // Per-leg averages for both sides, then reset the per-leg counters
         closeLegStats(teamIdx, statsIdx);
