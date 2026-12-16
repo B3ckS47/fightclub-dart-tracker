@@ -26,7 +26,7 @@
         'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
         'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
-        party: 'party', 'party-vault': 'party', 'party-golf': 'party',
+        party: 'party', 'party-vault': 'party', 'party-golf': 'party', 'party-ships': 'party',
         dashboard: 'statistik', 'player-profile': 'statistik',
         punkte: 'punkte', schedule: 'termine',
         fines: 'strafen', 'fines-detail': 'strafen',

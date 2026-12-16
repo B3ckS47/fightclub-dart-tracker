@@ -94,3 +94,33 @@ body.bd-is-party:has(.bdp--golf) .bd-title { color: #FFFFFF; text-shadow: 0 0.3v
 .bdp-result.is-golf > b { color: #12324A; }
 .bdp-result.is-golf p, .bdp-result.is-golf li span { color: #4F6B7C; }
 .bdp-result.is-golf li { border-color: rgba(18, 50, 74, .15); }
+
+/* Schiffe versenken */
+body.bd-is-party:has(.bdp--ships) { background: linear-gradient(rgba(4, 13, 23, .88), rgba(4, 13, 23, .94)), url("img/party/ships.jpg") center / cover, #05121F; }
+body.bd-is-party:has(.bdp--ships) .bd-title { color: #8BE9FF; }
+.bdp--ships { color: #E6F6FF; }
+.bdp-ships { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34vw; gap: 2vw; }
+.bdp-radar { min-height: 0; display: grid; place-items: center; }
+.bdp-radar .ps-svg { height: 100%; width: auto; max-width: 100%; aspect-ratio: 1; max-height: 84vh; overflow: visible; }
+.bdp-radar .ps-grid { fill: none; stroke: rgba(63, 182, 232, .38); stroke-width: .5; }
+.bdp-radar .ps-num { font: 700 8.5px 'Archivo', system-ui, sans-serif; fill: #CFEFFF; text-anchor: middle; dominant-baseline: central; }
+.bdp-radar .ps-dart-no { font: 800 5px 'Archivo', system-ui, sans-serif; fill: #05172A; text-anchor: middle; dominant-baseline: central; }
+.bdp--ships .bdp-gside > div, .bdp--ships .bdp-score { background: rgba(6, 22, 38, .9); border: 0.3vh solid rgba(63, 182, 232, .3); box-shadow: none; }
+.bdp--ships .bdp-gside small { color: #8FB3C8; }
+.bdp--ships .bdp-who b { font-size: 6.5vh; }
+.bdp--ships .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8vw; padding: 0; background: none !important; border: 0 !important; }
+.bdp--ships .bdp-dart { height: 11vh; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.6vh; background: #0B1F33; border: 0.3vh solid rgba(63, 182, 232, .3); }
+.bdp--ships .bdp-dart b { font-size: 3.6vh; font-weight: 900; }
+.bdp--ships .bdp-dart small { font-size: 2.2vh; }
+.bdp--ships .bdp-dart.is-crack { border-color: #3FE0B0; color: #3FE0B0; background: #072C24; }
+.bdp--ships .bdp-dart.is-bust { border-color: #F2B34B; color: #F2B34B; }
+.bdp--ships .bdp-dart.is-empty b { color: #3A5468; }
+.bdp--ships .bdp-hole b { color: #E6F6FF; }
+.bdp--ships .bdp-hole span { color: #3FE0B0; }
+.bdp--ships .bdp-score td { color: #8FB3C8; }
+.bdp--ships .bdp-score td b { color: #E6F6FF; }
+.bdp--ships .bdp-score tr.is-now th { color: #8BE9FF; }
+.bdp--ships .bdp-score tr.is-out { opacity: .45; }
+.bdp--ships .bdp-banner.is-wait { background: #3FB6E8; color: #04121F; }
+.bdp-result.is-ships { background: rgba(4, 13, 23, .96); border-color: #3FB6E8; }
+.bdp-result.is-ships small { color: #8BE9FF; }
