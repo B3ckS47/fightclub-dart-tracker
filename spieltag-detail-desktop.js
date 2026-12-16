@@ -34,6 +34,7 @@
     let extra = null;                // { players, members, votes, season, league }
     const me = (() => { try { return JSON.parse(sessionStorage.getItem('fc47_user') || '{}'); } catch (e) { return {}; } })();
     const isAdmin = me.role === 'admin';
+    const isGuestMe = me.role === 'guest' || me.membership === 'guest';
     const isOver = a => (a.end_time ? new Date(a.end_time) : new Date(startOf(a).getTime() + 6 * 3600000)) < new Date();
 
     const key = (b, s) => `${b}-${s}`;
@@ -65,7 +66,10 @@
             let pRes = await supa.from('players').select('id, name, avatar_url, nwdv_pass_nr');
             if (pRes.error) pRes = await supa.from('players').select('id, name, avatar_url');
             const [uRes, vRes, gRes] = await Promise.all([
-                supa.from('app_users').select('id, player_id, role').in('role', ['member', 'admin']),
+                (async () => {
+                    const r = await supa.from('app_users').select('id, player_id, role, membership').in('role', ['member', 'admin']);
+                    return r.error ? await supa.from('app_users').select('id, player_id, role').in('role', ['member', 'admin']) : r;
+                })(),
                 supa.from('appointment_votes').select('user_id, vote, is_guest').eq('appointment_id', apptId),
                 supa.from('appointments').select('id, date, start_time').eq('type', 'Gameday')
             ]);
@@ -78,7 +82,7 @@
             lineups.forEach(l => [l.player1_id, l.player2_id].filter(Boolean).forEach(pid => season.set(String(pid), (season.get(String(pid)) || 0) + 1)));
             extra = {
                 players: new Map((pRes.data || []).map(p => [String(p.id), p])),
-                members: (uRes.data || []).filter(u => u.player_id),
+                members: (uRes.data || []).filter(u => u.player_id && u.membership !== 'passive'),
                 votes: vRes.data || [],
                 season,
                 league
@@ -279,7 +283,7 @@
                 <div class="tm-hero-top"><span class="tm-tile tm-tile--lg" aria-hidden="true"><small>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.?$/, '.')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { month: 'short' })}</small></span>
                     <div class="tm-hero-text"><span class="tm-meta"><span class="tm-chip tm-t2">Spieltag</span>${m ? `<span class="st-chip ${m.is_home ? 'st-chip--blue' : ''}">${esc(m.round_name)}, ${m.is_home ? 'Heimspiel' : 'auswärts'}</span>` : ''}<span class="st-chip">Gespielt</span></span>
                         <h1>${esc(a.title)}</h1>
-                        <div class="tm-info"><span>${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${a.start_time ? `, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr` : ''}</span>${a.place ? `<span>${esc(a.place)}</span>` : ''}<a class="st-link" href="schedule.html?id=${encodeURIComponent(a.id)}">Zum Termin</a></div></div></div>
+                        <div class="tm-info"><span>${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${a.start_time ? `, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr` : ''}</span>${a.place ? `<span>${esc(a.place)}</span>` : ''}${isGuestMe ? '' : `<a class="st-link" href="schedule.html?id=${encodeURIComponent(a.id)}">Zum Termin</a>`}</div></div></div>
             </section>
             ${m ? L.resultCard(m, games, { noGames: true }) : ''}${note}
             <div class="lg-blocks">${blocks}</div>${side}`;
@@ -311,7 +315,7 @@
         }
         if (!extra) loadExtra();
         if (isOver(a)) { drawPast(el, a); return; }
-        if (!isAdmin) { location.replace('schedule.html?id=' + encodeURIComponent(a.id)); return; }
+        if (!isAdmin) { location.replace(isGuestMe ? 'spieltag.html' : 'schedule.html?id=' + encodeURIComponent(a.id)); return; }
         const d = startOf(a);
         const placed = BLOCKS.reduce((n, blk) => { for (let s = 1; s <= blk.slots; s++) { const v = get(blk.num, s); if (v[0] && (!blk.doubles || v[1])) n++; } return n; }, 0);
         const att = attendees || [];

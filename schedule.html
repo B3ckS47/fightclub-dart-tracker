@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=75">
+    <link rel="stylesheet" href="desktop.css?v=76">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <script src="config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=75"></script>
+    <script src="shell.js?v=76"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
@@ -44,6 +44,12 @@
                     </div>
                 </div>
                 <input type="text" id="appt-place" placeholder="Ort" class="input-field">
+                <!-- Who sees the appointment: members only, or guests too (guests can then answer themselves) -->
+                <div id="appt-guest-wrap" class="schedule-time-group appt-guest-wrap">
+                    <label class="schedule-time-label">Sichtbar für</label>
+                    <div id="appt-guest-chips" class="appt-type-chips appt-type-chips--two"></div>
+                    <p id="appt-guest-hint" class="muted-text appt-guest-hint"></p>
+                </div>
                 <!-- Series: only when creating, not when editing -->
                 <div id="appt-repeat-wrap" class="schedule-time-group">
                     <label class="schedule-time-label">Wiederholen</label>
@@ -127,9 +133,9 @@
 
     </div>
 
-    <script src="schedule.js?v=75"></script>
-    <script src="league-kit.js?v=75"></script>
-    <script src="schedule-desktop.js?v=75"></script>
+    <script src="schedule.js?v=76"></script>
+    <script src="league-kit.js?v=76"></script>
+    <script src="schedule-desktop.js?v=76"></script>
 
     <script>
         (function() {

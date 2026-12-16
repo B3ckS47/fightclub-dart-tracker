@@ -22,6 +22,8 @@
 
     const me = (() => { try { return JSON.parse(sessionStorage.getItem('fc47_user') || '{}'); } catch (e) { return {}; } })();
     const isAdmin = me.role === 'admin';
+    // guests with a login (sql/rollen.sql) see the league, but match days are not open to them
+    const isGuestMe = me.role === 'guest' || me.membership === 'guest';
 
     let data = null, failed = false, root = null, pastShown = 6, syncing = '', showMap = false;
 
@@ -58,7 +60,10 @@
         try {
             const [apptRes, usersRes, league] = await Promise.all([
                 supa.from('appointments').select('id, title, type, date, start_time, end_time, place').eq('type', 'Gameday').order('date'),
-                supa.from('app_users').select('id, player_id, role').in('role', ['member', 'admin']),
+                (async () => {
+                    const r = await supa.from('app_users').select('id, player_id, role, membership').in('role', ['member', 'admin']);
+                    return r.error ? await supa.from('app_users').select('id, player_id, role').in('role', ['member', 'admin']) : r;
+                })(),
                 loadLeague()
             ]);
             if (apptRes.error) throw apptRes.error;
@@ -71,7 +76,8 @@
                 fetchAllRows(() => supa.from('appointment_votes').select('appointment_id, user_id, vote, is_guest').in('appointment_id', ids).order('appointment_id').order('user_id')),
                 fetchAllRows(() => supa.from('gameday_lineups').select('appointment_id, bracket, slot, player1_id, player2_id').in('appointment_id', ids).order('appointment_id').order('bracket').order('slot'))
             ]) : [[], []];
-            data = { appts, users: (usersRes.data || []).filter(u => u.player_id), players: playersRes.data || [], votes, lineups, league };
+            // match days are for active members only (passive members: sql/rollen.sql)
+            data = { appts, users: (usersRes.data || []).filter(u => u.player_id && u.membership !== 'passive'), players: playersRes.data || [], votes, lineups, league };
             failed = false;
         } catch (e) {
             console.error('Spieltagsplanung (Desktop):', e);
@@ -235,7 +241,7 @@
                 const first = lm && lg ? lg.matches.find(x => x.opponent_id === lm.opponent_id && x.id !== lm.id && L.outcome(x)) : null;
                 return `<div class="sp-stats">
                     <div><small>Zusagen</small><b>${yesList.length} <span>von ${members}</span></b><span class="tm-faces">${yesList.map(v => avatar(pById.get(uToP.get(String(v.user_id))), 28)).join('')}</span></div>
-                    <div><small>Deine Antwort</small>${ans}<a class="st-link" href="schedule.html?id=${esc(a.id)}">${mine ? 'Antwort ändern' : 'Jetzt zu- oder absagen'}</a></div>
+                    ${isGuestMe ? `<div><small>Spielort</small><b class="sp-ans">${lm && lm.is_home ? 'Heimspiel' : 'Auswärts'}</b><span class="st-note">${esc(a.place || '')}</span></div>` : `<div><small>Deine Antwort</small>${ans}<a class="st-link" href="schedule.html?id=${esc(a.id)}">${mine ? 'Antwort ändern' : 'Jetzt zu- oder absagen'}</a></div>`}
                     <div><small>Gegner</small>${o ? `<b>Platz ${o.position} <span>${Number(o.points_for)}:${Number(o.points_against)} Punkte</span></b>` : '<b>–</b>'}<span class="st-note">${first ? `Hinspiel ${first.sets_for}:${first.sets_against} (${first.sets_for > first.sets_against ? 'gewonnen' : first.sets_for < first.sets_against ? 'verloren' : 'unentschieden'})` : 'Erstes Spiel gegen dieses Team'}</span></div>
                 </div>`;
             }
@@ -245,7 +251,7 @@
                         <h2 id="sp-next-h">${esc(next.title)}</h2>
                         <span class="tm-meta">${m ? `<span class="st-chip ${m.is_home ? 'st-chip--blue' : ''}">${m.is_home ? 'Heimspiel' : 'Auswärtsspiel'}</span> ` : ''}${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}${next.start_time ? `, ${timeOf(next, d)}` : ''}${opp ? `, Gegner auf Platz ${opp.position}` : ''}</span>
                         ${next.place ? `<span class="sp-addr">${esc(next.place)}</span>` : ''}</div>
-                    ${isAdmin ? `<a class="st-btn st-btn--solid" href="spieltag-detail.html?id=${esc(next.id)}">Aufstellung bearbeiten</a>` : `<a class="st-btn st-btn--solid" href="schedule.html?id=${esc(next.id)}">Zum Termin</a>`}</div>
+                    ${isAdmin ? `<a class="st-btn st-btn--solid" href="spieltag-detail.html?id=${esc(next.id)}">Aufstellung bearbeiten</a>` : isGuestMe ? '' : `<a class="st-btn st-btn--solid" href="schedule.html?id=${esc(next.id)}">Zum Termin</a>`}</div>
                 ${isAdmin ? `<div class="sp-stats">
                     <div><small>Zusagen</small><b>${yes.length} <span>von ${members}</span></b><span class="tm-faces">${yes.map(v => avatar(pById.get(uToP.get(String(v.user_id))), 28)).join('')}</span></div>
                     <div><small>Aufstellung</small><b>${n} <span>von ${SLOTS} Plätzen</span></b><span class="sp-prog"><i style="width:${(n / SLOTS * 100).toFixed(0)}%"></i></span></div>
@@ -257,12 +263,12 @@
 
         const city = a => { const t = String(a.place || '').split(',').pop().trim(); return t.replace(/^\d{5}\s*/, '') || '–'; };
         const myAnswer = a => { const v = data.votes.find(x => x.appointment_id === a.id && String(x.user_id) === String(me.id)); return v ? (v.vote === 'yes' ? '<span class="st-chip st-chip--win">Zugesagt</span>' : '<span class="st-chip st-chip--lose">Abgesagt</span>') : '<span class="st-chip">Offen</span>'; };
-        const upRows = upcoming.map(a => { const d = startOf(a); const href = isAdmin ? `spieltag-detail.html?id=${esc(a.id)}` : `schedule.html?id=${esc(a.id)}`; return `<tr data-href="${href}"><td class="sp-tile-cell">${tile(d)}</td>
-            <td><a class="sp-link" href="${href}">${esc(a.title)}</a><small class="sp-sub">${esc(subline(a, d, matchOf(a)))}</small></td>
+        const upRows = upcoming.map(a => { const d = startOf(a); const href = isAdmin ? `spieltag-detail.html?id=${esc(a.id)}` : isGuestMe ? '' : `schedule.html?id=${esc(a.id)}`; return `<tr${href ? ` data-href="${href}"` : ''}><td class="sp-tile-cell">${tile(d)}</td>
+            <td>${href ? `<a class="sp-link" href="${href}">${esc(a.title)}</a>` : `<b>${esc(a.title)}</b>`}<small class="sp-sub">${esc(subline(a, d, matchOf(a)))}</small></td>
             ${isAdmin ? '' : `<td class="fn-mute">${esc(city(a))}</td>`}
-            <td class="num"><b>${yesOf(a).length}</b> <span class="fn-mute">von ${members}</span></td><td>${isAdmin ? lineupChip(a) : myAnswer(a)}</td></tr>`; }).join('');
+            <td class="num"><b>${yesOf(a).length}</b> <span class="fn-mute">von ${members}</span></td>${isGuestMe ? '' : `<td>${isAdmin ? lineupChip(a) : myAnswer(a)}</td>`}</tr>`; }).join('');
         const upCard = `<section class="st-card st-card--table" aria-labelledby="sp-up-h"><div class="st-card-head"><h2 id="sp-up-h">Kommende Spieltage</h2><span>${upcoming.length}</span></div>
-            ${upcoming.length ? `<div class="st-scroll"><table class="st-table st-table--rank"><thead><tr><th scope="col"><span class="sr-only">Datum</span></th><th scope="col">Gegner</th>${isAdmin ? '' : '<th scope="col">Ort</th>'}<th scope="col" class="num">Zusagen</th><th scope="col">${isAdmin ? 'Aufstellung' : 'Du'}</th></tr></thead><tbody>${upRows}</tbody></table></div>` : '<p class="st-note">Keine kommenden Spieltage.</p>'}</section>`;
+            ${upcoming.length ? `<div class="st-scroll"><table class="st-table st-table--rank"><thead><tr><th scope="col"><span class="sr-only">Datum</span></th><th scope="col">Gegner</th>${isAdmin ? '' : '<th scope="col">Ort</th>'}<th scope="col" class="num">Zusagen</th>${isGuestMe ? '' : `<th scope="col">${isAdmin ? 'Aufstellung' : 'Du'}</th>`}</tr></thead><tbody>${upRows}</tbody></table></div>` : '<p class="st-note">Keine kommenden Spieltage.</p>'}</section>`;
 
         const pastRows = past.slice(0, pastShown).map(a => {
             const d = startOf(a); const m = matchOf(a); const ap = appearances(a);

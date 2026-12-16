@@ -2,6 +2,13 @@ const supa = supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
 
 const raw         = sessionStorage.getItem('fc47_user');
 const currentUser = raw ? JSON.parse(raw) : null;
+// Membership of a login (sql/rollen.sql); older sessions and rows without
+// the column count admins and members as active
+function membershipOf(u) {
+    if (!u || u.role === 'ipad') return null;
+    return u.membership || (u.role === 'guest' ? 'guest' : 'active');
+}
+const isGuestUser = () => membershipOf(currentUser) === 'guest';
 
 const TYPE_COLORS = {
     Training:   { bg: 'rgba(59,130,246,0.15)', color: '#60a5fa', label: 'Training'  },
@@ -17,7 +24,9 @@ const PAST_SHOWN               = 5;
 const MORE_STEP                = 5;
 
 let allPlayers = [];
-let memberPlayerIds = new Set();
+let memberPlayerIds = new Set();   // members (active and passive), not guests
+let dutyPlayerIds = new Set();     // active members: expected to answer, counted in "x von y"
+let userMembership = {};           // app user id -> 'active' | 'passive' | 'guest'
 let avatarByPlayerId = {};
 let userToPlayerId = {};
 let _upcomingRaw = [];
@@ -122,6 +131,29 @@ function renderTypeChips() {
 function selectApptType(type) {
     _newApptType = type;
     renderTypeChips();
+    renderGuestChips();
+}
+
+// Guests see trainings by default; match days, tournaments and events stay
+// with the members unless the admin opens them up. null = follow the type.
+let _guestVisible = null;
+const guestDefault = type => type === 'Training';
+const guestVisibleNow = () => _guestVisible === null ? guestDefault(_newApptType) : _guestVisible;
+function renderGuestChips() {
+    const el = document.getElementById('appt-guest-chips');
+    if (!el) return;
+    const on = guestVisibleNow();
+    const chip = (v, label) => `
+        <button type="button" class="appt-type-chip${v === on ? ' appt-type-chip--active' : ''}"
+            onclick="setGuestVisible(${v})">${label}</button>`;
+    el.innerHTML = chip(false, 'Nur Mitglieder') + chip(true, 'Auch für Gäste');
+    document.getElementById('appt-guest-hint').textContent = on
+        ? 'Gäste mit Login sehen den Termin und können selbst zusagen.'
+        : 'Gäste mit Login sehen diesen Termin nicht.';
+}
+function setGuestVisible(v) {
+    _guestVisible = v;
+    renderGuestChips();
 }
 
 // id given = edit that appointment (prefilled, no series), otherwise a blank new one
@@ -132,6 +164,7 @@ function openApptSheet(id) {
     const set = (field, value) => { document.getElementById(field).value = value; };
     if (appt) {
         _newApptType = appt.type;
+        _guestVisible = typeof appt.guest_visible === 'boolean' ? appt.guest_visible : null;
         set('appt-title',      appt.title);
         // Date-only appointments are stored as UTC midnight, timed ones as a real instant
         set('appt-date',       appt.start_time ? localDateStr(new Date(appt.start_time)) : appt.date.slice(0, 10));
@@ -140,6 +173,7 @@ function openApptSheet(id) {
         set('appt-place',      appt.place || '');
     } else {
         _newApptType = 'Training';
+        _guestVisible = null;
         ['appt-title', 'appt-date', 'appt-start-time', 'appt-end-time', 'appt-place'].forEach(f => set(f, ''));
     }
     _repeatWeekly = false;
@@ -158,6 +192,7 @@ function openApptSheet(id) {
     }
     renderTypeChips();
     renderRepeatChips();
+    renderGuestChips();
 
     openSheet('appt-sheet', 'appt-sheet-overlay');
     setTimeout(() => document.getElementById('appt-title').focus(), 350);
@@ -200,7 +235,10 @@ async function loadAppointments() {
     const [apptRes, playersRes, usersRes] = await Promise.all([
         supa.from('appointments').select('*').order('date', { ascending: true }),
         supa.from('players').select('id, name, avatar_url').order('name'),
-        supa.from('app_users').select('id, player_id, role')
+        (async () => {
+            const r = await supa.from('app_users').select('id, player_id, role, membership');
+            return r.error ? await supa.from('app_users').select('id, player_id, role') : r;
+        })()
     ]);
 
     if (apptRes.error) {
@@ -210,8 +248,10 @@ async function loadAppointments() {
 
     allPlayers = playersRes.data || [];
     const allUsers  = usersRes.data || [];
-    const linkedIds = allUsers.map(u => u.player_id).filter(Boolean);
-    memberPlayerIds = new Set(linkedIds);
+    userMembership = {};
+    allUsers.forEach(u => { userMembership[u.id] = membershipOf(u); });
+    memberPlayerIds = new Set(allUsers.filter(u => u.player_id && ['active', 'passive'].includes(userMembership[u.id])).map(u => u.player_id));
+    dutyPlayerIds   = new Set(allUsers.filter(u => u.player_id && userMembership[u.id] === 'active').map(u => u.player_id));
 
     avatarByPlayerId = {};
     allPlayers.forEach(p => { avatarByPlayerId[p.id] = p.avatar_url || null; });
@@ -219,7 +259,8 @@ async function loadAppointments() {
     userToPlayerId = {};
     allUsers.forEach(u => { userToPlayerId[u.id] = u.player_id; });
 
-    const all = apptRes.data || [];
+    // guests with a login only see appointments that are open to guests
+    const all = (apptRes.data || []).filter(a => !isGuestUser() || a.guest_visible === true);
 
     const upcoming = all.filter(a => getApptStatus(a) === 'upcoming');
     const active   = all.filter(a => getApptStatus(a) === 'active');
@@ -522,12 +563,15 @@ function setLocalVote(row) {
 // ── CAST VOTE ──
 async function castVote(appointmentId, vote) {
     if (!currentUser) return;
+    // A guest answers as a guest: the vote is keyed by the player, exactly like
+    // a guest a member adds, so both land on the same row.
+    const guest = isGuestUser();
     const row = {
         appointment_id: appointmentId,
-        user_id:        currentUser.id,
+        user_id:        guest ? currentUser.player_id : currentUser.id,
         username:       currentUser.username,
         vote:           vote,
-        is_guest:       false
+        is_guest:       guest
     };
     const { error } = await supa.from('appointment_votes').upsert(row, { onConflict: 'appointment_id,user_id' });
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
@@ -642,7 +686,8 @@ async function saveAppointment() {
             date:       startISO || new Date(ds).toISOString(),
             start_time: startISO,
             end_time:   endISO,
-            place:      place || null
+            place:      place || null,
+            guest_visible: guestVisibleNow()
         };
     };
 

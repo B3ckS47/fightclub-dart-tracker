@@ -129,6 +129,10 @@
             ['spieltage', 'Liga', 'spieltag.html'],
             ['strafen', 'Strafenkasse', 'fines.html']
         ];
+        // guests with a login (sql/rollen.sql): no club points, only their own fines account
+        if (user.role === 'guest' || user.membership === 'guest') {
+            return list.filter(e => e[0] !== 'punkte').map(e => e[0] === 'strafen' && user.player_id ? ['strafen', 'Strafenkasse', 'fines-detail.html?id=' + encodeURIComponent(user.player_id)] : e);
+        }
         if (user.role === 'admin') {
             list.push(null, ['admin', 'Verwaltung', 'admin.html']);
         }
@@ -143,7 +147,8 @@
         if (!user || document.querySelector('.fc-sidebar')) return;
         const name = user.username || 'Profil';
         const initials = name.slice(0, 2).toUpperCase();
-        const role = user.role === 'admin' ? 'Admin' : user.role === 'ipad' ? 'Vereins-iPad' : 'Mitglied';
+        const guest = user.role === 'guest' || user.membership === 'guest';
+        const role = user.role === 'admin' ? 'Admin' : user.role === 'ipad' ? 'Vereins-iPad' : guest ? 'Gast' : user.membership === 'passive' ? 'Passives Mitglied' : 'Mitglied';
         const nav = entries().map(e => e === null
             ? '<div class="fc-nav-sep" role="separator"></div>'
             : `<a href="${e[2]}" aria-label="${e[1]}"${e[0] === active ? ' aria-current="page"' : ''}>${icon(I[e[0]])}<span>${e[1]}</span></a>`

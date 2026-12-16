@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v75';
+const CACHE_NAME = 'flightclub-v76';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -38,6 +38,7 @@ const ASSETS = [
     BASE + '/statistik-desktop.js',
     BASE + '/punkte-desktop.js',
     BASE + '/league-kit.js',
+    BASE + '/admin-desktop.js',
     BASE + '/schedule-desktop.js',
     BASE + '/fines-desktop.js',
     BASE + '/fines-detail-desktop.js',

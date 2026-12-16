@@ -103,9 +103,10 @@
             const [pRes, hist, uRes] = await Promise.all([
                 supa.from('players').select('id, name, avatar_url'),
                 fetchAllRows(() => supa.from('game_history').select('player_id, avg_game, is_win').order('id')),
-                supa.from('app_users').select('player_id').not('player_id', 'is', null)
+                supa.from('app_users').select('player_id, role').not('player_id', 'is', null)
             ]);
-            const members = new Set((uRes.data || []).map(u => u.player_id));
+            // the club ranking lists members, guests with a login stay out of it
+            const members = new Set((uRes.data || []).filter(u => u.role !== 'guest').map(u => u.player_id));
             const rows = (pRes.data || []).filter(p => members.has(p.id)).map(p => {
                 const h = hist.filter(r => r.player_id === p.id);
                 const n = h.length;
@@ -151,23 +152,28 @@
         const now = new Date();
         const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
         const { data, error } = await supa.from('appointments')
-            .select('*').gte('date', from).order('date', { ascending: true }).limit(8);
+            .select('*').gte('date', from).order('date', { ascending: true }).limit(20);
         if (error) { box.innerHTML = '<p class="dh-empty">Termine konnten nicht geladen werden.</p>'; return; }
-        const list = (data || []).filter(a => endOf(a) > now)
+        // memberships (sql/rollen.sql): guests see only appointments open to them,
+        // passive members are not asked to answer
+        const mem = user.role === 'ipad' ? null : user.membership || (user.role === 'guest' ? 'guest' : 'active');
+        const list = (data || []).filter(a => endOf(a) > now && (mem !== 'guest' || a.guest_visible === true))
             .sort((a, b) => startOf(a) - startOf(b)).slice(0, 3);
         if (list.length === 0) {
             box.innerHTML = '<p class="dh-empty">Keine Termine geplant. Neue Termine siehst du hier, sobald sie angelegt sind.</p>';
             return;
         }
         const { data: votes } = await supa.from('appointment_votes')
-            .select('appointment_id, user_id, vote').in('appointment_id', list.map(a => a.id));
+            .select('appointment_id, user_id, vote, is_guest').in('appointment_id', list.map(a => a.id));
         const canVote = user.role !== 'ipad';
         box.innerHTML = list.map(a => {
             const t = TYPES[a.type] || TYPES.Event;
             const start = startOf(a);
             const v = (votes || []).filter(x => String(x.appointment_id) === String(a.id));
             const yes = v.filter(x => x.vote === 'yes').length;
-            const mine = v.find(x => x.user_id === user.id);
+            const mine = mem === 'guest'
+                ? v.find(x => x.is_guest && String(x.user_id) === String(user.player_id))
+                : v.find(x => x.user_id === user.id);
             const running = start <= now;
             const day = running ? 'Jetzt' : sameDay(start, now) ? 'Heute'
                 : start.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
@@ -175,7 +181,7 @@
             const count = `${yes} ${yes === 1 ? 'Zusage' : 'Zusagen'}`;
             const sub = [time, a.place].filter(Boolean).map(esc).join(', ');
             let mark = '';
-            if (canVote && !mine) mark = '<span class="dh-pill dh-pill--signal">Abstimmen</span>';
+            if (canVote && !mine && mem === 'active') mark = '<span class="dh-pill dh-pill--signal">Abstimmen</span>';
             else if (mine && mine.vote === 'yes') mark = '<b class="dh-state--yes">Du bist dabei</b>';
             else if (mine) mark = '<b>Abgesagt</b>';
             const state = `<span class="dh-state">${mark}<small>${count}</small></span>`;

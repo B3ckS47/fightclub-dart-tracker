@@ -39,7 +39,12 @@
     // ── state of schedule.js ──
     const me = (typeof currentUser !== 'undefined' && currentUser) || null;
     const isAdmin = !!(me && me.role === 'admin');
-    const isVoter = !!(me && (me.role === 'admin' || me.role === 'member'));
+    // memberships (sql/rollen.sql): active members are expected to answer,
+    // passive members may, guests answer as guests
+    const myMem = typeof membershipOf === 'function' ? membershipOf(me) : 'active';
+    const isGuest = myMem === 'guest';
+    const isDuty = myMem === 'active';
+    const isVoter = !!(me && me.role !== 'ipad');
     const allAppts = () => [..._upcomingRaw, ..._pastRaw];
     const byId = id => allAppts().find(a => String(a.id) === String(id));
     const startOf = a => new Date(a.start_time || a.date);
@@ -57,7 +62,7 @@
     function members() {
         const userOf = {};
         Object.entries(userToPlayerId).forEach(([uid, pid]) => { if (pid) userOf[pid] = uid; });
-        return [...memberPlayerIds].map(pid => {
+        return [...(typeof dutyPlayerIds !== 'undefined' ? dutyPlayerIds : memberPlayerIds)].map(pid => {
             const p = playerById(pid);
             return { pid, uid: userOf[pid], name: p ? p.name : '?' };
         }).sort((x, y) => x.name.localeCompare(y.name, 'de'));
@@ -68,7 +73,9 @@
         const no = votes.filter(v => v.vote === 'no');
         const voted = new Set(votes.map(v => String(v.user_id)));
         const open = members().filter(m => !voted.has(String(m.uid)));
-        const mine = me ? votes.find(v => v.user_id === me.id) : null;
+        const mine = !me ? null : isGuest
+            ? votes.find(v => v.is_guest && String(v.user_id) === String(me.player_id))
+            : votes.find(v => v.user_id === me.id);
         return { yes, no, open, mine };
     }
 
@@ -197,7 +204,7 @@
         if (status === 'past' || !isVoter) return '';
         if (status === 'active') return `<div class="tm-answer"><span class="st-note">Die Abstimmung ist geschlossen, der Termin läuft.</span></div>`;
         const id = esc(a.id);
-        if (!ans.mine) return `<div class="tm-answer"><span class="tm-ask">Du hast noch nicht geantwortet</span>
+        if (!ans.mine) return `<div class="tm-answer"><span class="tm-ask${isDuty ? '' : ' tm-ask--soft'}">${isGuest ? 'Kommst du als Gast?' : isDuty ? 'Du hast noch nicht geantwortet' : 'Kommst du? Die Antwort ist freiwillig.'}</span>
             <div class="tm-answer-btns"><button type="button" class="st-btn tm-yes" data-act="yes" data-id="${id}">Ich bin dabei</button><button type="button" class="st-btn st-btn--danger" data-act="no" data-id="${id}">Absagen</button></div></div>`;
         const yes = ans.mine.vote === 'yes';
         return `<div class="tm-answer">${yes ? '<span class="st-chip st-chip--win tm-mine">Du bist dabei</span>' : '<span class="st-chip st-chip--lose tm-mine">Du hast abgesagt</span>'}
@@ -208,7 +215,7 @@
 
     function nameList(list, a, removable) {
         if (!list.length) return '<span class="st-note">Niemand</span>';
-        return `<ul class="tm-names">${list.map(v => `<li>${avatar(pidOfVote(v), nameOfVote(v), 30)}<span>${esc(nameOfVote(v))}</span>${v.is_guest ? '<span class="st-chip">Gast</span>' : ''}${removable && v.is_guest
+        return `<ul class="tm-names">${list.map(v => `<li>${avatar(pidOfVote(v), nameOfVote(v), 30)}<span>${esc(nameOfVote(v))}</span>${v.is_guest ? '<span class="st-chip">Gast</span>' : (typeof userMembership !== 'undefined' && userMembership[v.user_id] === 'passive') ? '<span class="st-chip">Passiv</span>' : ''}${removable && v.is_guest
             ? `<button type="button" class="st-x" data-act="rm-guest" data-id="${esc(a.id)}" data-guest="${esc(v.user_id)}" aria-label="${esc(nameOfVote(v))} entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}</li>`).join('')}</ul>`;
     }
     const openNames = open => open.length <= 3 ? open.map(m => m.name).join(', ') : `${open.slice(0, 3).map(m => m.name).join(', ')} und ${open.length - 3} weitere`;
@@ -229,13 +236,13 @@
                 ${answerBox(a, ans)}
             </div>
             <div class="tm-cols">
-                <div><b class="tm-h-yes">Zugesagt, ${ans.yes.length}</b>${nameList(ans.yes, a, canVote)}</div>
+                <div><b class="tm-h-yes">Zugesagt, ${ans.yes.length}</b>${nameList(ans.yes, a, canVote && !isGuest)}</div>
                 <div><b class="tm-h-no">Abgesagt, ${ans.no.length}</b>${nameList(ans.no, a)}</div>
                 <div><b class="tm-h-open">Noch offen, ${ans.open.length}</b>${ans.open.length
                     ? `<div class="tm-faces">${ans.open.map(m => avatar(m.pid, m.name, 30)).join('')}</div><span class="st-note">${esc(openNames(ans.open))}</span>`
                     : '<span class="st-note">Alle haben geantwortet</span>'}</div>
             </div>
-            <div class="tm-btns"><button type="button" class="st-btn st-btn--ghost" data-open="${esc(a.id)}">Details</button>${canVote
+            <div class="tm-btns"><button type="button" class="st-btn st-btn--ghost" data-open="${esc(a.id)}">Details</button>${canVote && !isGuest
                 ? `<button type="button" class="st-btn st-btn--ghost" data-act="guest" data-id="${esc(a.id)}">Gast hinzufügen</button>` : ''}${isAdmin
                 ? `<button type="button" class="st-btn st-btn--ghost" data-act="edit" data-id="${esc(a.id)}">Bearbeiten</button>` : ''}</div>
         </section>`;
@@ -308,7 +315,7 @@
         const matches = a => !_scheduleFilter || a.type === _scheduleFilter;
         const up = _upcomingRaw.filter(matches);
         const past = _pastRaw.filter(matches);
-        const openCount = isVoter ? _upcomingRaw.filter(a => getApptStatus(a) === 'upcoming' && !answers(a).mine).length : 0;
+        const openCount = isDuty ? _upcomingRaw.filter(a => getApptStatus(a) === 'upcoming' && !answers(a).mine).length : 0;
         const sub = `${_upcomingRaw.length} ${_upcomingRaw.length === 1 ? 'Termin steht' : 'Termine stehen'} an${openCount ? `, bei ${openCount} fehlt noch deine Antwort` : ''}`;
         const seg = `<span class="st-seg" role="group" aria-label="Art filtern"><button type="button" data-act="filter" data-type="" aria-pressed="${!_scheduleFilter}">Alle</button>${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-act="filter" data-type="${k}" aria-pressed="${_scheduleFilter === k}">${t.label}</button>`).join('')}</span>`;
 
@@ -376,7 +383,7 @@
             : `<span class="tm-rel">${relText(a)}</span>`;
         const btns = [
             status !== 'past' ? `<button type="button" class="st-btn st-btn--ghost" data-act="ics" data-id="${esc(a.id)}">In meinen Kalender</button>` : '',
-            canVote ? `<button type="button" class="st-btn st-btn--ghost" data-act="guest" data-id="${esc(a.id)}">Gast hinzufügen</button>` : '',
+            canVote && !isGuest ? `<button type="button" class="st-btn st-btn--ghost" data-act="guest" data-id="${esc(a.id)}">Gast hinzufügen</button>` : '',
             isAdmin ? `<button type="button" class="st-btn st-btn--ghost" data-act="edit" data-id="${esc(a.id)}">Bearbeiten</button>` : ''
         ].join('');
         return `<section class="st-card tm-dhead">
@@ -412,7 +419,7 @@
         const resp = `<section class="st-card" aria-labelledby="tm-resp-h"><div class="st-card-head"><h2 id="tm-resp-h">Rückmeldungen</h2><span>${answered} von ${n} ${n === 1 ? 'Mitglied hat' : 'Mitgliedern haben'} geantwortet</span></div>
             <span class="tm-resp-bar" role="img" aria-label="${yesM} Zusagen, ${noM} Absagen, ${ans.open.length} offen"><i class="tm-b-yes" style="width:${n ? yesM / n * 100 : 0}%"></i><i class="tm-b-no" style="width:${n ? noM / n * 100 : 0}%"></i></span>
             <div class="tm-cols tm-cols--plain">
-                <div><b class="tm-h-yes">Zugesagt, ${ans.yes.length}</b>${nameList(ans.yes, a, canVote)}</div>
+                <div><b class="tm-h-yes">Zugesagt, ${ans.yes.length}</b>${nameList(ans.yes, a, canVote && !isGuest)}</div>
                 <div><b class="tm-h-no">Abgesagt, ${ans.no.length}</b>${nameList(ans.no, a)}</div>
                 <div><b class="tm-h-open">Noch offen, ${ans.open.length}</b>${ans.open.length
                     ? `<ul class="tm-names">${ans.open.map(m => `<li>${avatar(m.pid, m.name, 30)}<span>${esc(m.name)}</span></li>`).join('')}</ul>` : '<span class="st-note">Alle haben geantwortet</span>'}</div>
