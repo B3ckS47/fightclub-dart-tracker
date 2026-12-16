@@ -327,7 +327,12 @@
         $('ps-quit').addEventListener('click', quit);
         $('ps-full').addEventListener('click', () => P.fullscreen());
         $('ps-sound').addEventListener('click', e => { P.setSound(!P.soundOn()); e.currentTarget.setAttribute('aria-pressed', String(P.soundOn())); });
-        $('ps-status').addEventListener('click', e => { if (e.target.closest('[data-next]')) next(); });
+        $('ps-status').addEventListener('click', e => {
+            if (e.target.closest('[data-next]')) next();
+            else if (e.target.closest('[data-result]')) showResult();
+            else if (e.target.closest('[data-again]')) start();
+            else if (e.target.closest('[data-setup]')) renderSetup();
+        });
         render();
     }
 
@@ -366,7 +371,7 @@
         if (!svg) return;
         const X = v => (v * 100).toFixed(2), Y = v => (-v * 100).toFixed(2);
         svg.querySelector('[data-layer="marks"]').innerHTML = g.marks.map(m => {
-            const old = m.round < g.round;
+            const old = m.round < g.round && g.phase !== 'over';
             if (m.res === 'ping') {
                 const c = m.ping === 'hot' ? '#FF5A6A' : m.ping === 'warm' ? '#F2B34B' : '#3FB6E8';
                 return `<g class="${old ? 'is-old' : ''}" transform="translate(${X(m.x)} ${Y(m.y)})"><circle r="${m.ping === 'hot' ? 9 : m.ping === 'warm' ? 15 : 22}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 2" opacity=".8"/>${m.owner != null ? `<circle r="3.2" fill="${g.players[m.owner].color}" stroke="#05172A" stroke-width="1"/>` : `<path d="M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" stroke="${c}" stroke-width="1.3"/>`}</g>`;
@@ -374,9 +379,13 @@
             if (m.res === 'water') return `<g class="${old ? 'is-old' : ''}" transform="translate(${X(m.x)} ${Y(m.y)})"><path d="M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" stroke="#8FB3C8" stroke-width="1.2"/></g>`;
             return '';
         }).join('');
+        const since = g.revealAt ? (Date.now() - g.revealAt) / 1000 : 0;
+        let late = 0;
         svg.querySelector('[data-layer="ships"]').innerHTML = g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s =>
-            `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot.toFixed(0)}) scale(1.5)">${shipShape(s.kind, f.color, { sunk: s.sunk })}${Array.from({ length: KIND[s.kind].hits }, (_, i) => `<circle cx="${(i - (KIND[s.kind].hits - 1) / 2) * 4.2}" cy="0" r="1.3" fill="${i < s.hits ? '#FF5A6A' : 'rgba(255,255,255,.85)'}"/>`).join('')}</g>`
-            + (s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${f.color}" stroke-width=".8" stroke-dasharray="3 2" opacity=".75"/>`)
+            (s.late ? `<g class="ps-late" style="animation-delay:${(0.5 + 0.35 * late++ - since).toFixed(2)}s">` : '')
+            + `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot.toFixed(0)}) scale(1.5)">${shipShape(s.kind, f.color, { sunk: s.sunk })}${Array.from({ length: KIND[s.kind].hits }, (_, i) => `<circle cx="${(i - (KIND[s.kind].hits - 1) / 2) * 4.2}" cy="0" r="1.3" fill="${i < s.hits ? '#FF5A6A' : 'rgba(255,255,255,.85)'}"/>`).join('')}</g>`
+            + (s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${s.late ? '#FFFFFF' : f.color}" stroke-width="${s.late ? 1.1 : 0.8}" stroke-dasharray="3 2" opacity="${s.late ? 0.9 : 0.75}"/>`)
+            + (s.late ? '</g>' : '')
         )).join('');
         svg.querySelector('[data-layer="now"]').innerHTML = g.turn.darts.map((d, i) => d.x == null ? '' :
             `<g transform="translate(${X(d.x)} ${Y(d.y)})">${d.owner != null ? `<circle r="6.6" fill="none" stroke="${g.players[d.owner].color}" stroke-width="2.2"/>` : ''}<circle r="4.4" fill="${d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
@@ -406,7 +415,7 @@
                 const now = i === g.cur && g.phase !== 'over';
                 return `<li class="${now ? 'is-now' : ''}${pl.out ? ' is-done' : ''}"><span class="pg-dot" style="background:${pl.color}"></span>${avatar(pl.avatar, pl.name)}<div><strong>${esc(pl.name)}</strong><small>${pl.out ? 'Flotte versenkt' : now ? (g.phase === 'takeout' ? 'Darts ziehen' : 'am Board') : `${f.ships.filter(s => !s.sunk).length} Schiffe übrig`}</small></div><span class="pv-crew-meta"><b>${pl.points}</b> Pkt.</span><span class="ps-hulls">${f.ships.map(s => shipIcon(s.kind).replace('class="ps-icon', `class="ps-icon${s.sunk ? ' is-sunk' : s.hits ? ' is-hit' : ''}`)).join('')}</span></li>`;
             }).join('');
-        $('ps-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'takeout' ? 'Aufnahme vorbei' : `Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
+        $('ps-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'over' ? 'Spiel vorbei' : g.phase === 'takeout' ? 'Aufnahme vorbei' : `Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
         $('ps-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
         const canThrow = g.phase === 'throw';
         $('ps-miss').disabled = !canThrow;
@@ -422,6 +431,11 @@
             st.innerHTML = `<span>${g.note === 'out' ? 'Deine Flotte ist versenkt. ' : ''}${esc(p.name)}, Darts ziehen.${linked ? ' Es geht von selbst weiter.' : ''}</span><button type="button" class="pv-next" data-next>Weiter <kbd>Leertaste</kbd></button>`;
         } else if (g.phase === 'throw') {
             st.innerHTML = `<span><strong>${esc(p.name)}</strong> feuert. ${g.solo ? 'Finde und versenke die Flotte.' : 'Triff fremde Schiffe, schone deine eigenen.'}</span><span class="pv-keys"><kbd>Strg</kbd>+<kbd>Z</kbd> korrigieren, <kbd>0</kbd> daneben</span>`;
+        } else if (g.phase === 'over' && g.peek) {
+            const hidden = g.fleets.reduce((n, f) => n + f.ships.filter(s => s.late).length, 0);
+            st.innerHTML = `<span>${g.aborted ? 'Abgebrochen. ' : ''}${hidden ? `Hier lagen alle Schiffe, ${hidden === 1 ? 'eins war' : hidden + ' waren'} noch unentdeckt.` : 'Hier lagen alle Schiffe.'}</span>`
+                + (g.aborted ? '' : '<button type="button" class="pv-next" data-result>Ergebnis zeigen</button>')
+                + `<button type="button" class="pv-next" data-again>Noch eine Schlacht</button><button type="button" class="pv-ghost" data-setup>Zur Aufstellung</button>`;
         } else st.innerHTML = '';
         drawRadar();
         if (window.BoardCast) BoardCast.poke();
@@ -541,15 +555,27 @@
 
     async function quit() {
         if (!g || g.phase === 'over') { renderSetup(); return; }
-        const ok = window.showConfirm ? await showConfirm('Beenden', 'Die Seeschlacht abbrechen? Es wird nichts gespeichert.', '⚓') : confirm('Die Seeschlacht abbrechen?');
-        if (!ok) return;
-        renderSetup();
+        const ok = window.showConfirm ? await showConfirm('Beenden', 'Die Seeschlacht abbrechen? Es wird nichts gespeichert. Danach siehst du, wo alle Schiffe lagen.', '⚓') : confirm('Die Seeschlacht abbrechen?');
+        if (!ok || !g) return;
+        reveal();
+        g.phase = 'over';
+        g.aborted = true;
+        g.turn = { darts: [] };
+        undo = [];
+        render();
+    }
+
+    // every ship nobody found yet comes up on the radar, so everyone sees how close they were
+    function reveal() {
+        g.fleets.forEach(f => f.ships.forEach(s => { if (!s.seen) { s.seen = true; s.late = true; } }));
+        g.revealAt = Date.now();
+        g.peek = true;
     }
 
     // ── END ──
     function finish() {
         g.phase = 'over';
-        g.fleets.forEach(f => f.ships.forEach(s => { s.seen = true; }));
+        reveal();
         let list;
         if (g.solo) {
             const p = g.players[0];
@@ -569,14 +595,31 @@
             <h2>${esc(g.result.title)}</h2>
             <p>${esc(g.result.text)}</p>
             ${list ? `<ol class="pv-over-list">${list.map((p, i) => `<li><b class="pv-rank">${i + 1}</b><span class="pg-dot" style="background:${p.color}"></span>${avatar(p.avatar, p.name)}<strong>${esc(p.name)}</strong><span>${p.points} Punkte, ${g.fleets[g.players.indexOf(p)].ships.filter(s => !s.sunk).length} Schiffe übrig</span></li>`).join('')}</ol>` : ''}
-            <div class="pv-over-btns"><button type="button" class="pv-go" data-again>Noch eine Schlacht</button><button type="button" class="pv-ghost" data-setup>Flotte und Spieler ändern</button><a class="pv-ghost" href="party.html">Zur Party-Übersicht</a></div></div>`;
-        over.hidden = false;
-        setTimeout(() => over.classList.add('is-shown'), 900);
+            <div class="pv-over-btns"><button type="button" class="pv-go" data-again>Noch eine Schlacht</button><button type="button" class="pv-ghost" data-peek>Alle Schiffe ansehen</button><button type="button" class="pv-ghost" data-setup>Flotte und Spieler ändern</button><a class="pv-ghost" href="party.html">Zur Party-Übersicht</a></div></div>`;
         over.querySelector('[data-again]').addEventListener('click', () => start());
         over.querySelector('[data-setup]').addEventListener('click', () => renderSetup());
+        over.querySelector('[data-peek]').addEventListener('click', () => {
+            g.peek = true;
+            over.classList.remove('is-shown');
+            setTimeout(() => { if (g && g.peek) over.hidden = true; }, 400);
+            render();
+        });
         P.sound('win');
         render();
         store(list);
+        // first the radar with every ship, then the result
+        const mine = g;
+        const hidden = g.fleets.some(f => f.ships.some(s => s.late));
+        setTimeout(() => { if (g === mine && g.peek) showResult(); }, hidden ? 3800 : 900);
+    }
+
+    function showResult() {
+        const over = $('ps-over');
+        if (!g || !over || g.aborted) return;
+        g.peek = false;
+        over.hidden = false;
+        requestAnimationFrame(() => over.classList.add('is-shown'));
+        render();
     }
 
     async function store(list) {
@@ -598,11 +641,11 @@
                 game: 'ships', solo: g.solo, round: g.round, level: LEVELS[g.level].label, phase: g.phase, note: g.note,
                 player: { name: p.name, color: p.color },
                 darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ping: d.ping || null, ship: d.ship || null, x: d.x, y: d.y, ...slotOf(d) })),
-                marks: g.marks.map(m => ({ x: +m.x.toFixed(3), y: +m.y.toFixed(3), res: m.res, ping: m.ping || null, owner: m.owner != null ? g.players[m.owner].color : null, old: m.round < g.round - 1 })),
-                ships: g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s => ({ kind: s.kind, x: +s.x.toFixed(3), y: +s.y.toFixed(3), r: s.r, rot: Math.round(s.rot), hits: s.hits, sunk: s.sunk, color: f.color }))),
+                marks: g.marks.map(m => ({ x: +m.x.toFixed(3), y: +m.y.toFixed(3), res: m.res, ping: m.ping || null, owner: m.owner != null ? g.players[m.owner].color : null, old: m.round < g.round - 1 && g.phase !== 'over' })),
+                ships: g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s => ({ kind: s.kind, x: +s.x.toFixed(3), y: +s.y.toFixed(3), r: s.r, rot: Math.round(s.rot), hits: s.hits, sunk: s.sunk, late: !!s.late, color: f.color }))),
                 players: g.players.map((pl, i) => ({ name: pl.name, color: pl.color, points: pl.points, darts: pl.darts, out: pl.out, active: i === g.cur, left: g.solo ? null : g.fleets[i].ships.filter(s => !s.sunk).length })),
                 enemyLeft: g.solo ? g.fleets[0].ships.filter(s => !s.sunk).length : null,
-                result: g.phase === 'over' ? g.result : null
+                result: g.phase === 'over' && !g.peek ? g.result : null, aborted: !!g.aborted
             }
         };
     }

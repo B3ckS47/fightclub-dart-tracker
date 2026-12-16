@@ -109,14 +109,17 @@
             const c = m.ping === 'hot' ? '#FF5A6A' : m.ping === 'warm' ? '#F2B34B' : m.ping ? '#3FB6E8' : '#8FB3C8';
             return `<g opacity="${m.old ? 0.35 : 1}" transform="translate(${X(m.x)} ${Y(m.y)})">${m.ping ? `<circle r="${m.ping === 'hot' ? 9 : m.ping === 'warm' ? 15 : 22}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 2"/>` : ''}${m.owner ? `<circle r="3.2" fill="${esc(m.owner)}" stroke="#05172A" stroke-width="1"/>` : cross(c)}</g>`;
         }).join('');
-        const shipsSvg = S ? v.ships.map(s => `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot}) scale(1.5)">${S.shipShape(s.kind, s.color, { sunk: s.sunk })}</g>${s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${s.color}" stroke-width=".8" stroke-dasharray="3 2"/>`}`).join('') : '';
+        const shipsSvg = S ? v.ships.map(s => `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot}) scale(1.5)">${S.shipShape(s.kind, s.color, { sunk: s.sunk })}</g>${s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${s.late ? '#FFFFFF' : s.color}" stroke-width="${s.late ? 1.1 : 0.8}" stroke-dasharray="3 2"/>`}`).join('') : '';
         const now = v.darts.map((d, i) => d.x == null ? '' : `<g transform="translate(${X(d.x)} ${Y(d.y)})">${d.dot ? `<circle r="6.6" fill="none" stroke="${esc(d.dot)}" stroke-width="2.2"/>` : ''}<circle r="4.4" fill="${d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
         const slot = dartBox;
-        const banner = v.phase === 'takeout' ? (v.note === 'out' ? [`${v.player.name} ist raus! Darts ziehen`, 'is-bad'] : ['Darts ziehen', 'is-wait']) : null;
+        const hidden = v.ships.filter(s => s.late).length;
+        const banner = v.phase === 'takeout' ? (v.note === 'out' ? [`${v.player.name} ist raus! Darts ziehen`, 'is-bad'] : ['Darts ziehen', 'is-wait'])
+            : v.phase === 'over' && !v.result ? ['Hier lagen alle Schiffe', 'is-wait'] : null;
         el.innerHTML = `<div class="bdp-ships">
                 <section class="bdp-radar"><svg class="ps-svg" viewBox="-122 -122 244 244"><circle r="104" fill="#082339" stroke="#3FB6E8" stroke-width="1.4"/><g class="ps-grid"><circle r="100"/><circle r="95.3"/><circle r="62.9"/><circle r="58.2"/><circle r="9.35"/><circle r="3.74"/>${grid}</g>${marks}${shipsSvg}${now}</svg></section>
                 <section class="bdp-gside">
-                    <div class="bdp-who"><small>${v.solo ? 'Allein, Runde ' + v.round : 'Runde ' + v.round + ', am Board'}</small><b style="color:${esc(v.player.color)}">${esc(v.player.name)}</b></div>
+                    ${v.phase === 'over' ? `<div class="bdp-who"><small>${v.aborted ? 'Abgebrochen' : 'Seeschlacht vorbei'}${hidden ? `, ${hidden} ${hidden === 1 ? 'Schiff' : 'Schiffe'} unentdeckt` : ''}</small><b>Auflösung</b></div>`
+                        : `<div class="bdp-who"><small>${v.solo ? 'Allein, Runde ' + v.round : 'Runde ' + v.round + ', am Board'}</small><b style="color:${esc(v.player.color)}">${esc(v.player.name)}</b></div>`}
                     <div class="bdp-darts">${[0, 1, 2].map(i => slot(v.darts[i])).join('')}</div>
                     ${v.solo ? `<div class="bdp-hole"><small>Feindliche Flotte</small><b>${v.enemyLeft} übrig</b><span>${v.players[0].darts} Darts geworfen</span></div>`
                         : `<table class="bdp-score"><tbody>${v.players.map(p => `<tr class="${p.active ? 'is-now' : ''}${p.out ? ' is-out' : ''}"><th><i style="background:${esc(p.color)}"></i>${esc(p.name)}</th><td>${p.out ? 'raus' : p.left + ' Schiffe'}</td><td><b>${p.points}</b></td></tr>`).join('')}</tbody></table>`}
