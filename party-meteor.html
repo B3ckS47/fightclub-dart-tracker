@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlightClub · Earth Invader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="desktop.css?v=69">
+    <link rel="stylesheet" href="party.css?v=69">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d0d0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <script src="config.js"></script>
+    <script src="ui-utils.js"></script>
+    <script src="shell.js?v=69"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
+</head>
+<body class="pv-body pm-body">
+
+    <nav id="nav-party-meteor">
+        <div class="nav-inner nav-inner--default">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">FLIGHTCLUB</a>
+            <div class="nav-links">
+                <a href="party.html" class="nav-btn">« Party</a>
+            </div>
+        </div>
+    </nav>
+
+    <p class="pk-small-note">Earth Invader ist für PC und Tablet gemacht. Öffne die Seite auf einem größeren Bildschirm, am besten am Vereins-Board.</p>
+
+    <main class="pv pm" id="pm">
+        <!-- filled by party-meteor.js: setup, game and the end screens -->
+    </main>
+
+    <script src="autodarts-input.js"></script>
+    <script src="party-kit.js?v=69"></script>
+    <script src="board-cast.js"></script>
+    <script src="party-meteor-shape.js?v=69"></script>
+    <script src="party-meteor.js?v=69"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>

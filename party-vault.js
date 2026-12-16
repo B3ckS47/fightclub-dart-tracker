@@ -344,11 +344,7 @@
         // visit
         const code = codeNow();
         $('pv-turn-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong>${esc(p.name)}</strong><small>${g.phase === 'takeout' ? 'Aufnahme vorbei' : `knackt Code ${Math.min(prog + 1, 5)}`}</small></div>`;
-        $('pv-turn-darts').innerHTML = [0, 1, 2].map(i => {
-            const d = g.turn.darts[i];
-            if (!d) return `<div class="pv-slot${i === g.turn.darts.length && g.phase === 'throw' ? ' is-next' : ''}"><small>Dart ${i + 1}</small><b>–</b></div>`;
-            return `<div class="pv-slot is-${d.res}"><small>Dart ${i + 1}</small><b>${esc(d.label)}</b><i>${d.pts ? d.pts + ' Punkte' : 'daneben'}</i></div>`;
-        }).join('');
+        $('pv-turn-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
         $('pv-sum').textContent = g.turn.sum;
         const need = code == null ? 0 : code - g.turn.sum;
         const over = code != null && need < 0;
@@ -396,6 +392,11 @@
     }
 
     // one dart: from a tap, the Daneben button or Autodarts
+    // dart box: the field small, the points big
+    function slotOf(d) {
+        return { field: d.pts ? d.label : 'Daneben', word: String(d.pts), state: d.res === 'crack' ? 'good' : d.res === 'bust' ? 'bad' : d.pts ? 'plain' : 'miss' };
+    }
+
     function dart(d) {
         if (!g || g.paused) return;
         if (g.phase === 'takeout') next();      // the next player threw before the take-out was seen
@@ -652,7 +653,7 @@
                 time: t, running: g.phase !== 'over' && !g.paused, paused: g.paused,
                 player: { name: p.name },
                 phase: g.phase, note: g.note,
-                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res })),
+                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ...slotOf(d) })),
                 sum: g.turn.sum, need: code == null ? 0 : code - g.turn.sum,
                 players: g.players.map((pl, i) => ({ name: pl.name, cracked: pl.cracked, hits: pl.hits, time: Math.round(pl.time / 1000) * 1000, done: pl.done, out: pl.out, active: i === g.cur && g.phase !== 'over' })),
                 result: g.phase === 'over' ? g.result : null
@@ -660,6 +661,7 @@
         };
     }
     if (window.BoardCast) BoardCast.source(castState);
+    window.FcVaultGame = { dart: d => dart(d), state: () => g };
 
     // for the board display and tests: the same entry points as the buttons
     window.FcVault = { dart: d => dart(d), next: () => next(), state: () => g };

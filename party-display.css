@@ -26,12 +26,15 @@ body.bd-is-party .bd-title { color: #E8B44C; font-family: 'Archivo', system-ui, 
 .bdp-clock.is-low b { color: #FF5A5F; }
 .bdp-who b { font-size: 7vh; line-height: 1.05; font-weight: 800; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #FFD98A; }
 .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1vw; }
-.bdp-dart { height: 12vh; display: grid; place-items: center; border-radius: 1.6vh; border: 0.3vh solid #4A3B22; background: #0E0C09; }
-.bdp-dart b { font-size: 7.5vh; font-weight: 900; font-stretch: 112%; }
+.bdp-dart { height: 12vh; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6vh; border-radius: 1.6vh; border: 0.3vh solid #4A3B22; background: #0E0C09; }
+.bdp-dart small { font-size: 2.2vh; font-weight: 600; opacity: .75; white-space: nowrap; }
+.bdp-dart b { max-width: 100%; font-size: 4.4vh; line-height: 1; font-weight: 900; font-stretch: 75%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bdp-dart b.is-num { font-size: 6.5vh; font-stretch: 112%; }
+.bdp-dart.is-miss { opacity: .5; }
+.bdp-dot { display: inline-block; width: 1.6vh; height: 1.6vh; margin-right: 0.6vh; border-radius: 50%; vertical-align: 0.3vh; box-shadow: 0 0 0 0.25vh rgba(0, 0, 0, .45); }
 .bdp-dart.is-empty b { color: #5E5440; }
-.bdp-dart.is-add { border-color: #E8B44C; }
-.bdp-dart.is-crack { border-color: #4ED68E; background: #0F2E1D; color: #4ED68E; }
-.bdp-dart.is-bust { border-color: #FF5A5F; background: #3A0E10; color: #FF5A5F; }
+.bdp-dart.is-good { border-color: #4ED68E; background: #0F2E1D; color: #4ED68E; }
+.bdp-dart.is-bad { border-color: #FF5A5F; background: #3A0E10; color: #FF5A5F; }
 .bdp-sum { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; min-height: 0; }
 .bdp-sum > div { display: flex; flex-direction: column; justify-content: center; }
 .bdp-sum b { font-size: 13vh; line-height: 1; font-weight: 900; font-stretch: 112%; font-variant-numeric: tabular-nums; }
@@ -75,10 +78,8 @@ body.bd-is-party:has(.bdp--golf) .bd-title { color: #FFFFFF; text-shadow: 0 0.3v
 .bdp--golf .bdp-who b { font-size: 6.5vh; }
 .bdp--golf .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8vw; padding: 0; background: none; box-shadow: none; }
 .bdp--golf .bdp-dart { height: 11vh; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.6vh; background: #FFFFFF; border: 0.3vh solid rgba(18, 50, 74, .15); }
-.bdp--golf .bdp-dart b { font-size: 5.5vh; line-height: 1; font-weight: 900; }
-.bdp--golf .bdp-dart small { font-size: 2.2vh; }
-.bdp--golf .bdp-dart.is-crack { border-color: #2E9E4F; background: #E3F6E8; color: #1E7A3A; }
-.bdp--golf .bdp-dart.is-bust { border-color: #D83A2E; background: #FDE7E5; color: #D83A2E; }
+.bdp--golf .bdp-dart.is-good { border-color: #2E9E4F; background: #E3F6E8; color: #1E7A3A; }
+.bdp--golf .bdp-dart.is-bad { border-color: #D83A2E; background: #FDE7E5; color: #D83A2E; }
 .bdp--golf .bdp-dart.is-empty b { color: #B8C6CF; }
 .bdp-score { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 3.6vh; }
 .bdp-score th { text-align: left; font-weight: 700; padding: 0.6vh 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 18vw; }
@@ -110,10 +111,8 @@ body.bd-is-party:has(.bdp--ships) .bd-title { color: #8BE9FF; }
 .bdp--ships .bdp-who b { font-size: 6.5vh; }
 .bdp--ships .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8vw; padding: 0; background: none !important; border: 0 !important; }
 .bdp--ships .bdp-dart { height: 11vh; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.6vh; background: #0B1F33; border: 0.3vh solid rgba(63, 182, 232, .3); }
-.bdp--ships .bdp-dart b { font-size: 3.6vh; font-weight: 900; }
-.bdp--ships .bdp-dart small { font-size: 2.2vh; }
-.bdp--ships .bdp-dart.is-crack { border-color: #3FE0B0; color: #3FE0B0; background: #072C24; }
-.bdp--ships .bdp-dart.is-bust { border-color: #F2B34B; color: #F2B34B; }
+.bdp--ships .bdp-dart.is-good { border-color: #3FE0B0; color: #3FE0B0; background: #072C24; }
+.bdp--ships .bdp-dart.is-bad { border-color: #FF5A6A; color: #FF5A6A; background: #2E0E16; }
 .bdp--ships .bdp-dart.is-empty b { color: #3A5468; }
 .bdp--ships .bdp-hole b { color: #E6F6FF; }
 .bdp--ships .bdp-hole span { color: #3FE0B0; }
@@ -124,3 +123,40 @@ body.bd-is-party:has(.bdp--ships) .bd-title { color: #8BE9FF; }
 .bdp--ships .bdp-banner.is-wait { background: #3FB6E8; color: #04121F; }
 .bdp-result.is-ships { background: rgba(4, 13, 23, .96); border-color: #3FB6E8; }
 .bdp-result.is-ships small { color: #8BE9FF; }
+
+/* Earth Invader */
+body.bd-is-party:has(.bdp--meteor) { background: linear-gradient(rgba(7, 5, 26, .84), rgba(7, 5, 26, .92)), url("img/party/meteor.jpg") center / cover, #07051A; }
+body.bd-is-party:has(.bdp--meteor) .bd-title { color: #FFD98A; }
+.bdp--meteor { color: #F1ECFF; }
+.bdp-meteor { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34vw; gap: 2vw; }
+.bdp-space { min-height: 0; display: grid; place-items: center; }
+.bdp-space .pm-svg { height: 100%; width: auto; max-width: 100%; aspect-ratio: 1; max-height: 84vh; overflow: visible; }
+.bdp-space .pm-grid { fill: none; stroke: rgba(140, 123, 255, .3); stroke-width: .5; }
+.bdp-space .pm-num { font: 700 8.5px 'Archivo', system-ui, sans-serif; fill: #DCD5FF; text-anchor: middle; dominant-baseline: central; }
+.bdp-space .pm-dart-no { font: 800 5px 'Archivo', system-ui, sans-serif; fill: #0D0A26; text-anchor: middle; dominant-baseline: central; }
+.bdp-space .pm-reach { fill: rgba(255, 255, 255, .04); stroke-width: .7; stroke-dasharray: 2.5 2; }
+.bdp-space .pm-reach--meteor { stroke: rgba(255, 138, 61, .75); }
+.bdp-space .pm-reach--ufo { stroke: rgba(125, 249, 228, .75); }
+.bdp-space .pm-reach--boss { stroke: rgba(255, 90, 138, .9); stroke-width: 1; }
+.bdp--meteor .bdp-gside > div, .bdp--meteor .bdp-score { background: rgba(16, 12, 40, .9); border: 0.3vh solid rgba(140, 123, 255, .3); box-shadow: none; }
+.bdp--meteor .bdp-gside small { color: #A9A0D6; }
+.bdp--meteor .bdp-who b { font-size: 6vh; }
+.bdp--meteor .bdp-hole b { color: #FFD98A; }
+.bdp--meteor .bdp-hole span { color: #7DF9E4; }
+.bdp-shields { padding: 1.4vh 1.4vw; border-radius: 1.6vh; }
+.bdp-shields > div { display: flex; gap: 1vw; margin-top: 1vh; }
+.bdp-shields i { width: 5vh; height: 5vh; border-radius: 50%; border: 0.4vh dashed rgba(169, 160, 214, .4); }
+.bdp-shields i.is-on { border: 0.5vh solid #7DF9E4; background: radial-gradient(circle at 40% 35%, #4C9BFF, #1F5FB8); }
+.bdp--meteor .bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8vw; padding: 0; background: none !important; border: 0 !important; }
+.bdp--meteor .bdp-dart { height: 11vh; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.6vh; background: #130F33; border: 0.3vh solid rgba(140, 123, 255, .3); }
+.bdp--meteor .bdp-dart.is-good { border-color: #7DF9E4; color: #7DF9E4; background: #0F2A33; }
+.bdp--meteor .bdp-dart.is-bad { border-color: #FF5A6A; color: #FF5A6A; }
+.bdp--meteor .bdp-dart.is-empty b { color: #4A4470; }
+.bdp--meteor .bdp-score td { color: #A9A0D6; }
+.bdp--meteor .bdp-score td b { color: #F1ECFF; }
+.bdp--meteor .bdp-score tr.is-now th { color: #FFD98A; }
+.bdp--meteor .bdp-banner.is-wait { background: #FFB547; color: #2A1203; }
+.bdp-result.is-meteor { background: rgba(7, 5, 26, .96); border-color: #7DF9E4; }
+.bdp-result.is-meteor small { color: #7DF9E4; }
+.bdp-result.is-lose { background: rgba(20, 4, 10, .96); border-color: #FF5A6A; }
+.bdp-result.is-lose small, .bdp-result.is-lose > b { color: #FF5A6A; }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v68';
+const CACHE_NAME = 'flightclub-v69';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -43,11 +43,21 @@ const ASSETS = [
     BASE + '/party-ships.html',
     BASE + '/party-ships.js',
     BASE + '/party-ships-shape.js',
+    BASE + '/party-meteor.html',
+    BASE + '/party-meteor.js',
+    BASE + '/party-meteor-shape.js',
     BASE + '/party-display.js',
     BASE + '/party-display.css',
     BASE + '/img/party/vault.jpg',
     BASE + '/img/party/golf.jpg',
     BASE + '/img/party/ships.jpg',
+    BASE + '/img/party/meteor.jpg',
+    BASE + '/img/party/meteor-rock.png',
+    BASE + '/img/party/meteor-ufo.png',
+    BASE + '/img/party/meteor-mothership.png',
+    BASE + '/img/party/meteor-earth.png',
+    BASE + '/img/party/meteor-boom.webp',
+    BASE + '/img/party/meteor-boom.jpg',
     BASE + '/img/party/vault-open.jpg',
     BASE + '/img/party/vault-busted.jpg',
     BASE + '/img/party/golf-sky.jpg',

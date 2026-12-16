@@ -340,11 +340,7 @@
 
         $('pg-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong>${esc(p.name)}</strong><small>${p.holed ? 'eingelocht' : g.phase === 'takeout' ? 'Aufnahme vorbei' : `Schlag ${p.darts + 1} auf Bahn ${g.hi + 1}`}</small></div>`;
         $('pg-strokes').innerHTML = Array.from({ length: MAX_DARTS }, (_, i) => `<i class="${i < p.darts ? 'is-used' : ''}${i === p.darts && !p.holed ? ' is-next' : ''}"></i>`).join('') + `<span>${p.darts} von ${MAX_DARTS} Darts</span>`;
-        $('pg-darts').innerHTML = [0, 1, 2].map(i => {
-            const d = g.turn.darts[i];
-            if (!d) return `<div class="pv-slot${i === g.turn.darts.length && g.phase === 'throw' ? ' is-next' : ''}"><small>Dart ${i + 1}</small><b>–</b></div>`;
-            return `<div class="pv-slot is-${d.res}"><small>Dart ${i + 1}</small><b>${esc(d.label)}</b><i>${esc(d.how)}</i></div>`;
-        }).join('');
+        $('pg-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
 
         // score card: holes across, players down
         const n = g.holes.length;
@@ -454,6 +450,13 @@
     function snapshot() {
         undo.push({ g: JSON.parse(JSON.stringify(g)), marks: board ? board.get() : [] });
         if (undo.length > 40) undo.shift();
+    }
+
+    // dart box: the field small, how hard the shot was big
+    const HOW = { kurz: 'Kurz', mittel: 'Mittel', lang: 'Lang', voll: 'Voll', 'Putt aufs Loch': 'Putt' };
+    function slotOf(d) {
+        const miss = d.res === 'bust';
+        return { field: miss ? '–' : d.label, word: d.res === 'crack' ? 'Drin' : miss ? 'Daneben' : HOW[d.how] || d.how, state: d.res === 'crack' ? 'good' : miss ? 'miss' : 'plain' };
     }
 
     function dart(d) {
@@ -714,7 +717,7 @@
                 name: hole().name, par: hole().par, level: LEVELS[g.level].label,
                 phase: g.phase, note: g.note, rolling: !!roll,
                 player: { name: p.name, color: p.color, darts: p.darts },
-                darts: g.turn.darts.map(d => ({ label: d.label, how: d.how, res: d.res })),
+                darts: g.turn.darts.map(d => ({ label: d.label, how: d.how, res: d.res, ...slotOf(d) })),
                 balls: g.players.map((pl, i) => ({ x: Math.round(pl.ball.x), y: Math.round(pl.ball.y), color: pl.color, holed: pl.holed, active: i === g.cur })),
                 hint: LEVELS[g.level].hint && !p.holed ? G.segmentTowards([p.ball.x, p.ball.y], hole().cup) : null,
                 pars: g.holes.map(h => h.par),

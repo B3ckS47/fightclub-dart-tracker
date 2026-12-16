@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=68">
-    <link rel="stylesheet" href="party.css?v=68">
+    <link rel="stylesheet" href="desktop.css?v=69">
+    <link rel="stylesheet" href="party.css?v=69">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=68"></script>
+    <script src="shell.js?v=69"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
@@ -36,7 +36,10 @@
     <main class="app-wrapper py">
         <p class="py-intro">Mit Autodarts laufen die Darts von selbst ein, ohne Autodarts tippt ihr die Treffer auf einer Dartscheibe an.</p>
 
-        <div class="py-games">
+        <section class="py-shelf" aria-label="Spiele">
+        <button type="button" class="py-arrow py-arrow--prev" data-dir="-1" aria-label="Vorherige Spiele" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+        <button type="button" class="py-arrow py-arrow--next" data-dir="1" aria-label="Weitere Spiele"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="py-games" id="py-games">
             <a class="py-game" href="party-vault.html">
                 <div class="py-art-wrap"><div class="py-art py-art--vault" data-img="img/party/vault.jpg">
                     <svg viewBox="0 0 320 200" aria-hidden="true">
@@ -89,7 +92,28 @@
                     <span class="py-play">Spielen</span>
                 </div>
             </a>
+            <a class="py-game" href="party-meteor.html">
+                <div class="py-art-wrap"><div class="py-art py-art--meteor" data-img="img/party/meteor.jpg">
+                    <svg viewBox="0 0 320 200" aria-hidden="true">
+                        <g fill="#fff"><circle cx="40" cy="30" r="1.5"/><circle cx="280" cy="40" r="1.2"/><circle cx="250" cy="170" r="1.5"/><circle cx="70" cy="160" r="1.2"/><circle cx="180" cy="22" r="1"/><circle cx="120" cy="60" r="1"/></g>
+                        <circle cx="160" cy="150" r="46" fill="#2F7DE1"/>
+                        <path d="M128 136 Q146 112 166 128 Q158 146 140 150 Q124 152 128 136Z M170 150 Q196 140 196 162 Q186 186 168 178 Q160 164 170 150Z" fill="#4CC26A"/>
+                        <circle cx="160" cy="150" r="52" fill="none" stroke="#7DF9E4" stroke-width="2.5" opacity=".7"/>
+                        <path d="M226 46 L262 14 L240 56Z" fill="#FF7A2F" opacity=".7"/>
+                        <path d="M214 50 L230 36 L246 50 L240 66 L222 68Z" fill="#8A7466" stroke="#3B2E27" stroke-width="2"/>
+                        <ellipse cx="88" cy="62" rx="26" ry="9" fill="#B6BFD1"/><ellipse cx="88" cy="55" rx="11" ry="10" fill="#7DF9E4"/>
+                    </svg>
+                </div></div>
+                <div class="py-body">
+                    <h2>Earth Invader</h2>
+                    <p>Meteore, Ufos und ein Mutterschiff greifen die Erde im Bull an. Ihr verteidigt sie gemeinsam, drei Wellen lang.</p>
+                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>Alle zusammen</span><span>Leicht, Mittel, Schwer</span></div>
+                    <span class="py-play">Spielen</span>
+                </div>
+            </a>
         </div>
+        <div class="py-dots" id="py-dots"></div>
+        </section>
 
         <div class="py-tips">
             <section class="py-tip"><h3>Am Vereins-Board</h3><p>Im Spiel blendet sich das Menü aus. Mit „Vollbild“ füllt das Spiel den ganzen Fernseher.</p></section>
@@ -106,6 +130,33 @@
             img.onload = () => { el.style.background = `center / cover no-repeat url("${el.dataset.img}")`; const s = el.querySelector('svg'); if (s) s.remove(); };
             img.src = el.dataset.img;
         });
+        // game shelf: up to three cards side by side, the arrows move one card on
+        (function () {
+            const track = document.getElementById('py-games');
+            const shelf = track.closest('.py-shelf');
+            const dots = document.getElementById('py-dots');
+            const cards = [...track.children];
+            const step = () => cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth;
+            const visible = () => Math.max(1, Math.round(track.clientWidth / step()));
+            function update() {
+                const pages = Math.max(1, cards.length - visible() + 1);
+                const at = Math.min(pages - 1, Math.round(track.scrollLeft / step()));
+                shelf.classList.toggle('is-scrollable', pages > 1);
+                shelf.querySelector('[data-dir="-1"]').disabled = at <= 0;
+                shelf.querySelector('[data-dir="1"]').disabled = at >= pages - 1;
+                if (dots.children.length !== pages) dots.innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<button type="button" data-page="${i}" aria-label="Ab Spiel ${i + 1}"></button>`).join('') : '';
+                [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === at)));
+            }
+            shelf.addEventListener('click', e => {
+                const a = e.target.closest('[data-dir]');
+                if (a) track.scrollBy({ left: Number(a.dataset.dir) * step(), behavior: 'smooth' });
+                const d = e.target.closest('[data-page]');
+                if (d) track.scrollTo({ left: Number(d.dataset.page) * step(), behavior: 'smooth' });
+            });
+            track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+            window.addEventListener('resize', update);
+            update();
+        })();
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});
         }

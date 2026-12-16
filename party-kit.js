@@ -208,5 +208,17 @@
         } catch (e) {}
     }
 
-    window.FcParty = { user, supa, esc, avatar, loadMembers, board, autodarts, sound, setSound, soundOn: () => soundOn, save, results, clock, fullscreen };
+    // the three dart boxes of a visit, the same in every game:
+    // small line = the field that was hit, big line = one short word (or the points),
+    // state = plain, good, bad or miss
+    function slots(list, next) {
+        return [0, 1, 2].map(i => {
+            const d = list[i];
+            if (!d) return `<div class="pv-slot${i === next ? ' is-next' : ''}"><small>Dart ${i + 1}</small><b>–</b></div>`;
+            const num = /^\d+$/.test(String(d.word));
+            return `<div class="pv-slot is-${d.state || 'plain'}"><small>${esc(d.field)}</small><b class="${num ? 'is-num' : ''}">${d.dot ? `<i class="pv-dot" style="background:${esc(d.dot)}"></i>` : ''}${esc(d.word)}</b></div>`;
+        }).join('');
+    }
+
+    window.FcParty = { user, supa, esc, avatar, loadMembers, board, autodarts, sound, setSound, soundOn: () => soundOn, save, results, clock, fullscreen, slots };
 })();

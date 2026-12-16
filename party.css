@@ -34,7 +34,21 @@
 /* ── PARTY HUB (party.html) ─────────────────────────────── */
 .py { max-width: 1240px; margin: 0 auto; padding: 32px 40px 64px; display: flex; flex-direction: column; gap: 22px; }
 .py-intro { margin: 0; max-width: 68ch; font-size: 16px; line-height: 1.55; color: var(--text-secondary); }
-.py-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.py-shelf { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.py-games { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 3); gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 6px; scrollbar-width: none; padding: 6px; margin: -6px; }
+.py-games::-webkit-scrollbar { display: none; }
+.py-game { scroll-snap-align: start; }
+.py-arrow { position: absolute; top: calc((100% - 30px) * 0.2); z-index: 2; width: 52px; height: 52px; border-radius: 50%; display: none; place-items: center; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); transition: opacity .15s ease, transform .15s ease; }
+.py-arrow svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.py-arrow--prev { left: -26px; }
+.py-arrow--next { right: -26px; }
+.py-arrow:not(:disabled):hover { transform: scale(1.08); }
+.py-arrow:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.py-arrow:focus-visible { outline: 3px solid var(--fc-primary, #2546D9); outline-offset: 2px; }
+.py-shelf.is-scrollable .py-arrow { display: grid; }
+.py-dots { display: flex; justify-content: center; gap: 8px; min-height: 10px; }
+.py-dots button { width: 10px; height: 10px; padding: 0; border-radius: 5px; border: 0; background: var(--border); cursor: pointer; transition: width .2s ease, background .2s ease; }
+.py-dots button[aria-current="true"] { width: 28px; background: #E8B44C; }
 .py-game { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); text-decoration: none; }
 a.py-game:hover .py-art, a.py-game:focus-visible .py-art { transform: scale(1.03); }
 a.py-game:focus-visible { outline: 3px solid var(--fc-primary, #2546D9); outline-offset: 3px; }
@@ -52,11 +66,12 @@ a.py-game:focus-visible { outline: 3px solid var(--fc-primary, #2546D9); outline
 .py-art--vault { background: radial-gradient(circle at 50% 55%, #3B2A10 0%, #15110B 60%, #0A0807 100%); }
 .py-art--golf { background: linear-gradient(#5DB8F5, #BFE6FF); }
 .py-art--ships { background: radial-gradient(circle at 50% 50%, #0E3550, #06121F 75%); }
+.py-art--meteor { background: radial-gradient(circle at 50% 75%, #2A1F6B, #0D0A26 70%); }
 .py-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .py-tip { padding: 18px 20px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-card); }
 .py-tip h3 { margin: 0 0 6px; font: 700 16px 'Archivo', system-ui, sans-serif; color: var(--text-primary); }
 .py-tip p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
-@media (max-width: 1100px) { .py-games, .py-tips { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .py { padding: 24px; } }
+@media (max-width: 1100px) { .py-games { grid-auto-columns: calc((100% - 18px) / 2); } .py-tips { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .py { padding: 24px 40px; } }
 
 /* ── PANZERKNACKER ──────────────────────────────────────── */
 .pv-body {
@@ -227,14 +242,18 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
 .pv-turn-who div { display: flex; flex-direction: column; }
 .pv-turn-who strong { font-size: 18px; }
 .pv-turn-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pv-slot { height: 76px; border-radius: 12px; border: 1px solid var(--pv-line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(0, 0, 0, .25); }
-.pv-slot small { font-size: 11px !important; }
-.pv-slot b { font: 900 24px/1 'Archivo', system-ui, sans-serif; font-stretch: 112%; }
-.pv-slot i { font-style: normal; font-size: 12px; color: var(--pv-dim); }
+/* dart boxes, the same in every game (FcParty.slots): field small, one word big.
+   Colours come from the game's theme: plain, good (ok colour), bad (warning colour), miss (dimmed) */
+.pv-slot { height: 72px; min-width: 0; padding: 0 4px; border-radius: 12px; border: 1px solid var(--pv-line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(0, 0, 0, .22); color: var(--pv-ink); }
+.pv-slot small { font-size: 12px !important; font-weight: 600; color: var(--pv-dim); white-space: nowrap; }
+.pv-slot b { max-width: 100%; font: 900 17px/1 'Archivo', system-ui, sans-serif; font-stretch: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-slot b.is-num { font-size: 26px; font-stretch: 112%; }
 .pv-slot.is-next { border: 2px dashed var(--pv-gold); }
-.pv-slot.is-add { border-color: var(--pv-gold); }
-.pv-slot.is-crack { border-color: var(--pv-ok); background: #0F2E1D; color: var(--pv-ok); }
-.pv-slot.is-bust { border-color: var(--pv-bad); background: #3A0E10; color: var(--pv-bad); }
+.pv-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; vertical-align: 2px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .45); }
+.pv-slot.is-good { border-color: var(--pv-ok); background: color-mix(in srgb, var(--pv-ok) 14%, transparent); color: var(--pv-ok); }
+.pv-slot.is-bad { border-color: var(--pv-bad); background: color-mix(in srgb, var(--pv-bad) 14%, transparent); color: var(--pv-bad); }
+.pv-slot.is-good small, .pv-slot.is-bad small { color: inherit; opacity: .8; }
+.pv-slot.is-miss { color: var(--pv-dim); border-style: solid; background: transparent; }
 .pv-turn-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pv-turn-sum div { display: flex; flex-direction: column; }
 .pv-turn-sum b { font: 900 46px/1 'Archivo', system-ui, sans-serif; font-stretch: 112%; font-variant-numeric: tabular-nums; }
@@ -337,10 +356,7 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
 .pg .pk-av { background: #DDEFF9; color: #12324A; }
 .pg .pv-crew li.is-now { background: #EAF7EC; }
 .pg .pv-input-btns button, .pg .pv-top-actions button { background: #FFFFFF; }
-.pg .pv-slot { background: #F4F8FA; }
-.pg .pv-slot.is-crack { background: #E3F6E8; }
-.pg .pv-slot.is-bust { background: #FDE7E5; }
-.pg .pv-slot b { font-size: 22px; }
+.pg .pv-slot:not(.is-good, .is-bad, .is-miss) { background: #F4F8FA; }
 .pg .pv-next { background: #2E9E4F; color: #FFFFFF; }
 .pg .pv-next kbd { background: rgba(255, 255, 255, .2); color: #FFFFFF; border-color: rgba(255, 255, 255, .4); }
 .pg kbd { background: #EEF3F6; }
@@ -440,8 +456,6 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
 .ps .pv-over-card { border-color: #3FB6E8; }
 .ps .pv-over-card h2 { color: #E9FBFF; }
 .ps .pv-over-card.is-win { box-shadow: 0 0 0 6px rgba(63, 182, 232, .15), 0 0 80px rgba(63, 182, 232, .3); }
-.ps .pv-slot b { font-size: 17px; }
-.ps .pv-slot small { white-space: nowrap; }
 .ps .pv-turn .pv-input-btns { margin-top: 2px; }
 .ps-fleet { display: flex; gap: 6px; align-items: center; min-height: 18px; }
 .ps-icon { width: 34px; height: 14px; display: block; }
@@ -465,6 +479,9 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
 .ps-sonar span { display: inline-flex; align-items: center; gap: 6px; }
 .ps-sonar i { width: 16px; height: 16px; border-radius: 50%; border: 2px dashed; }
 .ps-how-list b { color: var(--pv-gold-2); }
+.ps-own-demo { display: flex; gap: 6px; min-height: 14px; align-items: center; }
+.ps-own-demo i { width: 14px; height: 14px; border-radius: 50%; border: 2px dashed var(--pv-dim); }
+.ps-own-demo i[style] { border: 2px solid #05172A; box-shadow: 0 0 0 2px rgba(255, 255, 255, .15); }
 
 /* game: the radar fills the middle */
 .ps-game { height: 100vh; min-height: 0; }
@@ -488,4 +505,124 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
     .ps-center { grid-area: vault; }
     .ps-game { height: auto; }
     .ps-radar { height: 70vh; }
+}
+
+/* ── EARTH INVADER (party-meteor.js) ─────────────────────
+   Same building blocks as the Panzerknacker, in deep space. */
+.pm-body {
+    --pv-ink: #F1ECFF;
+    --pv-dim: #A9A0D6;
+    --pv-gold: #FFB547;
+    --pv-gold-2: #FFD98A;
+    --pv-panel: rgba(16, 12, 40, .88);
+    --pv-line: rgba(140, 123, 255, .3);
+    --pv-ok: #7DF9E4;
+    --pv-bad: #FF5A6A;
+    background: #07051A;
+}
+.pv.pm { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(140, 123, 255, .14), transparent 70%), linear-gradient(#0D0A26, #050414); }
+.pm-body:has(.pv-setup) { background: linear-gradient(90deg, rgba(7, 5, 26, .95) 0%, rgba(7, 5, 26, .85) 55%, rgba(7, 5, 26, .55) 100%), url("img/party/meteor.jpg") center / cover fixed, radial-gradient(ellipse at 80% 30%, #2A1F6B, #07051A 70%); }
+.pv.pm:has(.pv-setup) { background: transparent; }
+.pv.pm:has(.pv-game) { background: linear-gradient(rgba(7, 5, 26, .82), rgba(7, 5, 26, .9)), url("img/party/meteor.jpg") center / cover, #07051A; }
+.pm-word { background: linear-gradient(#FFF4D6 10%, #FFD98A 50%, #FF8A3D 95%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 #4A1F0B) drop-shadow(0 0 18px rgba(255, 138, 61, .35)); }
+.pm-mark svg { width: 100%; height: auto; display: block; }
+.pm .pv-cards button { background: rgba(140, 123, 255, .05); }
+.pm .pv-cards button[aria-pressed="true"] { background: rgba(255, 181, 71, .12); box-shadow: 0 0 0 4px rgba(255, 181, 71, .12), 0 0 26px rgba(255, 181, 71, .18); }
+.pm .pv-pick { background: rgba(140, 123, 255, .05); }
+.pm .pv-pick[aria-pressed="true"] { background: rgba(255, 181, 71, .12); }
+.pm .pv-order { color: #1A0B2E; }
+.pm .pv-guest input { background: rgba(0, 0, 0, .3); }
+.pm .pv-go { background: linear-gradient(#FFD98A, #FFB547 55%, #E07A1F); color: #2A1203; box-shadow: 0 4px 0 #7A3A0B, 0 10px 30px rgba(255, 138, 61, .25); }
+.pm .pv-go:not(:disabled):active { box-shadow: 0 2px 0 #7A3A0B; }
+.pm .pv-rank { background: rgba(255, 181, 71, .16); }
+.pm .pk-av { background: #2A1F6B; color: #FFD98A; }
+.pm .pv-crew li.is-now { background: rgba(255, 181, 71, .1); }
+.pm .pv-next { background: #FFB547; color: #2A1203; }
+.pm .pv-next kbd { color: #2A1203; }
+.pm .pv-flash.is-ok { background: #102B2A; }
+.pm .pv-over-card { border-color: #8C7BFF; }
+.pm .pv-over-card.is-win { border-color: #7DF9E4; box-shadow: 0 0 0 6px rgba(125, 249, 228, .14), 0 0 80px rgba(125, 249, 228, .25); }
+.pm .pv-over-card.is-lose { border-color: #FF5A6A; box-shadow: 0 0 0 6px rgba(255, 90, 106, .14), 0 0 80px rgba(255, 90, 106, .25); }
+.pm-solo-sum { font-weight: 600; color: var(--pv-gold-2); }
+.pm-grow { display: block; color: var(--pv-dim); }
+.pm-grow svg { width: 100%; max-width: 150px; height: auto; display: block; }
+.pm-foes { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pm-foes li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; }
+.pm-foes svg { width: 44px; height: 44px; display: block; }
+.pm-foes b { display: block; color: var(--pv-gold-2); }
+.pm-foes span { font-size: 14px; color: var(--pv-dim); }
+.pm-how-list b { color: var(--pv-gold-2); }
+
+/* game: the board fills the middle */
+.pm-game { height: 100vh; min-height: 0; }
+.pm-stage { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(260px, 310px); gap: 18px; min-height: 0; height: 100%; }
+.pm-stage > .pv-left, .pm-stage > .pv-right { min-height: 0; overflow-y: auto; }
+.pm-center { position: relative; display: grid; place-items: center; min-height: 0; height: 100%; }
+.pm-space { height: 100%; max-width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.pm-svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: crosshair; touch-action: manipulation; filter: drop-shadow(0 0 30px rgba(140, 123, 255, .22)); }
+.pm-grid { fill: none; stroke: rgba(140, 123, 255, .3); stroke-width: .5; }
+.pm-num { font: 700 8.5px 'Archivo', system-ui, sans-serif; fill: #DCD5FF; text-anchor: middle; dominant-baseline: central; }
+.pm-dart-no { font: 800 5px 'Archivo', system-ui, sans-serif; fill: #0D0A26; text-anchor: middle; dominant-baseline: central; }
+.pm-reach { fill: rgba(255, 255, 255, .04); stroke-width: .7; stroke-dasharray: 2.5 2; }
+.pm-reach--meteor { stroke: rgba(255, 138, 61, .75); }
+.pm-reach--ufo { stroke: rgba(125, 249, 228, .75); }
+.pm-reach--boss { stroke: rgba(255, 90, 138, .9); stroke-width: 1; }
+.pm-defence { padding: 14px 16px; border-radius: 16px; background: var(--pv-panel); border: 1px solid var(--pv-line); display: flex; flex-direction: column; gap: 14px; }
+.pm-defence small { display: block; font-size: 13px; color: var(--pv-dim); }
+.pm-shields > div { display: flex; gap: 8px; margin-top: 6px; }
+.pm-shields i { width: 30px; height: 30px; border-radius: 50%; border: 2px dashed rgba(169, 160, 214, .4); }
+.pm-shields i.is-on { border: 3px solid #7DF9E4; background: radial-gradient(circle at 40% 35%, #4C9BFF, #1F5FB8); box-shadow: 0 0 12px rgba(125, 249, 228, .4); }
+.pm-wave b { display: block; font: 800 20px 'Archivo', system-ui, sans-serif; color: var(--pv-gold-2); margin-top: 2px; }
+.pm-wave span { font-size: 14px; color: var(--pv-dim); }
+.pm-wave-bar { display: flex; gap: 6px; margin-top: 8px; }
+.pm-wave-bar i { flex: 1; height: 6px; border-radius: 3px; background: rgba(169, 160, 214, .2); }
+.pm-wave-bar i.is-done { background: #7DF9E4; }
+.pm-wave-bar i.is-now { background: #FFB547; }
+.pm-total b { font: 800 26px 'Archivo', system-ui, sans-serif; }
+.pm-legend { padding: 12px 14px; border-radius: 16px; background: var(--pv-panel); border: 1px solid var(--pv-line); display: flex; flex-direction: column; gap: 8px; }
+.pm-legend div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }
+.pm-legend svg { width: 34px; height: 34px; display: block; }
+.pm-legend b { font-size: 13px; color: var(--pv-dim); font-weight: 600; }
+.pm .pv-status, .pm .pv-top { position: relative; z-index: 3; }
+/* explosion: 24 frames from the video, black disappears in the screen blend */
+.pm-space { position: relative; }
+.pm-fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.pm-boom { position: absolute; display: block; background: url("img/party/meteor-boom.webp") 0 0 / 600% 400% no-repeat; mix-blend-mode: screen; animation: pm-boom 1.1s step-end forwards; }
+@keyframes pm-boom {
+    0.0% { background-position: 0% 0.0%; }
+    4.167% { background-position: 20% 0.0%; }
+    8.333% { background-position: 40% 0.0%; }
+    12.5% { background-position: 60% 0.0%; }
+    16.667% { background-position: 80% 0.0%; }
+    20.833% { background-position: 100% 0.0%; }
+    25.0% { background-position: 0% 33.333%; }
+    29.167% { background-position: 20% 33.333%; }
+    33.333% { background-position: 40% 33.333%; }
+    37.5% { background-position: 60% 33.333%; }
+    41.667% { background-position: 80% 33.333%; }
+    45.833% { background-position: 100% 33.333%; }
+    50.0% { background-position: 0% 66.667%; }
+    54.167% { background-position: 20% 66.667%; }
+    58.333% { background-position: 40% 66.667%; }
+    62.5% { background-position: 60% 66.667%; }
+    66.667% { background-position: 80% 66.667%; }
+    70.833% { background-position: 100% 66.667%; }
+    75.0% { background-position: 0% 100.0%; }
+    79.167% { background-position: 20% 100.0%; }
+    83.333% { background-position: 40% 100.0%; }
+    87.5% { background-position: 60% 100.0%; }
+    91.667% { background-position: 80% 100.0%; }
+    95.833% { background-position: 100% 100.0%; }
+    100% { background-position: 100% 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pm-boom { background: url("img/party/meteor-boom.jpg") center / contain no-repeat; animation: pm-boom-still 1.1s ease-out forwards; }
+    @keyframes pm-boom-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+@media (max-width: 1100px) {
+    .pm-stage { grid-template-areas: "vault vault" "left right"; }
+    .pm-center { grid-area: vault; }
+    .pm-game { height: auto; }
+    .pm-space { height: 70vh; }
 }

@@ -33,7 +33,7 @@
     const RING = { bull: 0.0374, outer: 0.0935, trpIn: 0.582, trpOut: 0.629, dblIn: 0.953 };
     const MAX_CREW = 6;
 
-    let cfg = { level: 'easy', ships: 5, crew: [] };
+    let cfg = { level: 'easy', ships: 5, owner: true, crew: [] };
     try { Object.assign(cfg, JSON.parse(localStorage.getItem('fc47_ships_cfg') || '{}'), { crew: [] }); } catch (e) {}
     let members = [];
     let guestNo = 0;
@@ -72,6 +72,13 @@
                                 ${Object.entries(LEVELS).map(([k, l]) => `<button type="button" data-level="${k}" aria-pressed="${cfg.level === k}"><strong>${l.label}</strong><span>${l.text}</span></button>`).join('')}
                             </div>
                         </section>
+                        <section class="pv-panel" aria-labelledby="ps-own-h">
+                            <div class="pv-panel-head"><h2 id="ps-own-h">Sonar</h2><span>${cfg.level === 'hard' ? 'Bei Schwer ist das Sonar aus.' : 'Gilt, wenn mehrere spielen.'}</span></div>
+                            <div class="pv-cards pv-cards--2" id="ps-owner">
+                                <button type="button" data-owner="1" aria-pressed="${cfg.owner}"><strong>Mit Besitzer</strong><span class="ps-own-demo">${COLORS.slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('')}</span><span>Der Ping zeigt in Spielerfarbe, wem das nächste Schiff gehört. So lassen sich eigene Schiffe meiden.</span></button>
+                                <button type="button" data-owner="0" aria-pressed="${!cfg.owner}"><strong>Nur Entfernung</strong><span class="ps-own-demo"><i></i><i></i><i></i></span><span>Der Ping sagt nur, wie nah das nächste Schiff liegt. Wem es gehört, bleibt geheim.</span></button>
+                            </div>
+                        </section>
                         <section class="pv-panel" aria-labelledby="ps-crew-h">
                             <div class="pv-panel-head"><h2 id="ps-crew-h">Wer spielt mit?</h2><span id="ps-crew-note"></span></div>
                             <div class="pv-crew-pick" id="ps-crew"></div>
@@ -88,7 +95,7 @@
                             <ul class="pg-how-list ps-how-list">
                                 <li><b>Treffer</b> auf ein fremdes Schiff gibt einen Punkt, versenken noch einen.</li>
                                 <li><b>Eigenes Schiff</b> getroffen? Das kostet deine Flotte, Punkte gibt es keine.</li>
-                                <li><b>Daneben</b> pingt das Sonar und sagt, wie nah das nächste Schiff liegt.</li>
+                                <li><b>Daneben</b> pingt das Sonar und sagt, wie nah das nächste Schiff liegt${cfg.owner ? ', mit Besitzer auch wem es gehört' : ''}.</li>
                                 <li><b>Allein</b> versenkst du eine ganze Flotte mit möglichst wenigen Darts.</li>
                                 <li><b>Zu mehreren</b> fliegt raus, wer keine Schiffe mehr hat. Die letzte Flotte gewinnt.</li>
                             </ul>
@@ -101,6 +108,7 @@
                 </div>
             </section>`;
         $('ps-fleets').addEventListener('click', e => { const b = e.target.closest('[data-ships]'); if (b) { cfg.ships = Number(b.dataset.ships); saveCfg(); renderSetup(); } });
+        $('ps-owner').addEventListener('click', e => { const b = e.target.closest('[data-owner]'); if (b) { cfg.owner = b.dataset.owner === '1'; saveCfg(); renderSetup(); } });
         $('ps-levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) { cfg.level = b.dataset.level; saveCfg(); renderSetup(); } });
         $('ps-crew').addEventListener('click', e => {
             const b = e.target.closest('[data-pick]');
@@ -134,7 +142,7 @@
     }
 
     function saveCfg() {
-        try { localStorage.setItem('fc47_ships_cfg', JSON.stringify({ level: cfg.level, ships: cfg.ships })); } catch (e) {}
+        try { localStorage.setItem('fc47_ships_cfg', JSON.stringify({ level: cfg.level, ships: cfg.ships, owner: cfg.owner })); } catch (e) {}
     }
 
     function renderCrew() {
@@ -248,7 +256,7 @@
             ? [{ owner: -1, color: '#9FB7C9', ships: placed[0] }]
             : players.map((p, i) => ({ owner: i, color: p.color, ships: placed[i] }));
         g = {
-            level: cfg.level, ships: cfg.ships, solo, players, fleets,
+            level: cfg.level, ships: cfg.ships, solo, players, fleets, owner: cfg.owner && !solo,
             cur: 0, round: 1,
             turn: { darts: [] },
             marks: [],              // every dart so far: { x, y, res, pi, round }
@@ -361,7 +369,7 @@
             const old = m.round < g.round;
             if (m.res === 'ping') {
                 const c = m.ping === 'hot' ? '#FF5A6A' : m.ping === 'warm' ? '#F2B34B' : '#3FB6E8';
-                return `<g class="${old ? 'is-old' : ''}" transform="translate(${X(m.x)} ${Y(m.y)})"><circle r="${m.ping === 'hot' ? 9 : m.ping === 'warm' ? 15 : 22}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 2" opacity=".8"/><path d="M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" stroke="${c}" stroke-width="1.3"/></g>`;
+                return `<g class="${old ? 'is-old' : ''}" transform="translate(${X(m.x)} ${Y(m.y)})"><circle r="${m.ping === 'hot' ? 9 : m.ping === 'warm' ? 15 : 22}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 2" opacity=".8"/>${m.owner != null ? `<circle r="3.2" fill="${g.players[m.owner].color}" stroke="#05172A" stroke-width="1"/>` : `<path d="M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" stroke="${c}" stroke-width="1.3"/>`}</g>`;
             }
             if (m.res === 'water') return `<g class="${old ? 'is-old' : ''}" transform="translate(${X(m.x)} ${Y(m.y)})"><path d="M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" stroke="#8FB3C8" stroke-width="1.2"/></g>`;
             return '';
@@ -371,10 +379,20 @@
             + (s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${f.color}" stroke-width=".8" stroke-dasharray="3 2" opacity=".75"/>`)
         )).join('');
         svg.querySelector('[data-layer="now"]').innerHTML = g.turn.darts.map((d, i) => d.x == null ? '' :
-            `<g transform="translate(${X(d.x)} ${Y(d.y)})"><circle r="4.4" fill="${d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
+            `<g transform="translate(${X(d.x)} ${Y(d.y)})">${d.owner != null ? `<circle r="6.6" fill="none" stroke="${g.players[d.owner].color}" stroke-width="2.2"/>` : ''}<circle r="4.4" fill="${d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
     }
 
-    const resText = { hit: 'Treffer', sunk: 'Versenkt', own: 'Eigenes Schiff', water: 'Wasser', ping: 'Wasser', out: 'Daneben' };
+    // dart box: the field small, one word big (a sonar ping says how close)
+    const resText = { hit: 'Treffer', sunk: 'Versenkt', own: 'Eigenes', water: 'Wasser', out: 'Daneben' };
+    const PING = { hot: 'Heiß', warm: 'Warm', cold: 'Kalt' };
+    function slotOf(d) {
+        return {
+            field: d.res === 'out' ? '–' : d.label,
+            word: d.res === 'ping' ? PING[d.ping] : resText[d.res],
+            dot: d.owner != null ? g.players[d.owner].color : null,
+            state: d.res === 'hit' || d.res === 'sunk' ? 'good' : d.res === 'own' ? 'bad' : d.res === 'out' ? 'miss' : 'plain'
+        };
+    }
 
     function render() {
         if (!g || !$('ps-radar')) return;
@@ -389,18 +407,13 @@
                 return `<li class="${now ? 'is-now' : ''}${pl.out ? ' is-done' : ''}"><span class="pg-dot" style="background:${pl.color}"></span>${avatar(pl.avatar, pl.name)}<div><strong>${esc(pl.name)}</strong><small>${pl.out ? 'Flotte versenkt' : now ? (g.phase === 'takeout' ? 'Darts ziehen' : 'am Board') : `${f.ships.filter(s => !s.sunk).length} Schiffe übrig`}</small></div><span class="pv-crew-meta"><b>${pl.points}</b> Pkt.</span><span class="ps-hulls">${f.ships.map(s => shipIcon(s.kind).replace('class="ps-icon', `class="ps-icon${s.sunk ? ' is-sunk' : s.hits ? ' is-hit' : ''}`)).join('')}</span></li>`;
             }).join('');
         $('ps-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'takeout' ? 'Aufnahme vorbei' : `Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
-        $('ps-darts').innerHTML = [0, 1, 2].map(i => {
-            const d = g.turn.darts[i];
-            if (!d) return `<div class="pv-slot${i === g.turn.darts.length && g.phase === 'throw' ? ' is-next' : ''}"><small>Dart ${i + 1}</small><b>–</b></div>`;
-            const cls = d.res === 'hit' || d.res === 'sunk' ? 'crack' : d.res === 'own' ? 'bust' : 'add';
-            return `<div class="pv-slot is-${cls}"><small>${esc(d.label)}</small><b>${esc(resText[d.res])}</b><i>${d.res === 'ping' ? esc(pingText(d.ping)) : d.res === 'hit' || d.res === 'sunk' ? esc(d.ship) : d.res === 'own' ? 'Friendly Fire' : ''}</i></div>`;
-        }).join('');
+        $('ps-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
         const canThrow = g.phase === 'throw';
         $('ps-miss').disabled = !canThrow;
         $('ps-undo').disabled = !undo.length || g.phase === 'over';
         $('ps-input-note').textContent = linked ? 'Autodarts ist verbunden, die Darts kommen von selbst. Antippen geht trotzdem.' : 'Tippe auf dem Radar an, wo der Dart steckt.';
         const sonar = lv.ping === 3 ? '<span><i style="border-color:#FF5A6A"></i>heiß</span><span><i style="border-color:#F2B34B"></i>warm</span><span><i style="border-color:#3FB6E8"></i>kalt</span>' : lv.ping === 2 ? '<span><i style="border-color:#F2B34B"></i>warm</span><span><i style="border-color:#3FB6E8"></i>kalt</span>' : '<span>Das Sonar ist aus.</span>';
-        $('ps-info').innerHTML = `<h3>Sonar</h3><div class="ps-sonar">${sonar}</div><p>Fehlwürfe aus älteren Runden werden blasser.</p>`;
+        $('ps-info').innerHTML = `<h3>Sonar</h3><div class="ps-sonar">${sonar}</div>${g.owner && lv.ping ? '<p>Der Punkt in der Mitte hat die Farbe des Spielers, dem das nächste Schiff gehört.</p>' : ''}<p>Fehlwürfe aus älteren Runden werden blasser.</p>`;
 
         const st = $('ps-status');
         st.className = 'pv-status';
@@ -470,14 +483,20 @@
                 g.marks.push({ x: pos.x, y: pos.y, res: 'hit', round: g.round });
             } else {
                 // sonar: distance to the nearest ship still afloat
-                let near = Infinity;
-                g.fleets.forEach(f => f.ships.forEach(s => { if (!s.sunk) near = Math.min(near, Math.hypot(s.x - pos.x, s.y - pos.y) - s.r); }));
+                let near = Infinity, nearF = null;
+                g.fleets.forEach(f => f.ships.forEach(s => {
+                    if (s.sunk) return;
+                    const dd = Math.hypot(s.x - pos.x, s.y - pos.y) - s.r;
+                    if (dd < near) { near = dd; nearF = f; }
+                }));
                 if (lv.ping) {
                     entry.res = 'ping';
                     entry.ping = lv.ping === 3 && near < 0.1 ? 'hot' : near < 0.24 ? 'warm' : 'cold';
+                    // with the owner setting: whose ship is the nearest one
+                    if (g.owner && nearF) entry.owner = nearF.owner;
                 } else entry.res = 'water';
                 P.sound('tick');
-                g.marks.push({ x: pos.x, y: pos.y, res: entry.res, ping: entry.ping, round: g.round });
+                g.marks.push({ x: pos.x, y: pos.y, res: entry.res, ping: entry.ping, owner: entry.owner, round: g.round });
             }
         } else P.sound('bust');
         g.turn.darts.push(entry);
@@ -564,7 +583,7 @@
         const crew = g.players.map(p => p.name);
         const out = g.solo
             ? [{ player_id: g.players[0].id, game: 'ships', mode: 'solo', level: g.level, score: g.players[0].darts, time_ms: null, won: true, meta: { ships: g.ships, hits: g.players[0].hits, crew } }]
-            : list.map((p, i) => ({ player_id: p.id, game: 'ships', mode: 'group', level: g.level, score: p.points, time_ms: null, won: i === 0, meta: { ships: g.ships, rank: i + 1, hits: p.hits, own: p.own, darts: p.darts, crew } }));
+            : list.map((p, i) => ({ player_id: p.id, game: 'ships', mode: 'group', level: g.level, score: p.points, time_ms: null, won: i === 0, meta: { ships: g.ships, rank: i + 1, hits: p.hits, own: p.own, darts: p.darts, owner: g.owner, crew } }));
         const ok = await P.save(out);
         if (ok) rows = null;
     }
@@ -578,8 +597,8 @@
             party: {
                 game: 'ships', solo: g.solo, round: g.round, level: LEVELS[g.level].label, phase: g.phase, note: g.note,
                 player: { name: p.name, color: p.color },
-                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ping: d.ping || null, ship: d.ship || null, x: d.x, y: d.y })),
-                marks: g.marks.map(m => ({ x: +m.x.toFixed(3), y: +m.y.toFixed(3), res: m.res, ping: m.ping || null, old: m.round < g.round - 1 })),
+                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ping: d.ping || null, ship: d.ship || null, x: d.x, y: d.y, ...slotOf(d) })),
+                marks: g.marks.map(m => ({ x: +m.x.toFixed(3), y: +m.y.toFixed(3), res: m.res, ping: m.ping || null, owner: m.owner != null ? g.players[m.owner].color : null, old: m.round < g.round - 1 })),
                 ships: g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s => ({ kind: s.kind, x: +s.x.toFixed(3), y: +s.y.toFixed(3), r: s.r, rot: Math.round(s.rot), hits: s.hits, sunk: s.sunk, color: f.color }))),
                 players: g.players.map((pl, i) => ({ name: pl.name, color: pl.color, points: pl.points, darts: pl.darts, out: pl.out, active: i === g.cur, left: g.solo ? null : g.fleets[i].ships.filter(s => !s.sunk).length })),
                 enemyLeft: g.solo ? g.fleets[0].ships.filter(s => !s.sunk).length : null,
