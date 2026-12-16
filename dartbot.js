@@ -54,7 +54,9 @@ const DartBot = (() => {
     function throwAt(target, sigma, rng = Math.random) {
         const p = aimPoint(target);
         const s = target.mult === 2 ? sigma * DOUBLE_FOCUS : sigma;
-        return segmentAt(p.x + gauss(rng) * s, p.y + gauss(rng) * s * ASPECT);
+        const x = p.x + gauss(rng) * s, y = p.y + gauss(rng) * s * ASPECT;
+        // keep where the dart landed (mm, x right, y up), so it can be drawn on a board
+        return Object.assign({}, segmentAt(x, y), { x, y });
     }
 
     // ── Skill: scatter that gives the wanted 3-dart average when aiming at T20 ──

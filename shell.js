@@ -26,6 +26,7 @@
         'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
         'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
+        party: 'party', 'party-vault': 'party',
         dashboard: 'statistik', 'player-profile': 'statistik',
         punkte: 'punkte', schedule: 'termine',
         fines: 'strafen', 'fines-detail': 'strafen',
@@ -44,6 +45,7 @@
         'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'],
         'training-stats': ['Meine Statistiken', 'Verlauf, Heatmaps und Bilanzen deiner Trainings'],
         'training-plan': ['Trainingsplan', 'Deine Woche, mit Schwerpunkten aus deiner Statistik'],
+        party: ['Party', 'Spiele für die ganze Runde am Board'],
         dashboard: ['Statistik', 'Rangliste aller Spieler, ein Klick öffnet das Profil'],
         punkte: ['Vereinspunkte', 'Grundlage für die Spieltagsplanung'],
         schedule: ['Termine', 'Training, Spieltage, Turniere und Events'],
@@ -84,6 +86,7 @@
         start:     'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
         spielen:   'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 12h.01',
         training:  'M4 19V9M10 19V5M16 19v-7M22 19H2',
+        party:     'M4 20l4.5-12 7.5 7.5zM8.5 8l7.5 7.5M14 3v2M19 5l-1.5 1.5M21 10h-2M17 2l.5 1.5M22 7l-1.5.5',
         turniere:  'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8',
         statistik: 'M3 3v18h18M7 15l4-5 3 3 5-6',
         punkte:    'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
@@ -100,12 +103,13 @@
     function entries() {
         if (!user) return [];
         if (user.role === 'ipad') {
-            return [['start', 'Start', 'index.html'], ['spielen', 'Spielen', 'game.html'], ['turniere', 'Turniere', 'tournaments.html']];
+            return [['start', 'Start', 'index.html'], ['spielen', 'Spielen', 'game.html'], ['party', 'Party', 'party.html'], ['turniere', 'Turniere', 'tournaments.html']];
         }
         const list = [
             ['start', 'Start', 'index.html'],
             ['spielen', 'Spielen', 'game.html'],
             ['training', 'Training', 'training.html'],
+            ['party', 'Party', 'party.html'],
             ['turniere', 'Turniere', 'tournaments.html'],
             ['statistik', 'Statistik', 'dashboard.html'],
             ['punkte', 'Vereinspunkte', 'punkte.html'],

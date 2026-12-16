@@ -63,13 +63,28 @@
         const label = current.length
             ? current.map(d => d.name === 'Miss' ? 'daneben' : d.name).join(', ')
             : 'Noch kein Dart in dieser Aufnahme';
+        const linked = document.documentElement.classList.contains('fc-ad-linked');
         document.querySelectorAll('[data-liveboard]').forEach(el => {
+            // data-target="14" or "1,2,3,Bull" lights up whole numbers (Around the Clock)
+            const target = new Set((el.dataset.target || '').split(',').filter(Boolean).map(t => /^bull$/i.test(t) ? '25' : t));
+            const ring = el.dataset.ring || '';   // "D": only the double ring of the target (Bob's 27)
+            // data-exact="T20,T20,D25": exactly these fields (checkout paths)
+            const exact = new Set((el.dataset.exact || '').split(',').filter(Boolean));
+            // data-off="T1,T2": these fields are greyed out (Aim training, clever pool)
+            const off = new Set((el.dataset.off || '').split(',').filter(Boolean));
+            const mark = (m, k) => {
+                let out = m;
+                if ((target.has(k.slice(1)) && (!ring || k[0] === ring)) || exact.has(k)) out += ' data-target=""';
+                if (off.has(k)) out += ' data-off=""';
+                if (hit.has(k)) out += ' data-hit=""';
+                return out;
+            };
             el.innerHTML = `
-                <svg class="lb-svg" viewBox="-118 -118 236 236" role="img" aria-label="Live-Dartscheibe: ${label}">
-                    ${base().replace(/data-seg="([A-Z]\d+)"/g, (m, k) => hit.has(k) ? `${m} data-hit=""` : m)}
+                <svg class="lb-svg" viewBox="-118 -118 236 236" role="img" aria-label="${target.size === 1 ? `Dartscheibe, Ziel ${[...target][0] === '25' ? 'Bull' : [...target][0]}. ` : ''}${label}">
+                    ${base().replace(/data-seg="([A-Z]\d+)"/g, mark)}
                     ${marks(previous, true)}${marks(current, false)}
                 </svg>
-                <div class="lb-cap">${last ? `<strong>${last.name === 'Miss' ? 'Daneben' : last.name}</strong> Dart ${current.length} von 3` : '<span>Autodarts wartet auf den ersten Dart</span>'}</div>`;
+                ${linked && !el.hasAttribute('data-nocap') ? `<div class="lb-cap">${last ? `<strong>${last.name === 'Miss' ? 'Daneben' : last.name}</strong> Dart ${current.length} von 3` : '<span>Autodarts wartet auf den ersten Dart</span>'}</div>` : ''}`;
         });
     }
 

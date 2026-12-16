@@ -1,0 +1,58 @@
+/* ── PARTY GAMES ON THE BOARD DISPLAY (anzeige.html, party-display.js) ──
+   Read from the throw line: everything in vh, high contrast, no animations. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap');
+
+body.bd-is-party { background: #0D0C0A; }
+body.bd-is-party .bd-title { color: #E8B44C; font-family: 'Archivo', system-ui, sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: 0; }
+.bd-party { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; gap: 1.6vh; font-family: 'Archivo', system-ui, sans-serif; color: #F4EBD6; }
+
+/* Panzerknacker */
+.bdp--vault .bdp-vault { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2vw; }
+.bdp-code { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; border-radius: 2.4vh; border: 0.4vh solid #6B5427; background: radial-gradient(ellipse at 50% 40%, #2C2312, #110E0A 75%); padding: 2vh 1.6vw; min-height: 0; }
+.bdp-code-label { font-size: 4.2vh; font-weight: 700; color: #B3A78E; }
+.bdp-code-big { font-size: 38vh; line-height: .85; font-weight: 900; font-stretch: 125%; color: #FFF3D6; font-variant-numeric: tabular-nums; }
+.bdp-plates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1vw; width: 100%; }
+.bdp-plate { display: flex; flex-direction: column; align-items: center; padding: 1vh 0; border-radius: 1.6vh; border: 0.3vh solid #4A3B22; background: #0E0C09; }
+.bdp-plate b { font-size: 7vh; line-height: 1; font-weight: 900; font-stretch: 118%; color: #FFD98A; }
+.bdp-plate small { font-size: 2.2vh; color: #B3A78E; }
+.bdp-plate.is-now { border-color: #FFD98A; background: #2A200E; }
+.bdp-plate.is-open { border-color: #4ED68E; background: #0F2E1D; }
+.bdp-plate.is-open b { color: #4ED68E; text-decoration: line-through; }
+.bdp-side { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; }
+.bdp-side small { display: block; font-size: 2.8vh; font-weight: 600; color: #B3A78E; }
+.bdp-clock, .bdp-who, .bdp-sum > div { border-radius: 2vh; border: 0.3vh solid #4A3B22; background: #14110D; padding: 1.2vh 1.4vw; }
+.bdp-clock b { font-size: 15vh; line-height: 1; font-weight: 900; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.bdp-clock.is-low { border-color: #FF5A5F; }
+.bdp-clock.is-low b { color: #FF5A5F; }
+.bdp-who b { font-size: 7vh; line-height: 1.05; font-weight: 800; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #FFD98A; }
+.bdp-darts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1vw; }
+.bdp-dart { height: 12vh; display: grid; place-items: center; border-radius: 1.6vh; border: 0.3vh solid #4A3B22; background: #0E0C09; }
+.bdp-dart b { font-size: 7.5vh; font-weight: 900; font-stretch: 112%; }
+.bdp-dart.is-empty b { color: #5E5440; }
+.bdp-dart.is-add { border-color: #E8B44C; }
+.bdp-dart.is-crack { border-color: #4ED68E; background: #0F2E1D; color: #4ED68E; }
+.bdp-dart.is-bust { border-color: #FF5A5F; background: #3A0E10; color: #FF5A5F; }
+.bdp-sum { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; min-height: 0; }
+.bdp-sum > div { display: flex; flex-direction: column; justify-content: center; }
+.bdp-sum b { font-size: 13vh; line-height: 1; font-weight: 900; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.bdp-sum .is-need b { color: #4ED68E; }
+.bdp-sum .is-over b { color: #FF5A5F; }
+.bdp-crew { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 1vw; }
+.bdp-crew span { display: inline-flex; align-items: baseline; gap: 0.8vw; padding: 0.8vh 1.2vw; border-radius: 1.4vh; border: 0.3vh solid #4A3B22; font-size: 3vh; color: #B3A78E; }
+.bdp-crew span b { color: #F4EBD6; }
+.bdp-crew .is-now { border-color: #E8B44C; }
+.bdp-crew .is-done { opacity: .55; }
+.bdp-banner { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 2vh 3vw; border-radius: 2vh; font-size: 8vh; font-weight: 900; font-stretch: 118%; white-space: nowrap; box-shadow: 0 2vh 6vh rgba(0, 0, 0, .7); }
+.bdp-banner.is-wait { background: #E8B44C; color: #1E1503; }
+.bdp-banner.is-bad { background: #3A0E10; color: #FF5A5F; border: 0.5vh solid #FF5A5F; }
+.bdp-banner.is-ok { background: #0F2E1D; color: #4ED68E; border: 0.5vh solid #4ED68E; }
+.bdp-result { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; border-radius: 2.4vh; background: rgba(10, 9, 7, .96); border: 0.6vh solid #E8B44C; text-align: center; }
+.bdp-result small { font-size: 4vh; font-weight: 700; color: #E8B44C; }
+.bdp-result > b { font-size: 16vh; line-height: 1; font-weight: 900; font-stretch: 125%; color: #FFF3D6; }
+.bdp-result p { margin: 0; font-size: 4.4vh; color: #B3A78E; max-width: 80vw; }
+.bdp-result ol { margin: 1vh 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1vh; min-width: 50vw; }
+.bdp-result li { display: flex; justify-content: space-between; gap: 2vw; padding: 1vh 1.6vw; border-radius: 1.4vh; border: 0.3vh solid #4A3B22; font-size: 4vh; }
+.bdp-result li span { color: #B3A78E; }
+.bdp-result.is-open { background: linear-gradient(rgba(10, 9, 7, .55), rgba(10, 9, 7, .85)), url("img/party/vault-open.jpg") center / cover, rgba(10, 9, 7, .96); }
+.bdp-result.is-busted { border-color: #FF5A5F; background: linear-gradient(rgba(20, 4, 6, .55), rgba(20, 4, 6, .85)), url("img/party/vault-busted.jpg") center / cover, rgba(10, 9, 7, .96); }
+.bdp-result.is-busted > b, .bdp-result.is-busted small { color: #FF5A5F; }

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlightClub · Party</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="desktop.css?v=66">
+    <link rel="stylesheet" href="party.css?v=66">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d0d0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <script src="config.js"></script>
+    <script src="ui-utils.js"></script>
+    <script src="shell.js?v=66"></script>
+    <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
+</head>
+<body>
+
+    <nav id="nav-party">
+        <div class="nav-inner nav-inner--default">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">FLIGHTCLUB</a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-btn">« Menü</a>
+            </div>
+        </div>
+    </nav>
+
+    <p class="pk-small-note">Die Party-Spiele sind für PC und Tablet gemacht. Öffne sie auf einem größeren Bildschirm, am besten am Vereins-Board.</p>
+
+    <main class="app-wrapper py">
+        <p class="py-intro">Mit Autodarts laufen die Darts von selbst ein, ohne Autodarts tippt ihr die Treffer auf einer Dartscheibe an.</p>
+
+        <div class="py-games">
+            <a class="py-game" href="party-vault.html">
+                <div class="py-art-wrap"><div class="py-art py-art--vault" data-img="img/party/vault.jpg">
+                    <svg viewBox="0 0 320 200" aria-hidden="true">
+                        <circle cx="160" cy="104" r="78" fill="#2B3038" stroke="#C9A055" stroke-width="6"/>
+                        <circle cx="160" cy="104" r="56" fill="none" stroke="#C9A055" stroke-width="1.5" opacity=".4"/>
+                        <g stroke="#E8B44C" stroke-width="7" stroke-linecap="round"><line x1="160" y1="104" x2="160" y2="70"/><line x1="160" y1="104" x2="189" y2="121"/><line x1="160" y1="104" x2="131" y2="121"/></g>
+                        <circle cx="160" cy="104" r="16" fill="#0C0A08" stroke="#E8B44C" stroke-width="3"/>
+                        <g fill="#14110D" stroke="#6B5427" stroke-width="2"><rect x="86" y="70" width="34" height="26" rx="5"/><rect x="200" y="70" width="34" height="26" rx="5"/></g>
+                        <g fill="#FFD98A" font-family="Archivo, sans-serif" font-weight="900" font-size="14" text-anchor="middle"><text x="103" y="88">32</text><text x="217" y="88">57</text></g>
+                    </svg>
+                </div></div>
+                <div class="py-body">
+                    <h2>Panzerknacker</h2>
+                    <p>Fünf Codes, eine Uhr. Werft genau die Zahl, die das Schloss verlangt, bevor die Alarmanlage losgeht.</p>
+                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>Gemeinsam oder gegeneinander</span><span>3 bis 8 Minuten</span></div>
+                    <span class="py-play">Spielen</span>
+                </div>
+            </a>
+            <div class="py-game is-soon" aria-label="Minigolf, kommt bald">
+                <div class="py-art-wrap"><div class="py-art py-art--golf" data-img="img/party/golf.jpg">
+                    <svg viewBox="0 0 320 200" aria-hidden="true">
+                        <path d="M40 120 Q40 80 90 80 H230 Q280 80 280 120 Q280 150 240 150 H80 Q40 150 40 120Z" fill="#6CC24A" stroke="#3E8E2A" stroke-width="6"/>
+                        <path d="M60 156 L80 190 L110 160 L140 196 L170 160 L200 192 L230 158 L262 186 L270 150Z" fill="#8A5A3A"/>
+                        <circle cx="90" cy="115" r="7" fill="#fff"/>
+                        <ellipse cx="238" cy="118" rx="10" ry="5" fill="#1B3B12"/>
+                        <line x1="238" y1="118" x2="238" y2="76" stroke="#fff" stroke-width="3"/>
+                        <path d="M238 76 L262 84 L238 92Z" fill="#E5483C"/>
+                    </svg>
+                </div></div>
+                <div class="py-body">
+                    <h2>Minigolf</h2>
+                    <p>Jeder Dart ist ein Schlag. Das Segment gibt die Richtung vor, der Abstand zum Bull die Stärke.</p>
+                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>Bis zu 9 Darts pro Bahn</span></div>
+                    <span class="py-play">Kommt als Nächstes</span>
+                </div>
+            </div>
+            <div class="py-game is-soon" aria-label="Schiffe versenken, kommt bald">
+                <div class="py-art-wrap"><div class="py-art py-art--ships" data-img="img/party/ships.jpg">
+                    <svg viewBox="0 0 320 200" aria-hidden="true">
+                        <g fill="none" stroke="#3FB6E8" stroke-width="1.5" opacity=".7"><circle cx="160" cy="100" r="84"/><circle cx="160" cy="100" r="56"/><circle cx="160" cy="100" r="28"/><line x1="76" y1="100" x2="244" y2="100"/><line x1="160" y1="16" x2="160" y2="184"/></g>
+                        <path d="M160 100 L222 44 A84 84 0 0 1 244 100Z" fill="#3FE0B0" opacity=".25"/>
+                        <g fill="#7FD3F5"><rect x="112" y="64" width="30" height="9" rx="4"/><rect x="186" y="120" width="40" height="9" rx="4"/></g>
+                        <circle cx="206" cy="124" r="14" fill="none" stroke="#F2B34B" stroke-width="2.5"/>
+                    </svg>
+                </div></div>
+                <div class="py-body">
+                    <h2>Schiffe versenken</h2>
+                    <p>Auf der Scheibe liegen versteckte Schiffe. Trefft die der anderen und haltet eure eigene Flotte über Wasser.</p>
+                    <div class="py-meta"><span>1 bis 6 Spieler</span><span>3, 5 oder 7 Schiffe</span></div>
+                    <span class="py-play">In Planung</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="py-tips">
+            <section class="py-tip"><h3>Am Vereins-Board</h3><p>Im Spiel blendet sich das Menü aus. Mit „Vollbild“ füllt das Spiel den ganzen Fernseher.</p></section>
+            <section class="py-tip"><h3>Mit Autodarts</h3><p>Ist dein Autodarts verbunden, zählt jeder Dart sofort. Sobald die Darts gezogen sind, ist der Nächste dran.</p></section>
+            <section class="py-tip"><h3>Ohne Autodarts</h3><p>Tippt auf der Dartscheibe im Spiel an, wo der Dart steckt. Die Ringe sind dort extra breit, damit es leicht trifft.</p></section>
+        </div>
+    </main>
+
+    <script>
+        if (!(window.fcGetUser && window.fcGetUser())) location.href = 'index.html';
+        // artwork: use the picture once it exists, the drawing stays as fallback
+        document.querySelectorAll('[data-img]').forEach(el => {
+            const img = new Image();
+            img.onload = () => { el.style.background = `center / cover no-repeat url("${el.dataset.img}")`; const s = el.querySelector('svg'); if (s) s.remove(); };
+            img.src = el.dataset.img;
+        });
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>

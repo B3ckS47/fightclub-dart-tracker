@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="party-display.css?v=66">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <script src="config.js"></script>
@@ -108,10 +109,12 @@
         </div>
         <div class="bd-players" id="bd-players" hidden></div>
         <div class="bd-stats" id="bd-stats" hidden></div>
+        <div class="bd-party" id="bd-party" hidden></div>
     </div>
 
     <div class="bd-visit" id="bd-visit" hidden></div>
 
+    <script src="party-display.js?v=66"></script>
     <script>
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -134,8 +137,13 @@
             const idle = !s || s.idle;
             $('bd-idle').hidden = !idle;
             $('bd-title').textContent = idle ? 'FLIGHTCLUB' : (s.title || 'FLIGHTCLUB');
-            if (idle) {
+            const party = !idle && s.party;
+            document.body.classList.toggle('bd-is-party', !!party);
+            $('bd-party').hidden = !party;
+            if (idle || party) {
                 ['bd-banner', 'bd-target', 'bd-players', 'bd-stats', 'bd-visit'].forEach(id => $(id).hidden = true);
+                // party games (party-display.js) bring their own layout
+                if (party && window.FcPartyDisplay) FcPartyDisplay.render($('bd-party'), party);
                 return;
             }
 
@@ -199,7 +207,7 @@
         // Sizes the big numbers to the space that is left.
         function layout() {
             const s = lastState;
-            if (!s || s.idle) return;
+            if (!s || s.idle || s.party) return;
             const vh = window.innerHeight / 100, vw = window.innerWidth / 100;
             if (s.target) {
                 const box = $('bd-target');
