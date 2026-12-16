@@ -166,7 +166,7 @@
                 ${user.role === 'ipad' ? '' : `<a class="fc-board" href="anzeige.html" aria-label="Punkteanzeige am Board">${icon(I.board)}<span>Punkteanzeige</span></a>`}
                 <a href="settings.html" aria-label="Einstellungen"${active === 'einstellungen' ? ' aria-current="page"' : ''}>${icon(I.einstellungen)}<span>Einstellungen</span></a>
                 <div class="fc-user">
-                    <div class="fc-user-avatar">${esc(initials)}</div>
+                    <div class="fc-user-avatar" id="fc-user-avatar">${esc(initials)}</div>
                     <div class="fc-user-text"><strong>${esc(name)}</strong><span>${role}</span></div>
                     <button type="button" class="fc-logout" aria-label="Abmelden" title="Abmelden">${icon(I.logout)}</button>
                 </div>
@@ -177,7 +177,44 @@
             location.href = 'index.html';
         });
         document.body.insertBefore(aside, document.body.firstChild);
+        loadAvatar();
     }
+
+    // Profile picture in the menu: shown at once from the last visit, then
+    // refreshed from the database (players.avatar_url of the logged-in player)
+    const AVATAR_KEY = 'fc47_avatar';
+    function setAvatar(url) {
+        const el = document.getElementById('fc-user-avatar');
+        if (!el) return;
+        if (url) {
+            let img = el.querySelector('img');
+            if (!img) { img = document.createElement('img'); img.alt = ''; img.onerror = () => setAvatar(null); }
+            if (img.getAttribute('src') !== url) img.src = url;
+            el.textContent = '';
+            el.appendChild(img);
+        } else if (user) {
+            el.textContent = (user.username || '?').slice(0, 2).toUpperCase();
+        }
+    }
+    function loadAvatar() {
+        if (!user || !user.player_id) return;
+        try {
+            const c = JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null');
+            if (c && String(c.pid) === String(user.player_id)) setAvatar(c.url);
+        } catch (e) { /* no cache */ }
+        if (!window.SUPABASE_URL || !window.SUPABASE_KEY || !window.fetch) return;
+        fetch(`${window.SUPABASE_URL}/rest/v1/players?select=avatar_url&id=eq.${encodeURIComponent(user.player_id)}`, {
+            headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY }
+        }).then(r => r.ok ? r.json() : null).then(rows => {
+            if (!rows) return;
+            window.fcSetShellAvatar((rows[0] && rows[0].avatar_url) || null);
+        }).catch(() => {});
+    }
+    // also called by settings.html after a new picture was uploaded or removed
+    window.fcSetShellAvatar = function (url) {
+        try { localStorage.setItem(AVATAR_KEY, JSON.stringify({ pid: user && user.player_id, url: url || null })); } catch (e) { /* full */ }
+        setAvatar(url);
+    };
 
     // Slim sidebar while a game (game.html) or a training (#play-view) runs
     function watchSlim() {
