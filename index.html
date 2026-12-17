@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=77">
+    <link rel="stylesheet" href="desktop.css?v=78">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=77"></script>
-    <script src="home-desktop.js?v=77"></script>
+    <script src="shell.js?v=78"></script>
+    <script src="home-desktop.js?v=78"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="online-game.js"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -197,12 +197,8 @@
             btn.textContent = '...';
             btn.disabled = true;
 
-            const { data, error } = await supa
-                .from('app_users')
-                .select('*')
-                .eq('username', username)
-                .eq('password', password)
-                .single();
+            // Anmeldung über die Datenbankfunktion: Passwörter sind dort verschlüsselt und nicht lesbar
+            const { data, error } = await supa.rpc('app_login', { p_username: username, p_password: password });
 
             btn.textContent = 'Einloggen';
             btn.disabled = false;
@@ -222,10 +218,13 @@
 
             // Store user
             fcSetUser(JSON.stringify({
-                id:        data.id,
-                username:  data.username,
-                role:      data.role,
-                player_id: data.player_id
+                id:         data.id,
+                username:   data.username,
+                role:       data.role,
+                player_id:  data.player_id,
+                membership: data.membership,
+                is_owner:   data.is_owner,
+                token:      data.token
             }));
 
             unlockApp(data);

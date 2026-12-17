@@ -60,9 +60,16 @@
     }
 
     // ── changes ──
+    // protected changes run through database functions that check the admin's session key
+    function rpcError(error) {
+        const m = String((error && error.message) || '');
+        showToast(m.includes('Sitzung') ? 'Bitte einmal ab- und wieder anmelden.' : 'Fehler: ' + m, 'error');
+    }
     async function update(u, patch) {
-        const { error } = await supa.from('app_users').update(patch).eq('id', u.id);
-        if (error) { showToast('Fehler: ' + error.message, 'error'); return false; }
+        const { error } = await supa.rpc('app_admin_update_user', {
+            p_token: fcToken(), p_user_id: String(u.id), p_role: patch.role || null, p_membership: patch.membership || null
+        });
+        if (error) { rpcError(error); return false; }
         Object.assign(u, patch);
         return true;
     }
@@ -82,8 +89,8 @@
         if (u.is_owner) { showToast(`${u.username} ist Hauptadmin, der Login kann nicht gelöscht werden.`, 'info'); return; }
         const ok = await showConfirm('Login löschen', `Den Login von „${u.username}“ löschen? Spiele, Statistik und Strafen des Spielers bleiben erhalten.`);
         if (!ok) return;
-        const { error } = await supa.from('app_users').delete().eq('id', u.id);
-        if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
+        const { error } = await supa.rpc('app_admin_delete_user', { p_token: fcToken(), p_user_id: String(u.id) });
+        if (error) { rpcError(error); return; }
         data.users = data.users.filter(x => x.id !== u.id);
         draw(); showToast(`Login von ${u.username} gelöscht.`, 'success');
     }
@@ -97,10 +104,13 @@
             if (error) { showToast('Fehler beim Anlegen des Spielers: ' + error.message, 'error'); return; }
             player = np; data.players.push(np);
         }
-        const row = { username, password, role: form.mem === 'guest' ? 'guest' : form.admin ? 'admin' : 'member', player_id: player.id };
+        const row = { username, role: form.mem === 'guest' ? 'guest' : form.admin ? 'admin' : 'member', player_id: player.id };
         if (hasCol) row.membership = form.mem;
-        const { data: nu, error } = await supa.from('app_users').insert([row]).select('id, username, role, player_id').single();
-        if (error) { showToast(String(error.message).includes('unique') ? 'Der Name ist schon vergeben.' : 'Fehler: ' + error.message, 'error'); return; }
+        const { data: nu, error } = await supa.rpc('app_admin_create_user', {
+            p_token: fcToken(), p_username: username, p_password: password, p_role: row.role,
+            p_membership: hasCol ? form.mem : null, p_player_id: String(player.id)
+        });
+        if (error) { if (String(error.message).includes('unique')) showToast('Der Name ist schon vergeben.', 'error'); else rpcError(error); return; }
         data.users.push(Object.assign(nu || row, { membership: form.mem }));
         showToast(`Login für ${username} angelegt.`, 'success');
         form = { name: '', pass: '', mem: 'active', admin: false };

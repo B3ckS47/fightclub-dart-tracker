@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=77">
+    <link rel="stylesheet" href="desktop.css?v=78">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=77"></script>
+    <script src="shell.js?v=78"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -120,7 +120,7 @@
         async function loadUsers() {
             const { data, error } = await supa
                 .from('app_users')
-                .select('*')
+                .select('id, username, role, player_id, membership, is_owner, created_at, last_seen')
                 .order('username');
 
             if (error || !data) {
@@ -190,12 +190,14 @@
             }
 
             // 2. Create app user linked to the player
-            const { error } = await supa.from('app_users').insert([{
-                username, password, role, player_id: playerId
-            }]);
+            const { error } = await supa.rpc('app_admin_create_user', {
+                p_token: fcToken(), p_username: username, p_password: password, p_role: role,
+                p_membership: role === 'guest' ? 'guest' : 'active', p_player_id: String(playerId)
+            });
 
             if (error) {
-                msgEl.textContent = error.message.includes('unique') ? 'Username bereits vergeben.' : error.message;
+                msgEl.textContent = error.message.includes('unique') ? 'Username bereits vergeben.'
+                    : error.message.includes('Sitzung') ? 'Bitte einmal ab- und wieder anmelden.' : error.message;
                 msgEl.style.color = 'var(--red)';
             } else {
                 const linked = existingPlayers && existingPlayers.length > 0
@@ -212,11 +214,10 @@
 
         // ── CHANGE ROLE ──
         async function changeRole(userId, newRole) {
-            const { error } = await supa
-                .from('app_users')
-                .update({ role: newRole })
-                .eq('id', userId);
-            if (error) { showToast('Fehler: ' + error.message, 'error'); }
+            const { error } = await supa.rpc('app_admin_update_user', {
+                p_token: fcToken(), p_user_id: String(userId), p_role: newRole, p_membership: null
+            });
+            if (error) { showToast(error.message.includes('Sitzung') ? 'Bitte einmal ab- und wieder anmelden.' : 'Fehler: ' + error.message, 'error'); loadUsers(); }
             else loadUsers();
         }
 
@@ -224,8 +225,8 @@
         async function deleteUser(userId, username) {
             const ok = await showConfirm('Benutzer löschen', `„${username}" wirklich löschen?`);
             if (!ok) return;
-            const { error } = await supa.from('app_users').delete().eq('id', userId);
-            if (error) showToast('Fehler: ' + error.message, 'error');
+            const { error } = await supa.rpc('app_admin_delete_user', { p_token: fcToken(), p_user_id: String(userId) });
+            if (error) showToast(error.message.includes('Sitzung') ? 'Bitte einmal ab- und wieder anmelden.' : 'Fehler: ' + error.message, 'error');
             else { showToast(`${username} wurde gelöscht.`, 'success'); loadUsers(); }
         }
 
@@ -313,7 +314,7 @@
             else loadReasons();
         }
     </script>
-    <script src="admin-desktop.js?v=77"></script>
+    <script src="admin-desktop.js?v=78"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

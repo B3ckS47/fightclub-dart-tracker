@@ -228,9 +228,31 @@
     };
 
     window.fcRemoveUser = function () {
+        // end the session on the server too (best effort)
+        try {
+            const t = JSON.parse(window.fcGetUser() || '{}').token;
+            const db = (typeof supa !== 'undefined') ? supa : window.supa;
+            if (t && db) db.rpc('app_logout', { p_token: t }).then(() => {}, () => {});
+        } catch (e) { /* ignore */ }
         localStorage.removeItem('fc47_user');
         sessionStorage.removeItem('fc47_user');
     };
+
+    // session key for protected actions (admin, password)
+    window.fcToken = function () {
+        try { return JSON.parse(window.fcGetUser() || '{}').token || null; } catch (e) { return null; }
+    };
+
+    // logins from before the security update have no session key: log in once more
+    try {
+        const raw = window.fcGetUser();
+        const u = raw ? JSON.parse(raw) : null;
+        if (u && !u.token) {
+            localStorage.removeItem('fc47_user');
+            sessionStorage.removeItem('fc47_user');
+            if (!/(^|\/)(index\.html)?$/.test(location.pathname)) location.replace('index.html');
+        }
+    } catch (e) { /* ignore */ }
 
     window.getStayLoggedIn  = () => localStorage.getItem(STAY_KEY) === '1';
     window.setStayLoggedIn  = function (val) {
