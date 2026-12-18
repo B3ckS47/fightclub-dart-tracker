@@ -36,7 +36,7 @@ async function sendOnlineInvite() {
     const legTarget = parseInt(document.getElementById('legs-to-win-select').value);
     const mode      = document.getElementById('checkout-mode-select').value;
 
-    const { data: row, error } = await supa.from('online_games').insert([{
+    const { data: row, error } = await fcDb.from('online_games').insert([{
         inviter_user_id:   me.id,
         invitee_user_id:   inviteeUser.id,
         inviter_player_id: myPlayer.id,
@@ -100,7 +100,7 @@ function stopInvitePolling() {
 async function cancelOnlineInvite() {
     stopInvitePolling();
     if (_inviteId) {
-        try { await supa.from('online_games').update({ status: 'cancelled' }).eq('id', _inviteId).eq('status', 'pending'); }
+        try { await fcDb.from('online_games').update({ status: 'cancelled' }).eq('id', _inviteId).eq('status', 'pending'); }
         catch(e) { console.error('Cancel invite error:', e); }
     }
     _inviteId = null;
@@ -166,7 +166,7 @@ async function startOnlineGameFromUrl(onlineId) {
             lastMove:      null
         };
 
-        const { data: updated, error: updErr } = await supa.from('online_games')
+        const { data: updated, error: updErr } = await fcDb.from('online_games')
             .update({ status: 'active', game_state: initialState, version: 1, responded_at: new Date().toISOString(), updated_at: new Date().toISOString() })
             .eq('id', onlineId)
             .eq('status', 'pending') // optimistic lock — guards against a double-accept race
@@ -226,7 +226,7 @@ async function pollOnlineGame() {
     // just delays detection by a poll cycle, harmless) and check whether the
     // opponent's last heartbeat is still fresh.
     const myColumn = gameState.onlineMyTeamIdx === 0 ? 'inviter_last_seen' : 'invitee_last_seen';
-    supa.from('online_games').update({ [myColumn]: new Date().toISOString() })
+    fcDb.from('online_games').update({ [myColumn]: new Date().toISOString() })
         .eq('id', gameState.onlineGameId).then(() => {}).catch(() => {});
 
     const opponentTs = gameState.onlineMyTeamIdx === 0 ? data.invitee_last_seen : data.inviter_last_seen;
@@ -285,7 +285,7 @@ async function pushOnlineState(pts, teamIdx) {
     };
     const nextVersion = gameState.onlineAppliedVersion + 1;
     try {
-        const { data, error } = await supa.from('online_games')
+        const { data, error } = await fcDb.from('online_games')
             .update({ game_state: snapshot, version: nextVersion, updated_at: new Date().toISOString() })
             .eq('id', gameState.onlineGameId)
             .eq('version', gameState.onlineAppliedVersion) // optimistic lock
@@ -316,7 +316,7 @@ async function sendOnlineReaction(emoji) {
     showOnlineReactionPopup(emoji, gameState.onlineMyTeamIdx); // instant local feedback, don't wait for the round trip
 
     try {
-        await supa.from('online_games')
+        await fcDb.from('online_games')
             .update({ last_reaction: { emoji, teamIdx: gameState.onlineMyTeamIdx, ts: now } })
             .eq('id', gameState.onlineGameId);
     } catch(e) { console.error('Reaction send error:', e); }
@@ -406,7 +406,7 @@ function acceptOnlineInvite(id) {
 
 async function declineOnlineInvite(id, cardEl) {
     try {
-        await supa.from('online_games')
+        await fcDb.from('online_games')
             .update({ status: 'declined', responded_at: new Date().toISOString() })
             .eq('id', id).eq('status', 'pending');
     } catch(e) { console.error('Decline invite error:', e); }
@@ -455,7 +455,7 @@ async function loadActiveOnlineGame() {
 async function cleanupOldOnlineGames() {
     const cutoff = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
     try {
-        await supa.from('online_games')
+        await fcDb.from('online_games')
             .delete()
             .in('status', ['declined', 'cancelled', 'finished', 'abandoned', 'timed_out'])
             .lt('updated_at', cutoff);
@@ -481,7 +481,7 @@ function startGlobalPresenceHeartbeat() {
     // coming back to the page reports at once
     const beat = () => {
         if (document.visibilityState !== 'visible') return;
-        supa.from('app_users').update({ last_seen: new Date().toISOString() }).eq('id', me.id)
+        fcDb.from('app_users').update({ last_seen: new Date().toISOString() }).eq('id', me.id)
             .then(() => {}).catch(() => {});
     };
     beat();

@@ -186,7 +186,7 @@
     async function save(rows) {
         const list = rows.filter(r => r.player_id);
         if (!list.length) return true;
-        const { error } = await supa.from('party_results').insert(list);
+        const { error } = await fcDb.from('party_results').insert(list);
         if (error) { console.error('Party: Speichern fehlgeschlagen', error); return false; }
         return true;
     }

@@ -397,7 +397,7 @@ function renderAdvancedStats(fromDate) {
 async function deleteMatch(matchId, playerId) {
     const ok = await showConfirm('Spiel löschen', 'Diesen Eintrag aus der Match History wirklich löschen?');
     if (!ok) return;
-    const { error } = await supa
+    const { error } = await fcDb
         .from('game_history')
         .delete()
         .eq('id', matchId);

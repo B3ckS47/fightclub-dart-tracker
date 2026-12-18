@@ -94,7 +94,7 @@
         const ok = await showConfirm('Einheit löschen?',
             `${form ? form.name : 'Training'} vom ${fmtDate(r.created_at)} (${x.result}) wird endgültig gelöscht. Bestwerte und Statistiken rechnen sich danach ohne diese Einheit.`, '🗑️');
         if (!ok) return;
-        const { error } = await supa.from('training_results').delete().eq('id', r.id).eq('player_id', me.player_id);
+        const { error } = await fcDb.from('training_results').delete().eq('id', r.id).eq('player_id', me.player_id);
         if (error) { showToast('Löschen hat nicht geklappt. Bitte später noch einmal versuchen.', 'error'); return; }
         rows = rows.filter(y => y !== r);
         render();

@@ -268,9 +268,10 @@
     };
 
     // Writes to shared tables go through one checked database function
-    // (fc_write, sql/turniere.sql). fcDb.from(table) is used like
-    // supa.from(table) for writing: insert / update / delete, filtered with
-    // eq / neq / in / is, optionally followed by select / single / maybeSingle.
+    // (fc_write, sql/turniere.sql and sql/sicherheit-rest.sql). fcDb.from(table) is used like
+    // supa.from(table) for writing: insert / upsert / update / delete, filtered
+    // with eq / neq / lt / lte / gt / gte / in / is, optionally followed by
+    // select / single / maybeSingle.
     // Reading stays with supa.from(...).
     window.fcDb = {
         from(table) {
@@ -291,10 +292,21 @@
             };
             const b = {
                 insert(rows) { q.op = 'insert'; q.values = Array.isArray(rows) ? rows : [rows]; return b; },
+                // opts.onConflict: 'col' or 'col1,col2'; without it the primary key
+                upsert(rows, opts) {
+                    q.op = 'upsert'; q.values = Array.isArray(rows) ? rows : [rows];
+                    String((opts && opts.onConflict) || '').split(',').map(c => c.trim()).filter(Boolean)
+                        .forEach(c => q.filters.push({ c, o: 'conflict' }));
+                    return b;
+                },
                 update(fields) { q.op = 'update'; q.values = fields; return b; },
                 delete() { q.op = 'delete'; return b; },
                 eq(c, v) { q.filters.push({ c, o: 'eq', v }); return b; },
                 neq(c, v) { q.filters.push({ c, o: 'neq', v }); return b; },
+                lt(c, v) { q.filters.push({ c, o: 'lt', v }); return b; },
+                lte(c, v) { q.filters.push({ c, o: 'lte', v }); return b; },
+                gt(c, v) { q.filters.push({ c, o: 'gt', v }); return b; },
+                gte(c, v) { q.filters.push({ c, o: 'gte', v }); return b; },
                 in(c, v) { q.filters.push({ c, o: 'in', v }); return b; },
                 is(c, v) { q.filters.push({ c, o: 'is', v }); return b; },
                 // the whole rows come back; callers only read the columns they asked for

@@ -487,7 +487,7 @@ function doExitGame() {
     if (typeof clearPendingBotTurn === 'function') clearPendingBotTurn(); // cancel any pending bot throw when leaving the game
     if (typeof clearLiveState === 'function') clearLiveState();
     if (gameState.opponentType === 'online' && gameState.onlineGameId) {
-        supa.from('online_games')
+        fcDb.from('online_games')
             .update({ status: 'abandoned', finished_at: new Date().toISOString() })
             .eq('id', gameState.onlineGameId)
             .then(() => {})

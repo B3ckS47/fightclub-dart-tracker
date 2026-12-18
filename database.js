@@ -124,7 +124,7 @@ async function fetchPlayers() {
 async function registerPlayer() {
     const name = document.getElementById('reg-name').value.trim();
     if (!name) return;
-    const { error } = await supa.from('players').insert([{ name }]);
+    const { error } = await fcDb.from('players').insert([{ name }]);
     if (error) {
         showToast(error.message, 'error');
     } else {
@@ -142,7 +142,7 @@ async function deletePlayer(playerId, playerName) {
     if (!ok2) return;
 
     // 1. Delete Match History first
-    const { error: matchError } = await supa
+    const { error: matchError } = await fcDb
         .from('game_history')
         .delete()
         .eq('player_id', playerId);
@@ -152,7 +152,7 @@ async function deletePlayer(playerId, playerName) {
     }
 
     // 2. Delete Player from 'players' table
-    const { error: playerError } = await supa
+    const { error: playerError } = await fcDb
         .from('players')
         .delete()
         .eq('id', playerId);
@@ -234,11 +234,11 @@ async function saveMatchToSupabase() {
             checkout_chances: pStats.checkoutChances || 0
         };
 
-        let { data, error } = await supa.from('game_history').insert([{ ...matchData, ...extra }]).select('id');
+        let { data, error } = await fcDb.from('game_history').insert([{ ...matchData, ...extra }]).select('id');
         // Without the new columns in the database the game is still saved, just without them
         if (error && /scores_|first9|best_leg|checkout_chances|column/i.test(error.message || '')) {
             console.warn('Neue Statistikwerte nicht gespeichert (SQL fehlt?):', error.message);
-            ({ data, error } = await supa.from('game_history').insert([matchData]).select('id'));
+            ({ data, error } = await fcDb.from('game_history').insert([matchData]).select('id'));
         }
         if (error) {
             console.error(`Supabase Error for ${pName}:`, error.message);
@@ -255,7 +255,7 @@ async function deleteMatch(matchId, playerId) {
     const ok = await showConfirm('Spiel löschen', 'Diesen Spieleintrag wirklich löschen? Die Statistiken werden dauerhaft geändert.');
     if (!ok) return;
 
-    const { error } = await supa
+    const { error } = await fcDb
         .from('game_history')
         .delete()
         .eq('id', matchId);

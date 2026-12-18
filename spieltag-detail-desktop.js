@@ -146,7 +146,7 @@
         BLOCKS.forEach(blk => { for (let s = 1; s <= blk.slots; s++) { const v = get(blk.num, s); rows.push({ appointment_id: apptId, bracket: blk.num, slot: s, player1_id: v[0] || null, player2_id: blk.doubles ? (v[1] || null) : null }); } });
         const btn = root.querySelector('[data-act="save"]');
         if (btn) btn.disabled = true;
-        const { error } = await supa.from('gameday_lineups').upsert(rows, { onConflict: 'appointment_id,bracket,slot' });
+        const { error } = await fcDb.from('gameday_lineups').upsert(rows, { onConflict: 'appointment_id,bracket,slot' });
         if (btn) btn.disabled = false;
         if (error) { showToast('Fehler beim Speichern: ' + error.message, 'error'); return; }
         existing = {};

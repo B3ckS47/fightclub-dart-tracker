@@ -87,7 +87,7 @@ const _liveRole = _liveUser.role || '';
 async function pushLiveState() {
     if (!gameState.isOfficial) return;
     try {
-        await supa.from('live_game').upsert({
+        await fcDb.from('live_game').upsert({
             id:         _liveId,
             role:       _liveRole,
             state:      {
@@ -120,7 +120,7 @@ async function pushLiveState() {
 
 async function clearLiveState() {
     try {
-        await supa.from('live_game').upsert({ id: _liveId, role: _liveRole, state: null, updated_at: new Date().toISOString() });
+        await fcDb.from('live_game').upsert({ id: _liveId, role: _liveRole, state: null, updated_at: new Date().toISOString() });
     } catch(e) { console.error('Live state clear error:', e); }
 }
 
@@ -240,7 +240,7 @@ async function deleteSavedMatchRows() {
     for (const r of rows) {
         await r.done;
         if (r.ids.length > 0) {
-            const { error } = await supa.from(r.table).delete().in('id', r.ids);
+            const { error } = await fcDb.from(r.table).delete().in('id', r.ids);
             if (error) console.error('Undo: could not remove saved match rows:', error.message);
         }
     }
@@ -278,7 +278,7 @@ function saveBotTrainingResult(winnerTeamIdx) {
     const saved = { table: 'training_results', ids: [], done: null };
     saved.done = (async () => {
         try {
-            const { data, error } = await supa.from('training_results').insert([row]).select('id');
+            const { data, error } = await fcDb.from('training_results').insert([row]).select('id');
             if (error) throw error;
             saved.ids = (data || []).map(r => r.id);
         } catch (e) { console.error('Bot training save error:', e); }
@@ -1036,7 +1036,7 @@ async function dismissMatchModal() {
     }
     if (gameState.opponentType === 'online' && gameState.onlineGameId) {
         try {
-            await supa.from('online_games')
+            await fcDb.from('online_games')
                 .update({ status: 'finished', finished_at: new Date().toISOString() })
                 .eq('id', gameState.onlineGameId);
         } catch(e) { console.error('Online finish write error:', e); }

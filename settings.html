@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=82">
+    <link rel="stylesheet" href="desktop.css?v=83">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=82"></script>
+    <script src="shell.js?v=83"></script>
     <script src="game-effects.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -289,7 +289,7 @@
                 const ok = await showConfirm('Neuer Code', 'Der alte Code funktioniert danach nicht mehr. Du musst den neuen Code im Userscript eintragen.', '🎯');
                 if (!ok) return;
             }
-            const { data, error } = await supa.rpc('autodarts_link_create', { p_player_id: String(currentUser.player_id) });
+            const { data, error } = await supa.rpc('autodarts_link_create', { p_token: window.fcToken(), p_player_id: String(currentUser.player_id) });
             if (error || !data) {
                 msgEl.textContent = 'Fehler: ' + (error ? error.message : 'kein Code erhalten');
                 msgEl.style.color = 'var(--red)';
@@ -314,7 +314,7 @@
         async function deleteAutodartsLink() {
             const ok = await showConfirm('Verknüpfung lösen', 'Autodarts trägt danach keine Würfe mehr für dich ein.', '⚠️');
             if (!ok) return;
-            await supa.rpc('autodarts_link_delete', { p_player_id: String(currentUser.player_id) });
+            await supa.rpc('autodarts_link_delete', { p_token: window.fcToken(), p_player_id: String(currentUser.player_id) });
             document.getElementById('autodarts-token-wrap').style.display = 'none';
             loadAutodartsStatus();
         }
@@ -475,7 +475,7 @@
                     const { data: pub } = supa.storage.from('avatars').getPublicUrl(path);
                     const avatarUrl = pub.publicUrl + '?t=' + Date.now();
 
-                    const { error: dbErr } = await supa.from('players')
+                    const { error: dbErr } = await fcDb.from('players')
                         .update({ avatar_url: avatarUrl })
                         .eq('id', currentUser.player_id);
                     if (dbErr) throw dbErr;
@@ -490,7 +490,7 @@
             avatarRemoveEl.onclick = async () => {
                 const ok = await showConfirm('Profilbild entfernen', 'Dein Profilbild wirklich entfernen?');
                 if (!ok) return;
-                const { error } = await supa.from('players')
+                const { error } = await fcDb.from('players')
                     .update({ avatar_url: null })
                     .eq('id', currentUser.player_id);
                 if (error) return showAvatarMsg('Fehler: ' + error.message, 'var(--red)');
@@ -596,7 +596,7 @@
                 const reg = await navigator.serviceWorker.ready;
                 const sub = await reg.pushManager.getSubscription();
                 if (sub) await sub.unsubscribe();
-                await supa.from('push_subscriptions').delete().eq('user_id', currentUser.id);
+                await fcDb.from('push_subscriptions').delete().eq('user_id', currentUser.id);
                 showToast('Benachrichtigungen deaktiviert.', 'info');
             } else {
                 // Subscribe
@@ -607,7 +607,7 @@
                         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
                     });
                     const json   = sub.toJSON();
-                    const { error } = await supa.from('push_subscriptions').upsert([{
+                    const { error } = await fcDb.from('push_subscriptions').upsert([{
                         user_id:  currentUser.id,
                         endpoint: json.endpoint,
                         p256dh:   json.keys.p256dh,
@@ -625,7 +625,7 @@
 
         checkPushStatus();
     </script>
-    <script src="settings-desktop.js?v=82"></script>
+    <script src="settings-desktop.js?v=83"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

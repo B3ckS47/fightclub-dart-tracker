@@ -100,7 +100,7 @@
         // a player with this name (for example a guest) gets the login, else a new player is created
         let player = data.players.find(p => p.name.toLowerCase() === username.toLowerCase());
         if (!player) {
-            const { data: np, error } = await supa.from('players').insert([{ name: username }]).select('id, name, avatar_url').single();
+            const { data: np, error } = await fcDb.from('players').insert([{ name: username }]).select('id, name, avatar_url').single();
             if (error) { showToast('Fehler beim Anlegen des Spielers: ' + error.message, 'error'); return; }
             player = np; data.players.push(np);
         }

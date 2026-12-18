@@ -52,7 +52,7 @@
         clearTimeout(saveTimer);
         saveTimer = setTimeout(async () => {
             if (!local) {
-                const { error } = await supa.from('training_plans').upsert({
+                const { error } = await fcDb.from('training_plans').upsert({
                     player_id: me.player_id, week_start: iso(monday), items: plan.items, settings: plan.settings, updated_at: new Date().toISOString()
                 }, { onConflict: 'player_id,week_start' });
                 if (!error) return;
