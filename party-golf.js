@@ -197,9 +197,10 @@
         });
         const list = Object.values(best).sort((a, b) => a.score - b.score).slice(0, 8);
         const name = id => (members.find(m => String(m.id) === String(id)) || {}).name || '?';
+        const lbAv = id => { const m = members.find(x => String(x.id) === String(id)) || {}; return avatar(m.avatar_url, m.name || '?', 'pk-av--lb'); };
         const par = G.HOLES.slice(0, cfg.holes).reduce((s, h) => s + h.par, 0);
         el.innerHTML = list.length
-            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b><span>${esc(name(r.player_id))}<small>${toPar(r.score - par)}</small></span><b>${r.score} Schläge</b></li>`).join('')
+            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b>${lbAv(r.player_id)}<span>${esc(name(r.player_id))}<small>${toPar(r.score - par)}</small></span><b>${r.score} Schläge</b></li>`).join('')
             : '<li class="pv-muted">Auf dieser Länge und Stufe hat noch niemand gespielt.</li>';
     }
     const toPar = d => d === 0 ? 'genau Par' : d > 0 ? `${d} über Par` : `${-d} unter Par`;

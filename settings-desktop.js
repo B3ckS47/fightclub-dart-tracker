@@ -58,7 +58,7 @@
                 <section class="st-card sx-sec" id="sx-autodarts" aria-labelledby="sx-autodarts-h"><h2 id="sx-autodarts-h">Autodarts</h2>
                     <p class="st-note sx-intro">Mit Autodarts werden deine Darts automatisch erkannt und in FlightClub eingetragen, in allen Trainings, gegen den Bot und im Einzel gegen andere Spieler.</p>
                     ${row('Verknüpfung', 'Ein persönlicher Code verbindet dein Autodarts mit deinem Konto.', '<span class="sx-stack" id="sx-ad-link"></span>')}
-                    ${row('Autodarts-Rechner', 'IP-Adresse des Rechners mit Autodarts, auf diesem Rechner selbst <b>localhost</b>. Wird nur auf diesem Gerät gespeichert.', '<span class="sx-stack" id="sx-ad-host"></span>')}
+                    ${row('Autodarts-Rechner', 'IP-Adresse des Rechners mit Autodarts, auf diesem Rechner selbst <b>localhost</b>. Wird an deinem Konto gespeichert, <b>localhost</b> nur auf diesem Gerät.', '<span class="sx-stack" id="sx-ad-host"></span>')}
                     ${row('Punkteanzeige am Board', 'Großer Punktestand für einen Bildschirm am Board. Dort anmelden und die Anzeige öffnen, sie folgt deinem Spiel automatisch.', '<span class="sx-inline" id="sx-ad-board"></span>')}
                     ${row('Einrichtung', 'Einmalig am Rechner mit Autodarts.', '<span class="sx-stack" id="sx-ad-steps"></span>')}
                 </section>

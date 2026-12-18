@@ -175,8 +175,9 @@
         });
         const list = Object.values(best).sort((a, b) => a.score - b.score).slice(0, 8);
         const name = id => (members.find(m => String(m.id) === String(id)) || {}).name || '?';
+        const lbAv = id => { const m = members.find(x => String(x.id) === String(id)) || {}; return avatar(m.avatar_url, m.name || '?', 'pk-av--lb'); };
         el.innerHTML = list.length
-            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b><span>${esc(name(r.player_id))}</span><b>${r.score} Darts</b></li>`).join('')
+            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b>${lbAv(r.player_id)}<span>${esc(name(r.player_id))}</span><b>${r.score} Darts</b></li>`).join('')
             : '<li class="pv-muted">Noch niemand hat diese Flotte allein versenkt.</li>';
     }
 

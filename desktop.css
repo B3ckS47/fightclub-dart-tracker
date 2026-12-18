@@ -545,6 +545,16 @@ html.fc-home .dh { display: flex; }
 .dh-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; }
 .dh-kpis strong { display: block; font: 800 22px var(--font-display); font-stretch: 125%; color: var(--text-primary); }
 .dh-kpis span { font-size: 13px; color: var(--text-secondary); }
+.dh-last { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; font-size: 14px; color: var(--text-secondary); }
+.dh-last-head { font-size: 13px; }
+.dh-last-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dh-last-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto 44px; align-items: center; gap: 10px; min-width: 0; }
+.dh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dh-last-tag { text-align: center; justify-self: stretch; padding: 3px 6px; border-radius: 999px; font: 700 13px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dh-last-tag.is-win { background: var(--green-dim); color: var(--green); }
+.dh-last-tag.is-loss { background: var(--red-dim); color: var(--red); }
+.dh-last-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-weight: 600; }
+.dh-last-meta, .dh-last-day { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .dh-rank { display: flex; flex-direction: column; gap: 2px; }
 .dh-rank a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 10px; border-radius: 10px; color: var(--text-primary); text-decoration: none; }
 .dh-rank a:hover, .dh-rank a.is-me { background: var(--bg-element); }
@@ -582,6 +592,11 @@ html.fc-home .dh { display: flex; }
 .dh-cal strong { display: block; font: 900 22px/1 var(--font-display); font-stretch: 112%; }
 .dh-cal--blue { background: var(--fc-primary-soft); color: var(--fc-primary-text); }
 .dh-cal--signal, .dh-cal--live { background: var(--fc-signal-soft); color: var(--fc-signal-text); }
+/* appointment types, the same colours as on the Termine page (.tm) */
+.dh-cal--t1 { background: #E3E9FF; color: #2546D9; } .dh-cal--t2 { background: #FDE3E6; color: #B4233A; }
+.dh-cal--t3 { background: #FFF4D1; color: #7A5600; } .dh-cal--t4 { background: #F1E6FD; color: #7B3FB8; }
+[data-theme="dark"] .dh-cal--t1 { background: #1B2850; color: #B9C7FF; } [data-theme="dark"] .dh-cal--t2 { background: #3D1A22; color: #FF9AA6; }
+[data-theme="dark"] .dh-cal--t3 { background: #3A3214; color: #FFD666; } [data-theme="dark"] .dh-cal--t4 { background: #2E1E46; color: #D3B0FF; }
 .dh-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dh-row-main strong { font-weight: 700; line-height: 1.25; }
 .dh-row-main small { font-size: 14px; line-height: 1.35; color: var(--text-secondary); }

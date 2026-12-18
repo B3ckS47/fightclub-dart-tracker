@@ -163,14 +163,20 @@
         const el = $('pm-lb');
         if (!el) return;
         if (rows === null) { el.innerHTML = '<li class="pv-muted">Die Bestenliste startet, sobald die Datenbank eingerichtet ist.</li>'; return; }
-        const runs = {};
+        const runs = {}, crewOf = {};
         rows.filter(r => r.won && r.level === cfg.level && r.meta).forEach(r => {
             const k = r.meta.run || r.id;
             if (!runs[k]) runs[k] = r;
+            (crewOf[k] = crewOf[k] || []).push(r.player_id);
         });
+        // the crew's pictures, overlapping, at most three
+        const lbAvs = r => {
+            const ids = [...new Set(crewOf[r.meta.run || r.id] || [r.player_id])].slice(0, 3);
+            return `<span class="pk-avs">${ids.map(id => { const m = members.find(x => String(x.id) === String(id)) || {}; return avatar(m.avatar_url, m.name || '?', 'pk-av--lb'); }).join('')}</span>`;
+        };
         const list = Object.values(runs).sort((a, b) => a.score - b.score || (b.meta.shields || 0) - (a.meta.shields || 0)).slice(0, 8);
         el.innerHTML = list.length
-            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b><span>${esc((r.meta.crew || []).join(', '))}</span><b>${r.score} Darts</b></li>`).join('')
+            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b>${lbAvs(r)}<span>${esc((r.meta.crew || []).join(', '))}</span><b>${r.score} Darts</b></li>`).join('')
             : '<li class="pv-muted">Noch hat niemand die Erde auf dieser Stufe gerettet.</li>';
     }
 

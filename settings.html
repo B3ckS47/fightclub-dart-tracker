@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=83">
+    <link rel="stylesheet" href="desktop.css?v=84">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=83"></script>
+    <script src="shell.js?v=84"></script>
     <script src="game-effects.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -138,7 +138,7 @@
             <h3 class="section-label" style="margin-top:12px;">Autodarts-Rechner</h3>
             <p class="muted-text" style="font-size:0.8rem; margin:4px 0 8px;">
                 IP-Adresse des Rechners, auf dem Autodarts läuft – auf diesem Rechner selbst einfach <strong>localhost</strong>.
-                Wird nur auf diesem Gerät gespeichert.
+                Wird an deinem Konto gespeichert (localhost nur auf diesem Gerät).
             </p>
             <div style="display:flex; gap:8px;">
                 <input type="text" id="autodarts-host" class="input-field" placeholder="z. B. 192.168.0.157"
@@ -353,7 +353,22 @@
             } catch (e) { /* storage unavailable – still usable for this visit */ }
             input.value = host ? host.replace(/:3180$/, '') : '';
             showAutodartsHostMsg(host ? 'Gespeichert · http://' + host : '');
+            saveAutodartsHostToAccount(host);
             return host;
+        }
+
+        // The address is also kept with the account (sql/einstellungen.sql), so
+        // it survives a browser that forgets its data. "localhost" means "this
+        // computer" and would be wrong on every other device — it stays local.
+        const isLocalHost = h => /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(h || '');
+        let _accountHost = null;   // last value known to be on the account
+        async function saveAutodartsHostToAccount(host) {
+            if (isLocalHost(host) || host === _accountHost) return;
+            try {
+                const { error } = await supa.rpc('app_settings_set', { p_token: window.fcToken(), p_settings: { autodarts_host: host || '' } });
+                if (error) throw error;
+                _accountHost = host;
+            } catch (e) { console.warn('Autodarts-Adresse nicht am Konto gespeichert:', e.message || e); }
         }
 
         function openAutodartsBoard() {
@@ -375,6 +390,17 @@
                 input.value = saved.replace(/:3180$/, '');
                 showAutodartsHostMsg('Gespeichert · http://' + saved);
             }
+            // nothing on this device: take the address from the account
+            supa.rpc('app_settings_get', { p_token: window.fcToken() }).then(({ data, error }) => {
+                if (error || !data) return;
+                _accountHost = data.autodarts_host || '';
+                // saved on this device before the account knew it: hand it over
+                if (saved && !isLocalHost(saved) && saved !== _accountHost) { saveAutodartsHostToAccount(saved); return; }
+                if (saved || !_accountHost || input.value.trim()) return;
+                try { localStorage.setItem(AUTODARTS_HOST_KEY, _accountHost); } catch (e) {}
+                input.value = _accountHost.replace(/:3180$/, '');
+                showAutodartsHostMsg('Gespeichert · http://' + _accountHost);
+            }).catch(() => {});
             input.addEventListener('change', saveAutodartsHost);
             input.addEventListener('keydown', e => { if (e.key === 'Enter') openAutodartsBoard(); });
         })();
@@ -625,7 +651,7 @@
 
         checkPushStatus();
     </script>
-    <script src="settings-desktop.js?v=83"></script>
+    <script src="settings-desktop.js?v=84"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')

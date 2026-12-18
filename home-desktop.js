@@ -65,7 +65,7 @@
     async function form(user) {
         const box = $('dh-form-body');
         const { data, error } = await supa.from('game_history')
-            .select('avg_game, is_win, one_eighties, highest_finish, created_at')
+            .select('avg_game, is_win, one_eighties, highest_finish, created_at, opponent_name, legs_won, legs_lost')
             .eq('player_id', user.player_id)
             .order('created_at', { ascending: false })
             .limit(500);
@@ -93,6 +93,34 @@
                 <div><strong>${Math.round(wins / data.length * 100)} %</strong><span>Siege</span></div>
                 <div><strong>${t80}</strong><span>180er</span></div>
                 <div><strong>${best || '–'}</strong><span>Höchstes Finish</span></div>
+            </div>
+            ${lastGames(data.slice(0, 3))}`;
+    }
+
+    // The three most recent official games: result, legs, opponent, average, day
+    function lastGames(list) {
+        const today = new Date();
+        const yday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+        const dayOf = iso => {
+            const d = new Date(iso);
+            return d.toDateString() === today.toDateString() ? 'heute'
+                : d.toDateString() === yday.toDateString() ? 'gestern'
+                : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+        };
+        const row = g => {
+            const legs = g.legs_won != null && g.legs_lost != null ? `${g.legs_won}:${g.legs_lost}` : '';
+            const res = g.is_win ? 'Sieg' : 'Niederlage';
+            // colour says win or loss, the legs say by how much
+            return `<li>
+                    <span class="dh-last-tag ${g.is_win ? 'is-win' : 'is-loss'}" title="${res}">${legs ? `<span class="dh-sr">${res} </span>${legs}` : res}</span>
+                    <span class="dh-last-what">${g.opponent_name ? `gegen ${esc(g.opponent_name)}` : 'Offizielles Spiel'}</span>
+                    <span class="dh-last-meta">Ø ${fmt1(g.avg_game || 0)}</span>
+                    <span class="dh-last-day">${dayOf(g.created_at)}</span>
+                </li>`;
+        };
+        return `<div class="dh-last">
+                <div class="dh-last-head">Letzte Spiele</div>
+                <ul class="dh-last-list">${list.map(row).join('')}</ul>
             </div>`;
     }
 
@@ -116,10 +144,13 @@
                     avg: n ? h.reduce((s, r) => s + (r.avg_game || 0), 0) / n : 0
                 };
             }).filter(r => r.n > 0)
-              .sort((a, b) => b.win - a.win || b.avg - a.avg)
-              .slice(0, 5);
+              .sort((a, b) => b.win - a.win || b.avg - a.avg);
             if (rows.length === 0) { box.innerHTML = '<p class="dh-empty">Noch keine Spiele im Verein.</p>'; return; }
-            box.innerHTML = rows.map((r, i) => `
+            // Five places around your own: two above and two below, more on one
+            // side at the top or bottom of the table. Without a place: the top five.
+            const mine = rows.findIndex(r => String(r.id) === String(user.player_id));
+            const from = mine < 0 ? 0 : Math.max(0, Math.min(mine - 2, rows.length - 5));
+            box.innerHTML = rows.slice(from, from + 5).map((r, j) => ({ r, i: from + j })).map(({ r, i }) => `
                 <a href="player-profile.html?id=${encodeURIComponent(r.id)}"${String(r.id) === String(user.player_id) ? ' class="is-me"' : ''}>
                     <b>${i + 1}</b>${avatar(r.name, r.avatar, i)}
                     <span><strong>${esc(r.name)}</strong><small>Ø ${fmt1(r.avg)} in ${r.n} Spielen</small></span>
@@ -134,10 +165,11 @@
     // three appointments with your vote. Live games and online invites from
     // index.html keep landing in #dh-next-slot above this list.
     const TYPES = {
-        Training:   { label: 'Training', tone: 'blue' },
-        Gameday:    { label: 'Spieltag', tone: 'signal' },
-        Tournament: { label: 'Turnier',  tone: 'signal' },
-        Event:      { label: 'Event',    tone: 'grey' }
+        // same colours as on the Termine page (tm-t1 … tm-t4)
+        Training:   { label: 'Training', tone: 't1' },
+        Gameday:    { label: 'Spieltag', tone: 't2' },
+        Tournament: { label: 'Turnier',  tone: 't3' },
+        Event:      { label: 'Event',    tone: 't4' }
     };
     const startOf = a => new Date(a.start_time || a.date);
     const endOf = a => {

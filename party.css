@@ -163,7 +163,10 @@ a.py-game:focus-visible { outline: 3px solid var(--fc-primary, #2546D9); outline
 .is-ok { color: var(--pv-ok); }
 .is-bad { color: var(--pv-bad); }
 .pv-lb { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.pv-lb li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 15px; }
+.pv-lb li { display: grid; grid-template-columns: 28px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 15px; }
+.pv-lb li .pk-av.pk-av--lb { display: grid; width: 30px; height: 30px; font-size: 11px; }
+.pv-lb li .pk-avs { display: flex; flex-direction: row; min-width: 70px; }
+.pk-avs .pk-av + .pk-av { margin-left: -10px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
 .pv-lb li.pv-muted { display: block; }
 .pv-lb li span { display: flex; flex-direction: column; }
 .pv-lb small { font-size: 12px; color: var(--pv-dim); }

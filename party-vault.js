@@ -164,9 +164,10 @@
         });
         const list = Object.values(best).sort((a, b) => a.time_ms - b.time_ms).slice(0, 8);
         const name = id => (members.find(m => String(m.id) === String(id)) || {}).name || '?';
+        const lbAv = id => { const m = members.find(x => String(x.id) === String(id)) || {}; return avatar(m.avatar_url, m.name || '?', 'pk-av--lb'); };
         const mode = r => r.mode === 'battle' ? 'im Duell' : r.mode === 'solo' ? 'allein' : 'als Crew';
         el.innerHTML = list.length
-            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b><span>${esc(name(r.player_id))}<small>${mode(r)}</small></span><b>${P.clock(r.time_ms)}</b></li>`).join('')
+            ? list.map((r, i) => `<li><b class="pv-rank">${i + 1}</b>${lbAv(r.player_id)}<span>${esc(name(r.player_id))}<small>${mode(r)}</small></span><b>${P.clock(r.time_ms)}</b></li>`).join('')
             : '<li class="pv-muted">Noch kein Tresor auf dieser Stufe geknackt. Ihr könnt die Ersten sein.</li>';
     }
 
