@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=84">
+    <link rel="stylesheet" href="desktop.css?v=85">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=84"></script>
+    <script src="shell.js?v=85"></script>
     <script src="game-effects.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -491,20 +491,26 @@
                 showAvatarMsg('Bild wird hochgeladen…', 'var(--text-secondary)');
                 try {
                     const blob = await cropToSquareJpeg(file, 480);
-                    const path = `${currentUser.player_id}.jpg`;
+                    // The database hands out a fresh file name for your own player
+                    // and lets you remove the old picture (sql/profilbilder.sql)
+                    const { data: ticket, error: tErr } = await supa.rpc('avatar_ticket', { p_token: window.fcToken(), p_upload: true });
+                    if (tErr) throw tErr;
+                    const path = ticket.path;
 
                     const { error: upErr } = await supa.storage
                         .from('avatars')
-                        .upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+                        .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
                     if (upErr) throw upErr;
 
                     const { data: pub } = supa.storage.from('avatars').getPublicUrl(path);
-                    const avatarUrl = pub.publicUrl + '?t=' + Date.now();
+                    const avatarUrl = pub.publicUrl;
 
                     const { error: dbErr } = await fcDb.from('players')
                         .update({ avatar_url: avatarUrl })
                         .eq('id', currentUser.player_id);
                     if (dbErr) throw dbErr;
+                    // the previous picture is no longer used
+                    if (ticket.old && ticket.old.length) supa.storage.from('avatars').remove(ticket.old).catch(() => {});
 
                     renderAvatar(avatarUrl);
                     showAvatarMsg('Profilbild aktualisiert!', 'var(--green)');
@@ -516,11 +522,13 @@
             avatarRemoveEl.onclick = async () => {
                 const ok = await showConfirm('Profilbild entfernen', 'Dein Profilbild wirklich entfernen?');
                 if (!ok) return;
+                const { data: ticket, error: tErr } = await supa.rpc('avatar_ticket', { p_token: window.fcToken(), p_upload: false });
+                if (tErr) return showAvatarMsg('Fehler: ' + tErr.message, 'var(--red)');
                 const { error } = await fcDb.from('players')
                     .update({ avatar_url: null })
                     .eq('id', currentUser.player_id);
                 if (error) return showAvatarMsg('Fehler: ' + error.message, 'var(--red)');
-                await supa.storage.from('avatars').remove([`${currentUser.player_id}.jpg`]);
+                if (ticket.old && ticket.old.length) await supa.storage.from('avatars').remove(ticket.old);
                 renderAvatar(null);
                 showAvatarMsg('Profilbild entfernt.', 'var(--green)');
             };
@@ -651,7 +659,7 @@
 
         checkPushStatus();
     </script>
-    <script src="settings-desktop.js?v=84"></script>
+    <script src="settings-desktop.js?v=85"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
