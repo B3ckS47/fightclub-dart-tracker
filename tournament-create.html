@@ -8,13 +8,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=81">
+    <link rel="stylesheet" href="desktop.css?v=82">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=81"></script>
+    <script src="shell.js?v=82"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -222,7 +222,7 @@
         <div id="create-error" class="tourn-error" style="display:none;"></div>
 
         <!-- Submit -->
-        <button class="btn btn-primary btn-full btn-lg" onclick="createTournament()">Turnier erstellen</button>
+        <button class="btn btn-primary btn-full btn-lg" id="create-tourn-btn" onclick="createTournament()">Turnier erstellen</button>
 
     </div>
 
@@ -637,7 +637,7 @@
                 });
             }
 
-            const { data: r1data } = await supa
+            const { data: r1data } = await fcDb
                 .from('tournament_matches')
                 .insert(matchRows)
                 .select('id, match_number, p1_id, p2_id');
@@ -645,7 +645,7 @@
             let prevRound = r1data;
             for (const m of prevRound) {
                 if (m.p2_id === null) {
-                    await supa.from('tournament_matches').update({
+                    await fcDb.from('tournament_matches').update({
                         winner_id: m.p1_id,
                         status:    'done'
                     }).eq('id', m.id);
@@ -667,14 +667,14 @@
                         status:        'pending'
                     });
                 }
-                const { data: nextData } = await supa
+                const { data: nextData } = await fcDb
                     .from('tournament_matches')
                     .insert(nextRows)
                     .select('id, match_number');
 
                 for (let i = 0; i < currentRound.length; i++) {
                     const nextMatch = nextData[Math.floor(i / 2)];
-                    await supa.from('tournament_matches')
+                    await fcDb.from('tournament_matches')
                         .update({ next_match_id: nextMatch.id })
                         .eq('id', currentRound[i].id);
                 }
@@ -684,7 +684,7 @@
                     if (m.p2_id === null) {
                         const nextMatch = nextData[Math.floor(i / 2)];
                         const field = i % 2 === 0 ? 'p1_id' : 'p2_id';
-                        await supa.from('tournament_matches')
+                        await fcDb.from('tournament_matches')
                             .update({ [field]: m.p1_id })
                             .eq('id', nextMatch.id);
                     }
@@ -726,15 +726,15 @@
                     status:        'done'
                 });
 
-                const { data: created } = await supa.from('tournament_matches').insert(matchRows).select('id, p1_id, p2_id, status');
+                const { data: created } = await fcDb.from('tournament_matches').insert(matchRows).select('id, p1_id, p2_id, status');
                 if (instant) await reserveInstantPlayers(created);
 
                 // Immediately credit the bye recipient: wins +1, bye_count +1
-                await supa.from('tournament_participants')
+                await fcDb.from('tournament_participants')
                     .update({ wins: 1, bye_count: 1 })
                     .eq('id', byeParticipantId);
             } else {
-                const { data: created } = await supa.from('tournament_matches').insert(matchRows).select('id, p1_id, p2_id, status');
+                const { data: created } = await fcDb.from('tournament_matches').insert(matchRows).select('id, p1_id, p2_id, status');
                 if (instant) await reserveInstantPlayers(created);
             }
         }
@@ -744,12 +744,32 @@
         async function reserveInstantPlayers(created) {
             await Promise.all((created || [])
                 .filter(m => m.status === 'pending' && m.p1_id && m.p2_id)
-                .map(m => supa.from('tournament_participants').update({ in_match: m.id }).in('id', [m.p1_id, m.p2_id])));
+                .map(m => fcDb.from('tournament_participants').update({ in_match: m.id }).in('id', [m.p1_id, m.p2_id])));
         }
 
         // ── CREATE ──
 
+        // A second tap while the first one is still saving would create the
+        // tournament twice — and leave a half-made one behind when the page
+        // moves on. One creation at a time; the button is free again on errors.
+        let _creating = false, _leaving = false;
         async function createTournament() {
+            if (_creating) return;
+            _creating = true;
+            const btn = document.getElementById('create-tourn-btn');
+            if (btn) btn.disabled = true;
+            try {
+                await createTournamentOnce();
+            } finally {
+                // stays locked once the page moves on to the new tournament
+                if (!_leaving) {
+                    _creating = false;
+                    if (btn) btn.disabled = false;
+                }
+            }
+        }
+
+        async function createTournamentOnce() {
             const name = document.getElementById('tourn-name').value.trim();
             if (!name) { showError('Bitte einen Turniernamen eingeben.'); return; }
 
@@ -793,7 +813,7 @@
             }
 
             // Create tournament record
-            const { data: tourn, error: tErr } = await supa
+            const { data: tourn, error: tErr } = await fcDb
                 .from('tournaments')
                 .insert([{
                     name,
@@ -826,12 +846,17 @@
                 } : {})
             }));
 
-            const { data: partData, error: pErr } = await supa
+            const { data: partData, error: pErr } = await fcDb
                 .from('tournament_participants')
                 .insert(partRows)
                 .select('id, name, seed, player_id');
 
-            if (pErr || !partData) { showError('Fehler beim Speichern der Teilnehmer.'); return; }
+            if (pErr || !partData) {
+                // don't leave an empty "running" tournament behind
+                await fcDb.from('tournaments').delete().eq('id', tournId);
+                showError('Fehler beim Speichern der Teilnehmer.');
+                return;
+            }
 
             const sortedIds = partData.sort((a, b) => a.seed - b.seed).map(p => p.id);
 
@@ -843,7 +868,7 @@
                 await generateBountyRound(tournId, sortedIds, 1);
                 const bountyAmount = parseFloat(document.getElementById('bounty-amount').value);
                 // Store bounty settings on tournament record
-                await supa.from('tournaments').update({
+                await fcDb.from('tournaments').update({
                     initial_lives:  parseInt(document.getElementById('bounty-lives').value),
                     initial_bounty: bountyAmount
                 }).eq('id', tournId);
@@ -863,6 +888,7 @@
                 }
             }
 
+            _leaving = true;
             window.location.href = `tournament-view.html?id=${tournId}`;
         }
 
@@ -897,7 +923,7 @@
                 });
             }
 
-            await supa.from('tournament_matches').insert(rows);
+            await fcDb.from('tournament_matches').insert(rows);
         }
 
 

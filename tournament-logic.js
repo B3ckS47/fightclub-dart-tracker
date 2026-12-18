@@ -37,7 +37,7 @@ async function saveTournamentResult(winnerName, ctx = tournamentCtxFromUrl()) {
 
         // Claim the result: only the first writer gets the row back. A double tap or a
         // second device stops here instead of advancing the tournament twice.
-        const { data: claimed, error: claimError } = await supa.from('tournament_matches')
+        const { data: claimed, error: claimError } = await fcDb.from('tournament_matches')
             .update({
                 winner_id: winnerId, loser_id: loserId, status: 'done',
                 // instant pairing pairs whoever has waited longest — needs the finishing time
@@ -111,7 +111,7 @@ async function roundExists(tournId, round, bracket) {
 }
 
 async function insertRoundOnce(rows) {
-    const { error } = await supa.from('tournament_matches').insert(rows);
+    const { error } = await fcDb.from('tournament_matches').insert(rows);
     if (error) {
         if (error.code !== '23505') console.error('[Tournament] Round insert error:', error.message);
         return false;
@@ -139,7 +139,7 @@ async function advanceKO(winnerId, loserId, thisMatch, ctx) {
 
     // No next match = this was the final: the tournament is over
     if (!nextMatchId) {
-        await supa.from('tournaments').update({
+        await fcDb.from('tournaments').update({
             status:       'finished',
             winner_id:    winnerId,
             runner_up_id: loserId,
@@ -152,7 +152,7 @@ async function advanceKO(winnerId, loserId, thisMatch, ctx) {
     // creation uses for byes), so two feeder matches finishing together can't
     // overwrite each other's slot.
     const field = thisMatch.match_number % 2 === 1 ? 'p1_id' : 'p2_id';
-    await supa.from('tournament_matches').update({ [field]: winnerId }).eq('id', nextMatchId);
+    await fcDb.from('tournament_matches').update({ [field]: winnerId }).eq('id', nextMatchId);
 }
 
 async function advanceSwiss(winnerId, loserId, thisMatch, ctx) {
@@ -160,7 +160,7 @@ async function advanceSwiss(winnerId, loserId, thisMatch, ctx) {
     try {
         // Final match — close tournament directly
         if (thisMatch.bracket === 'final') {
-            await supa.from('tournaments').update({
+            await fcDb.from('tournaments').update({
                 status:       'finished',
                 winner_id:    winnerId,
                 runner_up_id: loserId,
@@ -183,10 +183,10 @@ async function advanceSwiss(winnerId, loserId, thisMatch, ctx) {
 
         // 2. Update records
         await Promise.all([
-            supa.from('tournament_participants')
+            fcDb.from('tournament_participants')
                 .update({ wins: (winnerPart.wins || 0) + 1 })
                 .eq('id', winnerId),
-            supa.from('tournament_participants')
+            fcDb.from('tournament_participants')
                 .update({ losses: (loserPart.losses || 0) + 1 })
                 .eq('id', loserId)
         ]);
@@ -280,7 +280,7 @@ async function advanceSwiss(winnerId, loserId, thisMatch, ctx) {
 
             // Only the run that created the round credits the bye
             if (byePlayer) {
-                await supa.from('tournament_participants')
+                await fcDb.from('tournament_participants')
                     .update({ bye_count: (byePlayer.bye_count || 0) + 1, wins: (byePlayer.wins || 0) + 1 })
                     .eq('id', byePlayer.id);
             }
@@ -374,7 +374,7 @@ async function createInstantMatch(tournId, aId, bId, bracket) {
             : 1 + Math.max(played(aId), played(bId));
         // highest number + 1 (not the count: a withdrawn match leaves a gap that would collide)
         const number = 1 + Math.max(0, ...rows.filter(m => m.round === round && m.bracket === bracket).map(m => m.match_number));
-        const { error } = await supa.from('tournament_matches').insert([{
+        const { error } = await fcDb.from('tournament_matches').insert([{
             id, tournament_id: tournId, round, match_number: number, bracket,
             p1_id: aId, p2_id: bId, status: 'pending'
         }]);
@@ -384,16 +384,16 @@ async function createInstantMatch(tournId, aId, bId, bracket) {
     }
     if (!inserted) return false;
 
-    const { data: got, error: reserveError } = await supa.from('tournament_participants')
+    const { data: got, error: reserveError } = await fcDb.from('tournament_participants')
         .update({ in_match: id })
         .in('id', [aId, bId])
         .is('in_match', null)
         .select('id');
     if (reserveError || !got || got.length !== 2) {
         if (got && got.length) {
-            await supa.from('tournament_participants').update({ in_match: null }).in('id', got.map(r => r.id)).eq('in_match', id);
+            await fcDb.from('tournament_participants').update({ in_match: null }).in('id', got.map(r => r.id)).eq('in_match', id);
         }
-        await supa.from('tournament_matches').delete().eq('id', id);
+        await fcDb.from('tournament_matches').delete().eq('id', id);
         return false;
     }
     return true;
@@ -413,7 +413,7 @@ async function pairFreePlayers(tournId) {
         // Reservations of matches that are over (or gone) would block the player for good
         const pendingIds = new Set(ms.filter(m => m.status === 'pending').map(m => m.id));
         const stale = parts.filter(p => p.in_match && !pendingIds.has(p.in_match)).map(p => p.id);
-        if (stale.length) await supa.from('tournament_participants').update({ in_match: null }).in('id', stale);
+        if (stale.length) await fcDb.from('tournament_participants').update({ in_match: null }).in('id', stale);
 
         const plan = planInstantPairs(parts, ms);
         let created = 0, failed = 0;
@@ -433,7 +433,7 @@ async function advanceSwissInstant(winnerId, loserId, thisMatch, ctx) {
     const { tournId } = ctx;
     try {
         if (thisMatch.bracket === 'final') {
-            await supa.from('tournaments').update({
+            await fcDb.from('tournaments').update({
                 status:       'finished',
                 winner_id:    winnerId,
                 runner_up_id: loserId,
@@ -450,12 +450,12 @@ async function advanceSwissInstant(winnerId, loserId, thisMatch, ctx) {
         const winnerPart = (parts || []).find(p => p.id === winnerId);
         const loserPart  = (parts || []).find(p => p.id === loserId);
         await Promise.all([
-            supa.from('tournament_participants')
+            fcDb.from('tournament_participants')
                 .update({ wins: ((winnerPart && winnerPart.wins) || 0) + 1 }).eq('id', winnerId),
-            supa.from('tournament_participants')
+            fcDb.from('tournament_participants')
                 .update({ losses: ((loserPart && loserPart.losses) || 0) + 1 }).eq('id', loserId)
         ]);
-        await supa.from('tournament_participants').update({ in_match: null })
+        await fcDb.from('tournament_participants').update({ in_match: null })
             .in('id', [winnerId, loserId]).eq('in_match', ctx.matchId);
 
         await pairFreePlayers(tournId);
@@ -489,7 +489,7 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
 
         if (loserNewLives > 0) {
             // Loser still has lives — just deduct one, no bounty transfer
-            await supa.from('tournament_participants')
+            await fcDb.from('tournament_participants')
                 .update({ lives: loserNewLives })
                 .eq('id', loserId);
 
@@ -498,10 +498,10 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
             const totalPayout = Math.round((winnerBounty + loserBounty) * 100) / 100;
 
             await Promise.all([
-                supa.from('tournament_participants')
+                fcDb.from('tournament_participants')
                     .update({ lives: 0, bounty: 0 })
                     .eq('id', loserId),
-                supa.from('tournament_participants')
+                fcDb.from('tournament_participants')
                     .update({ bounty: 0 })
                     .eq('id', winnerId)
             ]);
@@ -517,7 +517,7 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
                 }]);
             }
 
-            await supa.from('tournaments').update({
+            await fcDb.from('tournaments').update({
                 status:      'finished',
                 winner_id:   winner.id,
                 finished_at: new Date().toISOString()
@@ -531,10 +531,10 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
             const winnerNewBounty = Math.round((winnerBounty + halfToBounty) * 100) / 100;
 
             await Promise.all([
-                supa.from('tournament_participants')
+                fcDb.from('tournament_participants')
                     .update({ lives: 0, bounty: 0 })
                     .eq('id', loserId),
-                supa.from('tournament_participants')
+                fcDb.from('tournament_participants')
                     .update({ bounty: winnerNewBounty })
                     .eq('id', winnerId)
             ]);
@@ -563,7 +563,7 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
 
         // 3. If only 1 alive and we didn't catch isFinal above (edge case), finalize
         if (alive.length === 1) {
-            await supa.from('tournaments').update({
+            await fcDb.from('tournaments').update({
                 status:      'finished',
                 winner_id:   alive[0].id,
                 finished_at: new Date().toISOString()
@@ -649,7 +649,7 @@ async function swissThirdIdOf(tournId) {
 async function saveThirdPlace(tournId) {
     try {
         const thirdId = await swissThirdIdOf(tournId);
-        if (thirdId) await supa.from('tournaments').update({ third_id: thirdId }).eq('id', tournId);
+        if (thirdId) await fcDb.from('tournaments').update({ third_id: thirdId }).eq('id', tournId);
     } catch (e) { console.warn('[Tournament] third place not saved:', e); }
 }
 
@@ -657,10 +657,10 @@ async function saveThirdPlace(tournId) {
 // Returns null on success, otherwise the error message.
 async function deleteTournamentCascade(tournId) {
     for (const table of ['tournament_matches', 'tournament_participants']) {
-        const { error } = await supa.from(table).delete().eq('tournament_id', tournId);
+        const { error } = await fcDb.from(table).delete().eq('tournament_id', tournId);
         if (error) return error.message;
     }
-    const { error } = await supa.from('tournaments').delete().eq('id', tournId);
+    const { error } = await fcDb.from('tournaments').delete().eq('id', tournId);
     return error ? error.message : null;
 }
 

@@ -267,6 +267,46 @@
         remove: id => supa.rpc('appt_delete', { p_token: window.fcToken(), p_id: String(id) })
     };
 
+    // Writes to shared tables go through one checked database function
+    // (fc_write, sql/turniere.sql). fcDb.from(table) is used like
+    // supa.from(table) for writing: insert / update / delete, filtered with
+    // eq / neq / in / is, optionally followed by select / single / maybeSingle.
+    // Reading stays with supa.from(...).
+    window.fcDb = {
+        from(table) {
+            const q = { op: null, values: null, filters: [], returning: false, one: null };
+            const run = async () => {
+                const { data, error } = await supa.rpc('fc_write', {
+                    p_token: window.fcToken(), p_table: table, p_op: q.op,
+                    p_values: q.values, p_filters: q.filters, p_returning: q.returning
+                });
+                if (error) return { data: null, error };
+                if (q.one === 'single') {
+                    return data && data.length === 1
+                        ? { data: data[0], error: null }
+                        : { data: null, error: { message: 'Es wurde nicht genau ein Eintrag geschrieben.', code: 'PGRST116' } };
+                }
+                if (q.one === 'maybe') return { data: (data && data[0]) || null, error: null };
+                return { data: q.returning ? (data || []) : null, error: null };
+            };
+            const b = {
+                insert(rows) { q.op = 'insert'; q.values = Array.isArray(rows) ? rows : [rows]; return b; },
+                update(fields) { q.op = 'update'; q.values = fields; return b; },
+                delete() { q.op = 'delete'; return b; },
+                eq(c, v) { q.filters.push({ c, o: 'eq', v }); return b; },
+                neq(c, v) { q.filters.push({ c, o: 'neq', v }); return b; },
+                in(c, v) { q.filters.push({ c, o: 'in', v }); return b; },
+                is(c, v) { q.filters.push({ c, o: 'is', v }); return b; },
+                // the whole rows come back; callers only read the columns they asked for
+                select() { q.returning = true; return b; },
+                single() { q.returning = true; q.one = 'single'; return b; },
+                maybeSingle() { q.returning = true; q.one = 'maybe'; return b; },
+                then(ok, fail) { return run().then(ok, fail); }
+            };
+            return b;
+        }
+    };
+
     // session key for protected actions (admin, password)
     window.fcToken = function () {
         try { return JSON.parse(window.fcGetUser() || '{}').token || null; } catch (e) { return null; }
