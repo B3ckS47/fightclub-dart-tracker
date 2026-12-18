@@ -118,7 +118,7 @@
     }
     async function addReason(name, amount) {
         if (!name || !(amount > 0)) { showToast('Bitte Bezeichnung und Betrag eingeben.', 'info'); return; }
-        const { data: r, error } = await supa.from('fines_reasons').insert([{ name, amount }]).select('*').single();
+        const { data: r, error } = await fcFines.saveReason(null, name, amount);
         if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
         data.reasons.push(r || { id: Date.now(), name, amount });
         draw(); showToast(`„${name}“ hinzugefügt.`, 'success');
@@ -126,14 +126,14 @@
     async function setAmount(r, v) {
         const amount = parseFloat(String(v).replace(',', '.'));
         if (!(amount > 0)) { draw(); return; }
-        const { error } = await supa.from('fines_reasons').update({ amount }).eq('id', r.id);
+        const { error } = await fcFines.saveReason(r.id, null, amount);
         if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
         r.amount = amount; draw(); showToast(`${r.name}: ${eur(amount)}`, 'success');
     }
     async function delReason(r) {
         const ok = await showConfirm('Grund löschen', `„${r.name}“ wirklich löschen? Bereits gebuchte Strafen bleiben.`);
         if (!ok) return;
-        const { error } = await supa.from('fines_reasons').delete().eq('id', r.id);
+        const { error } = await fcFines.deleteReason(r.id);
         if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
         data.reasons = data.reasons.filter(x => x.id !== r.id); draw();
     }

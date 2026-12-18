@@ -507,7 +507,7 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
             ]);
 
             if (winner.player_id && totalPayout > 0) {
-                await supa.from('fines_ledger').insert([{
+                await fcFines.insert([{
                     player_id:  winner.player_id,
                     amount:     -totalPayout,
                     type:       'payment',
@@ -541,7 +541,7 @@ async function advanceBounty(winnerId, loserId, tourn, ctx) {
 
             // Winner gets 50% as direct Fines payment
             if (winner.player_id && halfToWinner > 0) {
-                await supa.from('fines_ledger').insert([{
+                await fcFines.insert([{
                     player_id:  winner.player_id,
                     amount:     -halfToWinner,
                     type:       'payment',

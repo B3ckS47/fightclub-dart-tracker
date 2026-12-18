@@ -67,15 +67,15 @@ async function insertFine(playerName, reason) {
     const player = players.find(p => p.name === playerName);
     if (!player) return null;
     try {
-        const { data } = await supa.from('fines_ledger').insert([{
+        const { data } = await fcFines.insert([{
             player_id:  player.id,
             amount:     reason.amount,
             type:       'fine',
             reason:     reason.name,
             note:       null,
             created_by: 'system'
-        }]).select('id').single();
-        return data ? data.id : null;
+        }]);
+        return data && data.length ? data[0] : null;
     } catch(e) { console.error('Fine insert error:', e); return null; }
 }
 
@@ -872,7 +872,7 @@ function undoMove() {
     // Delete any fines that were inserted during the undone turn
     const fineIds = lastSnapshot.fineIdsThisTurn || [];
     if (fineIds.length > 0) {
-        supa.from('fines_ledger').delete().in('id', fineIds)
+        fcFines.remove(fineIds)
             .then(() => {})
             .catch(e => console.error('Fine undo error:', e));
     }

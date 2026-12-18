@@ -139,7 +139,7 @@
         const btn = document.getElementById('fn-book');
         btn.disabled = true;
         const note = ((document.getElementById('fn-note') || {}).value || '').trim();
-        const { error } = await supa.from('fines_ledger').insert([{
+        const { error } = await fcFines.insert([{
             player_id: pid, amount: Math.abs(c.amount), type: 'fine', reason: c.name, note: note || null, created_by: currentUser.username
         }]);
         if (error) { showToast('Fehler: ' + error.message, 'error'); btn.disabled = false; return; }

@@ -238,6 +238,19 @@
         sessionStorage.removeItem('fc47_user');
     };
 
+    // Writes to the fines tables go through database functions that check
+    // the session key and the role (sql/strafenkasse.sql); reading stays
+    // direct. Each returns { data, error } like supabase.
+    window.fcFines = {
+        // rows: [{ player_id, amount, type, reason, note, created_by }] → data: list of new ids
+        insert: rows => supa.rpc('fines_insert', { p_token: window.fcToken(), p_rows: rows }),
+        // ids: list of entry ids → data: number deleted
+        remove: ids => supa.rpc('fines_delete', { p_token: window.fcToken(), p_ids: ids.map(String) }),
+        // id empty: new reason → data: the reason
+        saveReason: (id, name, amount) => supa.rpc('fines_reason_save', { p_token: window.fcToken(), p_id: id ? String(id) : null, p_name: name || null, p_amount: amount }),
+        deleteReason: id => supa.rpc('fines_reason_delete', { p_token: window.fcToken(), p_id: String(id) })
+    };
+
     // session key for protected actions (admin, password)
     window.fcToken = function () {
         try { return JSON.parse(window.fcGetUser() || '{}').token || null; } catch (e) { return null; }

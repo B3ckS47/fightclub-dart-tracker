@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=79">
+    <link rel="stylesheet" href="desktop.css?v=80">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=79"></script>
+    <script src="shell.js?v=80"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -498,7 +498,7 @@
             if (!amount || amount <= 0) return showMsg('Bitte einen gültigen Betrag eingeben.', 'var(--red)');
             if (!reason) return showMsg('Bitte einen Grund auswählen.', 'var(--red)');
 
-            const { error } = await supa.from('fines_ledger').insert([{
+            const { error } = await fcFines.insert([{
                 player_id:  detailPlayerId,
                 amount:     Math.abs(amount),
                 type:       'fine',
@@ -551,7 +551,7 @@
                 return;
             }
 
-            const { error } = await supa.from('fines_ledger').insert([{
+            const { error } = await fcFines.insert([{
                 player_id:  detailPlayerId,
                 amount:     -Math.abs(amount),   // payments are stored negative
                 type:       'payment',
@@ -718,7 +718,7 @@
             const ok = await showConfirm('Eintrag löschen', 'Diesen Eintrag wirklich löschen?');
             if (!ok) return;
             const removed = _entries.find(e => e.id === _currentEntryId);
-            const { error } = await supa.from('fines_ledger').delete().eq('id', _currentEntryId);
+            const { error } = await fcFines.remove([_currentEntryId]);
             if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
             closeEntrySheet();
             await loadLedger();
@@ -726,7 +726,7 @@
             // Re-insert the identical row (same id and timestamp) so it lands
             // back exactly where it was in the ledger.
             showUndoToast('Eintrag gelöscht.', async () => {
-                const { error: restoreError } = await supa.from('fines_ledger').insert([removed]);
+                const { error: restoreError } = await fcFines.insert([removed]);
                 if (restoreError) { showToast('Wiederherstellen fehlgeschlagen: ' + restoreError.message, 'error'); return; }
                 showToast('Eintrag wiederhergestellt.', 'success');
                 await loadLedger();
@@ -741,7 +741,7 @@
         }
         init();
     </script>
-    <script src="fines-detail-desktop.js?v=79"></script>
+    <script src="fines-detail-desktop.js?v=80"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
