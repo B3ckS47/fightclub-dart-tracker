@@ -573,7 +573,7 @@ async function castVote(appointmentId, vote) {
         vote:           vote,
         is_guest:       guest
     };
-    const { error } = await supa.from('appointment_votes').upsert(row, { onConflict: 'appointment_id,user_id' });
+    const { error } = await fcAppts.vote(appointmentId, vote);
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
     setLocalVote(row);
 }
@@ -633,7 +633,7 @@ async function submitGuests() {
         const g = allPlayers.find(p => p.id === id);
         return { appointment_id: _guestApptId, user_id: id, username: g ? g.name : '?', vote: 'yes', is_guest: true };
     });
-    const { error } = await supa.from('appointment_votes').upsert(rows, { onConflict: 'appointment_id,user_id' });
+    const { error } = await fcAppts.addGuests(_guestApptId, rows.map(r => r.user_id));
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
 
     _allVotesRaw = _allVotesRaw.filter(v => !(v.appointment_id === _guestApptId && rows.some(r => r.user_id === v.user_id)));
@@ -646,11 +646,7 @@ async function submitGuests() {
 // ── REMOVE GUEST VOTE ──
 async function removeGuestVote(appointmentId, guestId) {
     if (!currentUser) return;
-    const { error } = await supa
-        .from('appointment_votes')
-        .delete()
-        .eq('appointment_id', appointmentId)
-        .eq('user_id', guestId);
+    const { error } = await fcAppts.removeGuest(appointmentId, guestId);
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
     _allVotesRaw = _allVotesRaw.filter(v => !(v.appointment_id === appointmentId && v.user_id === guestId));
     renderAll();
@@ -692,7 +688,7 @@ async function saveAppointment() {
     };
 
     if (_editApptId) {
-        const { error } = await supa.from('appointments').update(fieldsFor(dateVal)).eq('id', _editApptId);
+        const { error } = await fcAppts.update(_editApptId, fieldsFor(dateVal));
         if (error) return fail('Fehler: ' + error.message);
         closeApptSheet();
         showToast('Termin gespeichert.', 'success');
@@ -706,12 +702,9 @@ async function saveAppointment() {
         if (!(count >= 2 && count <= REPEAT_MAX)) return fail(`Anzahl der Termine: 2 bis ${REPEAT_MAX}.`);
     }
 
-    const rows = seriesDates(dateVal, count).map(ds => ({
-        ...fieldsFor(ds),
-        status:     'upcoming',
-        created_by: currentUser.username
-    }));
-    const { error } = await supa.from('appointments').insert(rows);
+    // status and creator are set by the database
+    const rows = seriesDates(dateVal, count).map(fieldsFor);
+    const { error } = await fcAppts.create(rows);
     if (error) return fail('Fehler: ' + error.message);
 
     closeApptSheet();
@@ -724,9 +717,7 @@ async function endAppointmentNow(id) {
     const ok = await showConfirm('Termin beenden', `Diesen Termin jetzt frühzeitig beenden? Die Durchschnittsstrafe für Abwesende wird ${FINE_GRACE_MIN} Minuten nach dem Ende berechnet.`);
     if (!ok) return;
 
-    const { error } = await supa.from('appointments')
-        .update({ end_time: new Date().toISOString() })
-        .eq('id', id);
+    const { error } = await fcAppts.update(id, { end_time: new Date().toISOString() });
 
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
 
@@ -739,7 +730,7 @@ async function endAppointmentNow(id) {
 async function deleteAppointment(id) {
     const ok = await showConfirm('Termin löschen', 'Diesen Termin wirklich löschen?');
     if (!ok) return;
-    const { error } = await supa.from('appointments').delete().eq('id', id);
+    const { error } = await fcAppts.remove(id);
     if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
     closeApptSheet();
     showToast('Termin gelöscht.', 'success');

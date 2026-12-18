@@ -251,6 +251,22 @@
         deleteReason: id => supa.rpc('fines_reason_delete', { p_token: window.fcToken(), p_id: String(id) })
     };
 
+    // Appointments and votes are written only through database functions
+    // that check the session key and the role (sql/termine.sql); reading
+    // stays direct. Each returns { data, error } like supabase.
+    window.fcAppts = {
+        // own answer, 'yes' | 'no' → data: the saved vote
+        vote: (apptId, vote) => supa.rpc('appt_vote', { p_token: window.fcToken(), p_appointment_id: String(apptId), p_vote: vote }),
+        // players without membership as guests → data: list of new votes
+        addGuests: (apptId, playerIds) => supa.rpc('appt_guests_add', { p_token: window.fcToken(), p_appointment_id: String(apptId), p_player_ids: playerIds.map(String) }),
+        removeGuest: (apptId, guestId) => supa.rpc('appt_guest_remove', { p_token: window.fcToken(), p_appointment_id: String(apptId), p_guest_id: String(guestId) }),
+        // admins: rows [{ title, type, date, start_time, end_time, place, guest_visible }] → data: new appointments
+        create: rows => supa.rpc('appt_create', { p_token: window.fcToken(), p_rows: rows }),
+        // admins: only the fields that change → data: the appointment
+        update: (id, fields) => supa.rpc('appt_update', { p_token: window.fcToken(), p_id: String(id), p_fields: fields }),
+        remove: id => supa.rpc('appt_delete', { p_token: window.fcToken(), p_id: String(id) })
+    };
+
     // session key for protected actions (admin, password)
     window.fcToken = function () {
         try { return JSON.parse(window.fcGetUser() || '{}').token || null; } catch (e) { return null; }
