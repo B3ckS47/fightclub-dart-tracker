@@ -476,12 +476,17 @@ function startGlobalPresenceHeartbeat() {
     const me  = raw ? JSON.parse(raw) : null;
     if (!me) return;
 
+    // only while the page can be seen (a background tab or a locked phone is
+    // not "online" and would otherwise write to the database every minute);
+    // coming back to the page reports at once
     const beat = () => {
+        if (document.visibilityState !== 'visible') return;
         supa.from('app_users').update({ last_seen: new Date().toISOString() }).eq('id', me.id)
             .then(() => {}).catch(() => {});
     };
     beat();
     _presenceHeartbeatTimer = setInterval(beat, 60000);
+    document.addEventListener('visibilitychange', beat);
 }
 
 // Safe to call unconditionally at load time: on game.html, supa (from
