@@ -5,12 +5,14 @@
 //  - the highlights (best average, best finish, most 180s) when games were saved
 //  - every game in play order, grouped by round, with legs and averages
 //  - on the side every player's record and the way to the bracket
+// Phones and tablets (mobile.css) get it one below the other; on a phone
+// the games are a list instead of the table.
 // The page loads and links the saved games as before; this file draws its state
 // (T, parts, ms and linkGames()) after every render() of the page.
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('(max-width: 767px)');   // phone: the games as a list
     const esc = FcTn.esc;
     const fmt = n => Number(n).toFixed(2).replace('.', ',');
 
@@ -50,8 +52,7 @@
     }
     function draw() {
         const t = typeof T !== 'undefined' ? T : null;
-        document.documentElement.classList.toggle('fc-ts', mq.matches);
-        if (!mq.matches) return;
+        document.documentElement.classList.add('fc-ts');
         if (!t) { skeleton(ensure()); return; }
         document.title = `FlightClub · ${t.name}`;
 
@@ -169,12 +170,33 @@
                 + played.filter(m => m.round === r).map(m => gameRow(m, ++n)).join('')
                 + byes.filter(m => m.round === r).map(byeRow).join('')).join('');
         }
+        let phoneGames = '';
+        // phone: winner left, legs in the middle, loser right, averages below the names
+        if (mq.matches && (played.length || byes.length)) {
+            const pside = (m, id, win, g) => { const p = pt(id); const label = typeof teamLabel === 'function' ? teamLabel(m, id) : (p || {}).name; return `<span class="tn-gl-side${win ? '' : ' is-lose'}">${face(p, 'tn-av--sm', label)}<span><b>${esc(label)}</b>${g ? `<small>Ø ${fmt(g.avg_game)}</small>` : ''}</span></span>`; };
+            const gl = (m, no) => {
+                const g = link.get(m.id) || {};
+                const loser = m.loser_id || (m.p1_id === m.winner_id ? m.p2_id : m.p1_id);
+                return `<li class="tn-gl${m.bracket === 'final' ? ' is-final' : ''}"><span class="tn-pl">${no}</span>${pside(m, m.winner_id, true, g.w)}<b class="tn-gl-score">${hasLegs && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : '<span class="tn-mute">schlägt</span>'}</b>${pside(m, loser, false, g.l)}</li>`;
+            };
+            const glBye = m => `<li class="tn-gl is-bye"><span class="tn-pl"></span><span class="tn-who">${face(pt(m.p1_id), 'tn-av--sm')}<span><b>${esc(typeof pName === 'function' ? pName(m.p1_id) : '')}</b> <span class="tn-mute">hat ein Freilos</span></span></span></li>`;
+            let items;
+            if (instant || t.mode === 'bounty') items = byes.map(glBye).join('') + played.map((m, i) => gl(m, i + 1)).join('');
+            else {
+                const rounds = [...new Set([...played.map(m => m.round), ...byes.map(m => m.round)])].sort((a, b) => a - b);
+                let n = 0;
+                items = rounds.map(r => `<li class="tn-gl-round">${t.mode === 'ko' ? rName(r) : `Runde ${r}`}</li>`
+                    + played.filter(m => m.round === r).map(m => gl(m, ++n)).join('')
+                    + byes.filter(m => m.round === r).map(glBye).join('')).join('');
+            }
+            phoneGames = `<ul class="tn-glist">${items}</ul>`;
+        }
         const guessed = [...link.values()].some(x => !x.exact);
         const games = `<section class="tn-card" aria-labelledby="tn-games-h" style="padding:20px 12px 10px">
-            <div class="tn-card-head" style="padding:0 12px"><h2 id="tn-games-h">Spielverlauf</h2><span>${played.length} ${played.length === 1 ? 'Partie' : 'Partien'} in Spielreihenfolge</span></div>
-            ${played.length || byes.length ? `<div style="overflow-x:auto"><table class="tn-table tn-table--games">
+            <div class="tn-card-head" style="padding:0 12px"><h2 id="tn-games-h">Spielverlauf</h2><span>${played.length} ${played.length === 1 ? 'Partie' : 'Partien'}${mq.matches ? '' : ' in Spielreihenfolge'}</span></div>
+            ${phoneGames ? phoneGames : ( played.length || byes.length ? `<div style="overflow-x:auto"><table class="tn-table tn-table--games">
                 <thead><tr><th scope="col" style="width:6%">Nr.</th><th scope="col">Sieger</th><th scope="col" style="width:${hasLegs ? 11 : 10}%;text-align:center">${hasLegs ? 'Legs' : ''}</th><th scope="col">Verlierer</th>${hasLegs ? '<th scope="col" style="width:9%;text-align:right">Ø Sieger</th><th scope="col" style="width:11%;text-align:right">Ø Verlierer</th>' : ''}<th scope="col" style="width:14%"></th></tr></thead>
-                <tbody>${body}</tbody></table></div>` : '<p class="tn-empty" style="padding:0 12px">Es wurden keine Partien gespielt.</p>'}
+                <tbody>${body}</tbody></table></div>` : '<p class="tn-empty" style="padding:0 12px">Es wurden keine Partien gespielt.</p>')}
             ${guessed ? '<p class="tn-note" style="padding:0 12px">Die Averages älterer Turniere sind den Partien nach Zeitraum und Spielern zugeordnet.</p>' : ''}
         </section>`;
 

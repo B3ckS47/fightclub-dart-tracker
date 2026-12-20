@@ -3,7 +3,8 @@
 // passive members, guests and admins, every login in one table (membership
 // as a three-way switch, admin as an extra right), guests who have played
 // but have no login yet, a card for new logins, what each membership means,
-// and the fine reasons. Phones and tablets keep the old page.
+// and the fine reasons. Below 1024px the same page; on phones the logins are a
+// list, and changing a login or adding one happens in a sheet from below.
 //
 // Membership (app_users.membership, see sql/rollen.sql):
 //   active  pays the monthly fee, gets the average fine, should answer
@@ -20,6 +21,8 @@
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let sheet = null;                // phones: 'new' or the id of the login being changed
     const html = document.documentElement;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const eur = n => Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -92,6 +95,7 @@
         const { error } = await supa.rpc('app_admin_delete_user', { p_token: fcToken(), p_user_id: String(u.id) });
         if (error) { rpcError(error); return; }
         data.users = data.users.filter(x => x.id !== u.id);
+        sheet = null;
         draw(); showToast(`Login von ${u.username} gelöscht.`, 'success');
     }
     async function addUser() {
@@ -114,6 +118,7 @@
         data.users.push(Object.assign(nu || row, { membership: form.mem }));
         showToast(`Login für ${username} angelegt.`, 'success');
         form = { name: '', pass: '', mem: 'active', admin: false };
+        if (sheet === 'new') sheet = null;
         draw();
     }
     async function addReason(name, amount) {
@@ -153,10 +158,15 @@
             else if (a === 'fmem') { form.mem = el.dataset.v; if (form.mem === 'guest') form.admin = false; draw(); }
             else if (a === 'add') addUser();
             else if (a === 'login') {
-                form = { name: el.dataset.name, pass: '', mem: el.dataset.v || 'guest', admin: false }; draw();
+                form = { name: el.dataset.name, pass: '', mem: el.dataset.v || 'guest', admin: false };
+                if (mqPhone.matches) sheet = 'new';
+                draw();
                 const f = root.querySelector('#ad-pass'); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
             }
             else if (a === 'radd') addReason(root.querySelector('#ad-rname').value.trim(), parseFloat(root.querySelector('#ad-ramount').value.replace(',', '.')));
+            else if (a === 'new') { form = { name: '', pass: '', mem: 'active', admin: false }; sheet = 'new'; draw(); focusSheet(); }
+            else if (a === 'edit') { sheet = el.dataset.id; draw(); focusSheet(); }
+            else if (a === 'close') { closeSheet(); }
             else if (a === 'rdel') { const r = data.reasons.find(x => String(x.id) === el.dataset.id); if (r) delReason(r); }
         });
         root.addEventListener('change', e => {
@@ -170,6 +180,7 @@
             if (e.target.id === 'ad-pass') form.pass = e.target.value;
         });
         root.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && sheet) { closeSheet(); return; }
             if (e.key !== 'Enter') return;
             if (e.target.closest('.ad-new')) addUser();
             if (e.target.id === 'ad-rname' || e.target.id === 'ad-ramount') root.querySelector('[data-act="radd"]').click();
@@ -178,9 +189,15 @@
         return root;
     }
 
+    function focusSheet() { if (!root) return; const f = root.querySelector('.fn-sheet #ad-name') || root.querySelector('.fn-sheet [data-act="mem"][aria-pressed="true"]') || root.querySelector('.fn-sheet-x'); if (f) f.focus(); }
+    function closeSheet() {
+        const was = sheet; sheet = null; draw();
+        const b = root.querySelector(was === 'new' ? '[data-act="new"]' : `[data-act="edit"][data-id="${CSS.escape(String(was))}"]`); if (b) b.focus();
+    }
+
     function draw() {
-        html.classList.toggle('fc-ad', mq.matches);
-        if (!mq.matches) return;
+        html.classList.add('fc-ad', 'fc-vr');
+        if (!mqPhone.matches) sheet = null;
         const el = ensure();
         if (!data) {
             el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>${failed ? 'Fehler beim Laden. Bitte Seite neu laden.' : 'Lade Benutzer…'}</p></div></header>
@@ -264,6 +281,49 @@
             <tbody>${legend.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
             <p class="st-note">Admin ist ein Zusatzrecht für aktive oder passive Mitglieder.</p></section>`;
 
+        if (mqPhone.matches) {
+            // phones: the logins as a list, changes in a sheet from below
+            const tags = u => { const mem = memOf(u); return `<span class="ad-tags"><span class="st-chip ${M[mem].chip}">${M[mem].label}</span>${u.role === 'admin' ? '<span class="st-chip ad-adm">Admin</span>' : ''}</span>`; };
+            const items = list.map(u => {
+                const p = pById.get(String(u.player_id));
+                const note = [u.is_owner ? 'Hauptadmin' : '', u.id === me.id ? '(du)' : ''].filter(Boolean).join(' ');
+                return `<li><button type="button" class="ad-mrow" data-act="edit" data-id="${esc(u.id)}" aria-haspopup="dialog">${avatar(p, u.username, 34)}<span class="ad-mname"><b>${esc(p ? p.name : u.username)}${note ? ` <em>${note}</em>` : ''}</b>${tags(u)}</span><span class="ad-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button></li>`;
+            }).join('');
+            const noLogin = (filter === 'all' || filter === 'guest') ? guestsNoLogin.map(g => `<li><div class="ad-mrow">${avatar(g.p, g.p.name, 34)}<span class="ad-mname"><b>${esc(g.p.name)}</b><small>${g.n ? `kein Login, ${g.n} ${g.n === 1 ? 'Spiel' : 'Spiele'}` : 'kein Login'}</small></span><button type="button" class="st-btn ad-mlogin" data-act="login" data-name="${esc(g.p.name)}" data-v="guest">Login anlegen</button></div></li>`).join('') : '';
+            const devs = filter === 'all' ? devices.map(u => `<li><div class="ad-mrow"><span class="st-av ad-dev" style="width:34px;height:34px" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></span><span class="ad-mname"><b>${esc(u.username)}</b><small>Gerät, Vereins-iPad</small></span></div></li>`).join('') : '';
+            const usersPhone = `<section class="st-card" aria-labelledby="ad-u-h"><div class="st-card-head"><h2 id="ad-u-h">Benutzer</h2><span>${people.length + guestsNoLogin.length}</span></div>
+                <div class="ad-chips" role="group" aria-label="Filter">${filt}</div>
+                <ul class="ad-mlist">${items + noLogin + devs || '<li class="st-empty">Niemand in dieser Gruppe.</li>'}</ul>
+                <p class="st-note">Ein Tipp auf einen Benutzer zeigt Mitgliedschaft, Admin-Recht und Löschen. Änderungen gelten sofort.</p></section>`;
+            let sheetHtml = '';
+            const su = sheet && sheet !== 'new' ? data.users.find(x => String(x.id) === String(sheet)) : null;
+            if (sheet && sheet !== 'new' && !su) sheet = null;
+            if (sheet === 'new') {
+                sheetHtml = newCard.replace('<h2 id="ad-n-h" class="st-h3">Neuer Login</h2>', '<div class="ad-sh-head"><h2 id="ad-n-h">Neuer Login</h2><small>für einen Spieler oder Gast</small></div>');
+            } else if (su) {
+                const p = pById.get(String(su.player_id));
+                const mem = memOf(su);
+                const self = su.id === me.id;
+                const locked = self || su.is_owner;
+                const what = { active: 'Monatsbeitrag, Durchschnittsstrafe, Zusagen erwartet, zählt für Spieltage.', passive: 'Gleiche Rechte, aber kein Beitrag, keine Durchschnittsstrafe und keine Pflicht zur Zusage.', guest: 'Login, eigenes Profil und Strafen beim Training. Sieht nur Termine für Gäste.' }[mem];
+                const memTxt = mem === 'guest' ? 'Gast' : M[mem].label.toLowerCase() + 'es Mitglied';
+                sheetHtml = `<section class="st-card ad-edit" aria-labelledby="ad-e-h"><div class="ad-sh-head ad-sh-who">${avatar(p, su.username, 44)}<span><h2 id="ad-e-h">${esc(p ? p.name : su.username)}</h2><small>Login ${esc(su.username)}, ${memTxt}</small></span></div>
+                    <div class="ad-field"><span>Mitgliedschaft</span>${seg(su).replace('st-seg st-seg--sm ad-seg', 'st-seg ad-seg ad-fseg')}</div>
+                    <div class="ad-box"><div class="ad-box-row"><span><b>Admin-Rechte</b><small>${mem === 'guest' ? 'Gäste können keine Admins sein.' : su.is_owner ? 'Hauptadmin, bleibt immer Admin.' : self ? 'Deine eigenen Admin-Rechte kannst du nicht entfernen.' : 'Darf Termine, Strafen und Logins verwalten.'}</small></span>
+                        <label class="ad-switch${mem === 'guest' || locked ? ' is-off' : ''}"><input type="checkbox" data-act="admin" data-id="${esc(su.id)}"${su.role === 'admin' ? ' checked' : ''}${mem === 'guest' || locked ? ' disabled' : ''}><i aria-hidden="true"></i><span class="sr-only">Admin-Rechte</span></label></div>
+                        <div class="ad-box-what"><b>Was das bedeutet</b><small>${M[mem].label}: ${what}</small></div></div>
+                    ${locked ? `<p class="st-note ad-locked">${su.is_owner ? 'Der Login des Hauptadmins kann nicht gelöscht werden.' : 'Deinen eigenen Login kannst du hier nicht löschen.'}</p>` : `<button type="button" class="st-btn st-btn--danger" data-act="del" data-id="${esc(su.id)}">Login löschen</button><p class="st-note ad-locked">Spiele, Statistik und Strafen bleiben erhalten.</p>`}</section>`;
+            }
+            const wrapSheet = sheetHtml ? `<div class="fn-sheet-wrap"><div class="fn-scrim" data-act="close"></div><div class="fn-sheet ad-sheet" role="dialog" aria-modal="true" aria-labelledby="${sheet === 'new' ? 'ad-n-h' : 'ad-e-h'}"><span class="fn-grip" aria-hidden="true"></span><button type="button" class="fn-sheet-x" data-act="close" aria-label="Schließen">×</button>${sheetHtml}</div></div>` : '';
+            const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.fn-sheet'));
+            el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div><button type="button" class="st-btn st-btn--solid ad-plus" data-act="new" aria-label="Neuer Login" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
+                ${tiles}${usersPhone}${reasonsCard}${legendCard}${wrapSheet}`;
+            html.classList.toggle('fn-sheet-open', !!wrapSheet);
+            if (hadFocus && wrapSheet) focusSheet();
+            document.title = 'FlightClub · Verwaltung';
+            return;
+        }
+        html.classList.remove('fn-sheet-open');
         el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div></header>
             ${tiles}
             <div class="st-grid"><div class="st-main">${usersCard}${reasonsCard}</div><aside class="st-side">${newCard}${legendCard}</aside></div>`;
@@ -271,6 +331,7 @@
     }
 
     mq.addEventListener('change', draw);
+    mqPhone.addEventListener('change', draw);
     draw();
     if (typeof supa !== 'undefined' && typeof fetchAllRows === 'function') load();
 })();

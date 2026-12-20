@@ -1,4 +1,4 @@
-// ── APPOINTMENTS, DESKTOP ──
+// ── APPOINTMENTS (PC, TABLET AND PHONE) ──
 // From 1024px schedule.html gets its own layout: the next appointment large
 // with your answer and who is still open, the further ones as rows with quick
 // answers, the archive as a table with the fines, a month calendar and your
@@ -7,7 +7,8 @@
 // there, the games of that evening and the fines.
 // The data, voting, guests and the new/edit form stay in schedule.js; this file
 // reads its state after every renderAll() (event 'fc-schedule') and calls its
-// functions. Phones and tablets keep the existing page.
+// functions. Below 1024px the same data gets the phone and tablet layout
+// (further below, styles in mobile.css).
 (function () {
     'use strict';
 
@@ -109,7 +110,7 @@
         if (status === 'past') return days === -1 ? 'gestern' : `vor ${-days} Tagen`;
         return days === 0 ? 'heute' : days === 1 ? 'morgen' : `in ${days} Tagen`;
     }
-    const tile = (a, big) => { const d = startOf(a); return `<span class="tm-tile${big ? ' tm-tile--lg' : ''}" aria-hidden="true"><small>${wdShort(d)}</small><b>${d.getDate()}</b><small>${monShort(d)}</small></span>`; };
+    const tile = (a, big) => { const d = startOf(a); return `<span class="tm-tile ${typeOf(a).cls}${big ? ' tm-tile--lg' : ''}" aria-hidden="true"><small>${wdShort(d)}</small><b>${d.getDate()}</b><small>${monShort(d)}</small></span>`; };
     const euro = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const dec1 = n => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const label = a => `${typeOf(a).label === a.title ? a.title : typeOf(a).label} ${dayMonth(startOf(a))}`;
@@ -131,32 +132,42 @@
     function ensure() {
         if (root && root.isConnected) return root;
         root = document.createElement('div');
-        root.className = 'st tm';
         root.addEventListener('click', onClick);
         document.querySelector('.app-wrapper').appendChild(root);
         return root;
     }
 
     function go(id) {
+        const sheet = !mq.matches && !mqTab.matches;   // phone: the appointment opens over the list
+        if (id != null && view == null) pushed = true;
+        if (id == null) pushed = false;
         view = id == null ? null : String(id);
         history.pushState(null, '', view ? `?id=${encodeURIComponent(view)}` : location.pathname);
+        if (view && sheet) sheetTab = 'yes';
         draw();
-        window.scrollTo(0, 0);
+        if (!sheet || !view) window.scrollTo(0, 0);
     }
-    window.addEventListener('popstate', () => { view = idFromUrl(); draw(); });
+    window.addEventListener('popstate', () => { view = idFromUrl(); if (!view) pushed = false; draw(); });
 
     function onClick(e) {
         const act = e.target.closest('[data-act]');
         if (act) {
             const id = act.dataset.id;
             switch (act.dataset.act) {
-                case 'yes': castVote(byId(id).id, 'yes'); break;
-                case 'no': castVote(byId(id).id, 'no'); break;
+                case 'yes': case 'no': {
+                    const a = byId(id);
+                    if (act.getAttribute('aria-pressed') === 'true' || !a) break;   // already your answer
+                    castVote(a.id, act.dataset.act);
+                    break;
+                }
+                case 'tab': sheetTab = act.dataset.tab; draw(); { const t = root.querySelector(`[data-tab="${sheetTab}"]`); if (t) t.focus({ preventScroll: true }); } break;
+                case 'close': closeDetail(); break;
+                case 'more-past-m': if (mqTab.matches) pastShown += 15; else mPastShown += 10; draw(); break;
                 case 'guest': openGuestSheet(byId(id).id); break;
                 case 'rm-guest': removeGuestVote(byId(id).id, act.dataset.guest); break;
                 case 'edit': openApptSheet(byId(id).id); break;
                 case 'new': openApptSheet(); break;
-                case 'ics': downloadIcs(byId(id)); break;
+                case 'ics': addToCalendar(byId(id)); break;
                 case 'filter': setScheduleFilter(act.dataset.type); break;
                 case 'more-up': upShown += 8; draw(); break;
                 case 'more-past': pastShown += 15; draw(); break;
@@ -186,7 +197,7 @@
         }
         const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FlightClub 47//Termine//DE', 'BEGIN:VEVENT',
             `UID:${a.id}@flightclub47`, `DTSTAMP:${utc(new Date())}`, ...when,
-            `SUMMARY:${icsEsc(a.title)}`, ...(a.place ? [`LOCATION:${icsEsc(a.place)}`] : []),
+            `SUMMARY:${icsEsc(a.title)}`, ...(placeFor(a) ? [`LOCATION:${icsEsc(placeFor(a))}`] : []),
             `DESCRIPTION:${icsEsc(typeOf(a).label + ' im FlightClub 47')}`, 'END:VEVENT', 'END:VCALENDAR'];
         const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
         const link = document.createElement('a');
@@ -196,7 +207,39 @@
         link.click();
         setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
     }
-    const routeUrl = place => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+    // Trainings without a full address (only "GSG-Treff") get the address of
+    // the club's home (TRAINING_PLACE in schedule.js), so the route finds it
+    function placeFor(a) {
+        const home = typeof TRAINING_PLACE !== 'undefined' ? TRAINING_PLACE : '';
+        if (a.type === 'Training' && home && !/\d/.test(a.place || '')) return home;
+        return a.place || '';
+    }
+    // Google Maps opens straight with the route from where you are
+    const routeUrl = a => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(placeFor(a))}`;
+    // Android: Google Calendar opens the filled-in event (it cannot take a
+    // calendar file there); everywhere else the .ics file
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
+    function googleCalUrl(a) {
+        const utc = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        const ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+        let dates;
+        if (a.start_time) {
+            const st = new Date(a.start_time);
+            const en = a.end_time ? new Date(a.end_time) : new Date(st.getTime() + 3 * 3600000);
+            dates = `${utc(st)}/${utc(en)}`;
+        } else {
+            const st = startOf(a);
+            dates = `${ymd(st)}/${ymd(new Date(st.getFullYear(), st.getMonth(), st.getDate() + 1))}`;
+        }
+        const q = new URLSearchParams({ action: 'TEMPLATE', text: a.title || 'Termin', dates, details: typeOf(a).label + ' im FlightClub 47' });
+        if (placeFor(a)) q.set('location', placeFor(a));
+        return 'https://calendar.google.com/calendar/render?' + q.toString();
+    }
+    function addToCalendar(a) {
+        if (!a) return;
+        if (isAndroid) { window.open(googleCalUrl(a), '_blank', 'noopener'); return; }
+        downloadIcs(a);
+    }
 
     // ── your answer ──
     function answerBox(a, ans) {
@@ -392,8 +435,8 @@
                 <div class="tm-hero-text">
                     <span class="tm-meta">${chip(a)}${leagueChips(a)}${stateChip}</span>
                     <h1>${esc(a.title)}</h1>
-                    <div class="tm-info"><span>${ICON_CLOCK}${esc(longDate(d))}, ${esc(timeText(a))}</span>${a.place
-                        ? `<span>${ICON_PIN}${esc(a.place)}</span><a class="st-link" href="${routeUrl(a.place)}" target="_blank" rel="noopener">Route öffnen</a>` : ''}</div>
+                    <div class="tm-info"><span>${ICON_CLOCK}${esc(longDate(d))}, ${esc(timeText(a))}</span>${placeFor(a)
+                        ? `<span>${ICON_PIN}${esc(a.place || placeFor(a))}</span><a class="st-link" href="${esc(routeUrl(a))}" target="_blank" rel="noopener">Route öffnen</a>` : ''}</div>
                 </div>
                 ${answerBox(a, ans)}
             </div>
@@ -430,7 +473,7 @@
         const [prev, next] = neighbours(a);
         const nbRow = (lbl, x) => x ? `<div><span>${lbl}</span><button type="button" class="tm-link" data-open="${esc(x.id)}">${esc(wdShort(startOf(x)) + ', ' + dayMonth(startOf(x)) + ' ' + x.title)}</button></div>` : '';
         const created = a.created_by ? `<div><span>Angelegt von</span><b>${esc(a.created_by)}</b></div>` : '';
-        const side = `${a.place ? `<section class="st-card" aria-labelledby="tm-place-h"><h2 id="tm-place-h" class="st-h3">Ort</h2><b class="tm-place">${esc(a.place)}</b><a class="st-btn st-btn--ghost" href="${routeUrl(a.place)}" target="_blank" rel="noopener">Route in Google Maps</a></section>` : ''}
+        const side = `${placeFor(a) ? `<section class="st-card" aria-labelledby="tm-place-h"><h2 id="tm-place-h" class="st-h3">Ort</h2><b class="tm-place">${esc(a.place || placeFor(a))}</b>${placeFor(a) !== (a.place || '') ? `<span class="st-note">${esc(placeFor(a))}</span>` : ''}<a class="st-btn st-btn--ghost" href="${esc(routeUrl(a))}" target="_blank" rel="noopener">Route in Google Maps</a></section>` : ''}
             <section class="st-card" aria-labelledby="tm-around-h"><h2 id="tm-around-h" class="st-h3">Rund um den Termin</h2><div class="st-rows tm-kv">${nbRow('Vorher', prev)}${nbRow('Danach', next)}${created}</div></section>`;
         return `${crumbs(a)}${detailHead(a)}<div class="st-grid"><div class="st-main">${resp}${lineup}</div><aside class="st-side">${side}</aside></div>`;
     }
@@ -462,7 +505,8 @@
         if (view === String(a.id)) draw();
     }
 
-    function pastDetail(a) {
+    // everything the past views show (PC table and phone/tablet list)
+    function pastModel(a) {
         const st = stats.get(a.id);
         if (!st) loadStats(a);
         const loaded = st && typeof st === 'object';
@@ -496,12 +540,6 @@
             return { pid, name: pl ? pl.name : (v ? v.username : '?'), status, here: status === 'yes' || status === 'guest' || p.games > 0, ...p, avg: p.avgN ? p.avgSum / p.avgN : 0 };
         }).sort((x, y) => (y.here - x.here) || (y.avg - x.avg) || x.name.localeCompare(y.name, 'de'));
 
-        const statusChip = { yes: '<span class="st-chip st-chip--win">Dabei</span>', guest: '<span class="st-chip st-chip--win">Dabei, Gast</span>', no: '<span class="st-chip st-chip--lose">Abgesagt</span>', none: '<span class="st-chip">Keine Antwort</span>', unlisted: '<span class="st-chip">Nicht eingetragen</span>' };
-        const cell = (v, f) => loaded ? (v ? f(v) : '–') : '<span class="tm-dots-load">…</span>';
-        const trs = rows.map(r => `<tr class="${r.here ? '' : 'is-none'}"><td><a class="st-who" href="player-profile.html?id=${esc(r.pid)}">${avatar(r.pid, r.name, 30)}<span>${esc(r.name)}</span></a></td><td>${statusChip[r.status]}</td>
-            <td class="num">${cell(r.games, String)}</td><td class="num">${cell(r.wins, String)}</td><td class="num">${cell(r.avg, dec1)}</td><td class="num">${cell(r.t80, String)}</td>
-            ${isTraining ? `<td class="num">${loaded ? (r.fines ? `<b>${euro(r.fines)}</b>` : r.avgFine ? `<b>${euro(r.avgFine)}</b><small class="tm-sub">Durchschnitt</small>` : '–') : '<span class="tm-dots-load">…</span>'}</td>` : ''}</tr>`).join('');
-
         // key figures
         const gameCount = loaded ? Math.round(st.games.length / 2) : null;
         const kpi = (lbl, val, sub) => `<div class="tm-kpi"><small>${lbl}</small><b>${val}</b><span>${sub}</span></div>`;
@@ -520,6 +558,16 @@
             const hf = [...per.values()].reduce((s, p) => s + p.hf, 0);
             kpis = dabei + spiele + kpi('180er', loaded ? t80 : '…', 'an diesem Termin') + kpi('High Finishes', loaded ? hf : '…', 'ab 100 Punkten');
         }
+        return { st, loaded, isTraining, rows, kpis };
+    }
+
+    function pastDetail(a) {
+        const { st, loaded, isTraining, rows, kpis } = pastModel(a);
+        const statusChip = { yes: '<span class="st-chip st-chip--win">Dabei</span>', guest: '<span class="st-chip st-chip--win">Dabei, Gast</span>', no: '<span class="st-chip st-chip--lose">Abgesagt</span>', none: '<span class="st-chip">Keine Antwort</span>', unlisted: '<span class="st-chip">Nicht eingetragen</span>' };
+        const cell = (v, f) => loaded ? (v ? f(v) : '–') : '<span class="tm-dots-load">…</span>';
+        const trs = rows.map(r => `<tr class="${r.here ? '' : 'is-none'}"><td><a class="st-who" href="player-profile.html?id=${esc(r.pid)}">${avatar(r.pid, r.name, 30)}<span>${esc(r.name)}</span></a></td><td>${statusChip[r.status]}</td>
+            <td class="num">${cell(r.games, String)}</td><td class="num">${cell(r.wins, String)}</td><td class="num">${cell(r.avg, dec1)}</td><td class="num">${cell(r.t80, String)}</td>
+            ${isTraining ? `<td class="num">${loaded ? (r.fines ? `<b>${euro(r.fines)}</b>` : r.avgFine ? `<b>${euro(r.avgFine)}</b><small class="tm-sub">Durchschnitt</small>` : '–') : '<span class="tm-dots-load">…</span>'}</td>` : ''}</tr>`).join('');
 
         const table = `<section class="st-card st-card--table" aria-labelledby="tm-who-h"><div class="st-card-head"><h2 id="tm-who-h">Wer war da</h2><span>sortiert nach Ø des Termins</span></div>
             ${st === 'error' ? '<p class="st-note">Die Spiele und Strafen konnten nicht geladen werden.</p>' : ''}
@@ -562,6 +610,296 @@
             <div class="st-grid"><div class="st-main">${result}${table}</div><aside class="st-side">${hl}${turnout}</aside></div>`;
     }
 
+    // ═══ PHONE AND TABLET (below 1024px, mobile.css) ═══
+    // Phone: one column; an appointment opens as a sheet from the bottom.
+    // Tablet upright (768px and up): the next appointment with all three
+    // lists, calendar and attendance side by side; an appointment opens as
+    // its own page like on the PC. Tablets held sideways get the PC layout.
+    const mqTab = window.matchMedia('(min-width: 768px)');
+    const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+    const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    const ICON_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const ICON_CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+    const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+    const ICON_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg>';
+    const ICON_GUEST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M3 20c0-3.3 3.1-6 7-6s7 2.7 7 6M19 8v6M16 11h6"/></svg>';
+    const ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>';
+    const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    let sheetTab = 'yes';       // list shown in the phone sheet
+    let mPastShown = 3;         // archive rows on the phone
+    let pushed = false;         // the open appointment was opened from the list (history entry)
+    let sheetWasOpen = false;
+
+    // your answer: always the same two buttons, the filled one is yours
+    function mVote(a, ans, big) {
+        if (!isVoter || getApptStatus(a) !== 'upcoming') return '';
+        const m = ans.mine ? ans.mine.vote : null;
+        const id = esc(a.id);
+        const when = `${wdShort(startOf(a))} ${dayMonth(startOf(a))}`;
+        return `<div class="tmm-vote${big ? ' tmm-vote--big' : ''}" role="group" aria-label="Deine Antwort, ${esc(a.title)} am ${esc(when)}">
+            <button type="button" class="tmm-v tmm-v--yes" data-act="yes" data-id="${id}" aria-pressed="${m === 'yes'}"${big ? '' : ' aria-label="Ich bin dabei"'}>${ICON_CHECK}<span>Ich bin dabei</span></button>
+            <button type="button" class="tmm-v tmm-v--no" data-act="no" data-id="${id}" aria-pressed="${m === 'no'}"${big ? '' : ' aria-label="Absagen"'}>${ICON_X}<span>Absagen</span></button></div>`;
+    }
+    // the line above the big buttons
+    function mAsk(a, ans) {
+        const status = getApptStatus(a);
+        if (status === 'active') return '<div class="tmm-ask"><span>Läuft gerade, die Abstimmung ist geschlossen.</span></div>';
+        if (status !== 'upcoming' || !isVoter) return '';
+        let text, cls;
+        if (ans.mine && ans.mine.vote === 'yes') { text = 'Du bist dabei'; cls = 'is-yes'; }
+        else if (ans.mine) { text = 'Du hast abgesagt'; cls = 'is-no'; }
+        else { text = isGuest ? 'Kommst du als Gast?' : isDuty ? 'Du hast noch nicht geantwortet' : 'Kommst du? Die Antwort ist freiwillig.'; cls = isDuty ? 'is-open' : ''; }
+        return `<div class="tmm-ask ${cls}"><span>${text}</span>${mVote(a, ans, true)}</div>`;
+    }
+    function mStack(list, max) {
+        return `<span class="tmm-stack">${list.slice(0, max || 4).map(x => avatar(x.pid != null ? x.pid : pidOfVote(x), x.name || nameOfVote(x), 30)).join('')}</span>`;
+    }
+    const counts = ans => `<span class="tmm-counts"><span><b class="tm-c-yes">${ans.yes.length}</b> zu</span><span><b class="tm-c-no">${ans.no.length}</b> ab</span><span><b>${ans.open.length}</b> offen</span></span>`;
+
+    function mHead(sub) {
+        return `<header class="tmm-head"><div class="tmm-head-text"><h1>Termine</h1><p>${esc(sub)}</p></div>${isAdmin
+            ? `<button type="button" class="tmm-new" data-act="new" aria-label="Neuer Termin">${ICON_PLUS}<span>Neuer Termin</span></button>` : ''}</header>`;
+    }
+    function mFilters() {
+        const b = (k, l, cls) => `<button type="button" data-act="filter" data-type="${k}" aria-pressed="${_scheduleFilter === k}">${cls ? `<i class="${cls}"></i>` : ''}${l}</button>`;
+        return `<div class="tmm-filters" role="group" aria-label="Art filtern">${b('', 'Alle')}${Object.entries(TYPES).map(([k, t]) => b(k, t.label, t.cls)).join('')}</div>`;
+    }
+
+    function mHero(a) {
+        const ans = answers(a);
+        const status = getApptStatus(a);
+        const canVote = isVoter && status === 'upcoming';
+        const yesNames = ans.yes.map(nameOfVote), noNames = ans.no.map(nameOfVote);
+        const col = (cls, title, stack, names, empty) => `<div><b class="${cls}">${title}</b>${names.length
+            ? `<span class="tmm-col-line">${stack}<span>${esc(names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} und ${names.length - 2} weitere`)}</span></span>` : `<span class="tmm-note">${empty}</span>`}</div>`;
+        const btns = [
+            canVote && !isGuest ? `<button type="button" class="tmm-btn" data-act="guest" data-id="${esc(a.id)}">${ICON_GUEST}Gast hinzufügen</button>` : '',
+            isAdmin ? `<button type="button" class="tmm-btn" data-act="edit" data-id="${esc(a.id)}">${ICON_EDIT}Bearbeiten</button>` : ''
+        ].join('');
+        return `<section class="tmm-card tmm-hero" aria-labelledby="tmm-next-h">
+            <div class="tmm-hero-top">${tile(a, true)}
+                <div class="tmm-hero-text"><span class="tmm-kicker">${status === 'active' ? 'Läuft gerade' : `Als Nächstes, ${relText(a)}`}</span>
+                    <h2 id="tmm-next-h"><button type="button" class="tm-link" data-open="${esc(a.id)}">${esc(a.title)}</button></h2>
+                    <span class="tmm-info"><span>${ICON_CLOCK}${esc(timeText(a))}</span>${a.place ? `<span>${ICON_PIN}${esc(a.place)}</span>` : ''}</span></div></div>
+            ${mAsk(a, ans)}
+            <button type="button" class="tmm-sum" data-open="${esc(a.id)}">${mStack([...ans.yes, ...ans.no, ...ans.open])}<span class="tmm-sum-text"><span><b class="tm-c-yes">${ans.yes.length}</b> zugesagt, <b class="tm-c-no">${ans.no.length}</b> abgesagt</span><small>${ans.open.length ? `${ans.open.length} ${ans.open.length === 1 ? 'hat' : 'haben'} noch nicht geantwortet` : 'Alle haben geantwortet'}</small></span><span class="tmm-chev">${ICON_CHEV}</span></button>
+            <div class="tmm-cols">
+                ${col('tm-h-yes', `Zugesagt, ${ans.yes.length}`, mStack(ans.yes, 3), yesNames, 'Noch niemand')}
+                ${col('tm-h-no', `Abgesagt, ${ans.no.length}`, mStack(ans.no, 3), noNames, 'Niemand')}
+                ${col('tm-h-open', `Noch offen, ${ans.open.length}`, mStack(ans.open, 4), ans.open.map(m => m.name), 'Alle haben geantwortet')}
+            </div>
+            ${btns ? `<div class="tmm-btns">${btns}</div>` : ''}
+        </section>`;
+    }
+
+    function mRow(a) {
+        const ans = answers(a);
+        const status = getApptStatus(a);
+        const right = status === 'active' ? '<span class="st-chip st-chip--win tmm-live">Läuft</span>' : mVote(a, ans, false);
+        return `<li class="tmm-row" data-open="${esc(a.id)}">${tile(a)}
+            <span class="tmm-row-main"><span class="tmm-row-title"><button type="button" class="tm-link" data-open="${esc(a.id)}">${esc(a.title)}</button>${chip(a)}</span>
+                <span class="tmm-row-sub">${esc(timeText(a))}${a.place ? `, ${esc(a.place)}` : ''}</span></span>
+            ${counts(ans)}<span class="tmm-row-right">${right}</span></li>`;
+    }
+    function mUpcoming(rest) {
+        if (!rest.length) return '';
+        const shown = rest.slice(0, upShown);
+        let html_ = '', month = null;
+        shown.forEach(a => {
+            const d = startOf(a);
+            const key = d.getFullYear() * 12 + d.getMonth();
+            if (key !== month) {
+                if (month !== null) html_ += '</ul>';
+                month = key;
+                html_ += `<h3 class="tmm-month">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3><ul class="tmm-rows">`;
+            }
+            html_ += mRow(a);
+        });
+        html_ += '</ul>';
+        return `<section class="tmm-card" aria-labelledby="tmm-up-h"><div class="tmm-card-head"><h2 id="tmm-up-h">Demnächst</h2></div>${html_}
+            ${rest.length > upShown ? `<button type="button" class="tmm-more" data-act="more-up">Weitere Termine anzeigen (${rest.length - upShown})</button>` : ''}</section>`;
+    }
+
+    function mArchive(past) {
+        const head = `<div class="tmm-card-head"><h2 id="tmm-arch-h">Archiv</h2><span>${past.length} vergangene</span></div>`;
+        if (!past.length) return `<section class="tmm-card" aria-labelledby="tmm-arch-h">${head}<p class="tmm-note">Keine vergangenen Termine.</p></section>`;
+        const fin = a => {
+            const f = finesOf(a, votesOf(a));
+            return a.type !== 'Training' || !a.end_time ? '' : !_allFinesRaw ? '…' : f.total > 0 ? euro(f.perHead) : '';
+        };
+        const dabei = a => { const yes = votesOf(a).filter(v => v.vote === 'yes'); const g = yes.filter(v => v.is_guest).length; return `${yes.length - g}${g ? ` + ${g}` : ''}`; };
+        const tab = mqTab.matches;
+        const n = tab ? pastShown : mPastShown;
+        const list = past.slice(0, n);
+        const body = tab
+            ? `<div class="tmm-scroll"><table class="tmm-table"><thead><tr><th scope="col">Datum</th><th scope="col">Termin</th><th scope="col">Art</th><th scope="col" class="num">Dabei</th><th scope="col" class="num">Ø pro Kopf</th></tr></thead><tbody>${list.map(a => {
+                const d = startOf(a);
+                return `<tr data-open="${esc(a.id)}"><td class="tm-mute">${wdShort(d)} ${dayMonth(d)}</td><td><button type="button" class="tm-link" data-open="${esc(a.id)}">${esc(a.title)}</button></td><td>${chip(a)}</td><td class="num">${dabei(a)}</td><td class="num">${fin(a) || '–'}</td></tr>`;
+            }).join('')}</tbody></table></div>`
+            : `<ul class="tmm-arch">${list.map(a => {
+                const d = startOf(a);
+                return `<li data-open="${esc(a.id)}"><i class="${typeOf(a).cls}" aria-hidden="true"></i><span><button type="button" class="tm-link" data-open="${esc(a.id)}">${esc(a.title)}</button><small>${wdShort(d)} ${dayMonth(d)}, ${dabei(a)} dabei</small></span><span class="tmm-arch-fine">${fin(a)}</span></li>`;
+            }).join('')}</ul>`;
+        return `<section class="tmm-card" aria-labelledby="tmm-arch-h">${head}${body}
+            ${past.length > n ? `<button type="button" class="tmm-more" data-act="more-past-m">Weitere anzeigen (${past.length - n})</button>` : ''}
+            <p class="tmm-note">${tab ? 'Dabei zählt Mitglieder, Gäste stehen mit „+“ daneben. ' : ''}${past.some(a => a.type === 'Training') ? 'Rechts steht bei Trainings die Durchschnittsstrafe, die Abwesende zahlen.' : ''}</p></section>`;
+    }
+
+    function mOverview() {
+        const matches = a => !_scheduleFilter || a.type === _scheduleFilter;
+        const up = _upcomingRaw.filter(matches);
+        const past = _pastRaw.filter(matches);
+        const openCount = isDuty ? _upcomingRaw.filter(a => getApptStatus(a) === 'upcoming' && !answers(a).mine).length : 0;
+        const sub = `${_upcomingRaw.length} ${_upcomingRaw.length === 1 ? 'steht' : 'stehen'} an${openCount ? `, bei ${openCount} fehlt deine Antwort` : ''}`;
+        const first = up[0];
+        const empty = `<section class="tmm-card"><h2>Keine anstehenden Termine</h2><p class="tmm-note">${_scheduleFilter ? 'Für diese Art ist gerade nichts geplant.' : 'Sobald ein Termin angelegt ist, steht er hier.'}</p></section>`;
+        const side = mqTab.matches ? `<div class="tmm-pair">${calendar()}${attendance()}</div>` : attendance();
+        return `${mHead(sub)}${mFilters()}${first ? mHero(first) : empty}${mUpcoming(up.slice(1))}${side}${mArchive(past)}`;
+    }
+
+    // ── one appointment: sheet on the phone, page on the tablet ──
+    function mDetailHead(a, asPage) {
+        const status = getApptStatus(a);
+        const d = startOf(a);
+        const stateChip = status === 'active' ? '<span class="st-chip st-chip--win">Läuft gerade</span>'
+            : status === 'past' ? `<span class="st-chip">${a.type === 'Training' && a.fines_processed_at ? 'Abgeschlossen und abgerechnet' : 'Abgeschlossen'}</span>`
+            : `<span class="tmm-rel">${relText(a)}</span>`;
+        const Tag = asPage ? 'h1' : 'h2';
+        return `<div class="tmm-dhead">${tile(a, true)}<div class="tmm-dhead-text"><span class="tmm-chips">${chip(a)}${leagueChips(a)}${stateChip}</span>
+            <${Tag} id="tmm-d-h">${esc(a.title)}</${Tag}>
+            <span class="tmm-info"><span>${ICON_CLOCK}${esc(asPage ? longDate(d) : `${wdShort(d)} ${dayMonth(d)}`)}, ${esc(timeText(a))}</span>${a.place ? `<span>${ICON_PIN}${esc(a.place)}</span>` : ''}</span></div></div>`;
+    }
+    function mDetailActions(a) {
+        const status = getApptStatus(a);
+        const route = placeFor(a) ? `<a class="tmm-btn" href="${esc(routeUrl(a))}" target="_blank" rel="noopener">${ICON_PIN}Route öffnen</a>` : '';
+        const cal = status !== 'past' ? `<button type="button" class="tmm-btn" data-act="ics" data-id="${esc(a.id)}">${ICON_CAL}In den Kalender</button>` : '';
+        return route || cal ? `<div class="tmm-btns tmm-btns--two">${route}${cal}</div>` : '';
+    }
+    function mNameList(list, a, removable) {
+        if (!list.length) return '<p class="tmm-note">Niemand</p>';
+        return `<ul class="tmm-names">${list.map(v => `<li>${avatar(pidOfVote(v), nameOfVote(v), 36)}<span class="tmm-name">${esc(nameOfVote(v))}</span>${v.is_guest ? '<span class="st-chip">Gast</span>' : (typeof userMembership !== 'undefined' && userMembership[v.user_id] === 'passive') ? '<span class="st-chip">Passiv</span>' : ''}${removable && v.is_guest
+            ? `<button type="button" class="tmm-x" data-act="rm-guest" data-id="${esc(a.id)}" data-guest="${esc(v.user_id)}" aria-label="${esc(nameOfVote(v))} entfernen">${ICON_X}</button>` : ''}</li>`).join('')}</ul>`;
+    }
+    const openList = open => open.length ? `<ul class="tmm-names">${open.map(m => `<li>${avatar(m.pid, m.name, 36)}<span class="tmm-name">${esc(m.name)}</span></li>`).join('')}</ul>` : '<p class="tmm-note">Alle haben geantwortet</p>';
+
+    // upcoming: who comes (phone: three tabs, tablet: three columns)
+    function mResponses(a, tabs) {
+        const ans = answers(a);
+        const canVote = isVoter && getApptStatus(a) === 'upcoming';
+        const n = members().length;
+        const yesM = ans.yes.filter(v => !v.is_guest).length, noM = ans.no.filter(v => !v.is_guest).length;
+        const bar = `<span class="tm-resp-bar" role="img" aria-label="${yesM} Zusagen, ${noM} Absagen, ${ans.open.length} offen"><i class="tm-b-yes" style="width:${n ? yesM / n * 100 : 0}%"></i><i class="tm-b-no" style="width:${n ? noM / n * 100 : 0}%"></i></span>`;
+        const guestBtn = canVote && !isGuest ? `<button type="button" class="tmm-btn tmm-btn--dashed" data-act="guest" data-id="${esc(a.id)}">${ICON_GUEST}Gast hinzufügen</button>` : '';
+        if (!tabs) {
+            return `<section class="tmm-card" aria-labelledby="tmm-resp-h"><div class="tmm-card-head"><h2 id="tmm-resp-h">Rückmeldungen</h2><span>${n - ans.open.length} von ${n} haben geantwortet</span></div>${bar}
+                <div class="tmm-dcols"><div><b class="tm-h-yes">Zugesagt, ${ans.yes.length}</b>${mNameList(ans.yes, a, canVote && !isGuest)}</div><div><b class="tm-h-no">Abgesagt, ${ans.no.length}</b>${mNameList(ans.no, a)}</div><div><b class="tm-h-open">Noch offen, ${ans.open.length}</b>${openList(ans.open)}</div></div></section>`;
+        }
+        const t = (k, l) => `<button type="button" role="tab" id="tmm-tab-${k}" aria-controls="tmm-tabpanel" aria-selected="${sheetTab === k}" data-act="tab" data-tab="${k}">${l}</button>`;
+        let panel;
+        if (sheetTab === 'open') panel = openList(ans.open);
+        else {
+            const list = sheetTab === 'no' ? ans.no : ans.yes;
+            const mem = list.filter(v => !v.is_guest), gst = list.filter(v => v.is_guest);
+            panel = `<h3 class="tmm-sub">Mitglieder</h3>${mNameList(mem, a)}${sheetTab === 'yes' ? `<h3 class="tmm-sub">Gäste</h3>${gst.length ? mNameList(gst, a, canVote && !isGuest) : '<p class="tmm-note">Noch kein Gast</p>'}${guestBtn}` : gst.length ? `<h3 class="tmm-sub">Gäste</h3>${mNameList(gst, a)}` : ''}`;
+        }
+        return `${bar}<div class="tmm-tabs" role="tablist" aria-label="Rückmeldungen">${t('yes', `Zugesagt ${ans.yes.length}`)}${t('no', `Abgesagt ${ans.no.length}`)}${t('open', `Offen ${ans.open.length}`)}</div>
+            <div id="tmm-tabpanel" role="tabpanel" aria-labelledby="tmm-tab-${sheetTab}" class="tmm-tabpanel">${panel}</div>`;
+    }
+    // past: key figures and who was there
+    function mPast(a) {
+        const { st, loaded, isTraining, rows, kpis } = pastModel(a);
+        const statusText = { yes: 'Dabei', guest: 'Dabei, Gast', no: 'Abgesagt', none: 'Keine Antwort', unlisted: 'Nicht eingetragen' };
+        const list = rows.map(r => {
+            const info = !loaded ? '…' : r.games ? `${r.games} ${r.games === 1 ? 'Spiel' : 'Spiele'}${r.avg ? `, Ø ${dec1(r.avg)}` : ''}` : '';
+            const fine = isTraining && loaded ? (r.fines ? euro(r.fines) : r.avgFine ? euro(r.avgFine) : '') : '';
+            return `<li class="${r.here ? '' : 'is-none'}">${avatar(r.pid, r.name, 36)}<span class="tmm-who"><a href="player-profile.html?id=${esc(r.pid)}">${esc(r.name)}</a><small>${statusText[r.status]}${info ? `, ${info}` : ''}</small></span>${fine ? `<b class="tmm-fine">${fine}</b>` : ''}</li>`;
+        }).join('');
+        return `<div class="tm-kpis tmm-kpis">${kpis}</div>
+            <section class="tmm-card" aria-labelledby="tmm-who-h"><div class="tmm-card-head"><h2 id="tmm-who-h">Wer war da</h2><span>nach Ø des Termins</span></div>
+            ${st === 'error' ? '<p class="tmm-note">Die Spiele und Strafen konnten nicht geladen werden.</p>' : ''}
+            <ul class="tmm-names tmm-names--who">${list}</ul>
+            <p class="tmm-note">Gezählt werden die Spiele, die während des Termins gespeichert wurden.${isTraining ? ' Wer gefehlt hat, zahlt die Durchschnittsstrafe.' : ''}</p></section>`;
+    }
+    function mLineup(a) {
+        return a.type === 'Gameday' && isAdmin && getApptStatus(a) !== 'past'
+            ? `<a class="tmm-btn tmm-btn--solid" href="spieltag-detail.html?id=${encodeURIComponent(a.id)}">Zur Aufstellung</a>` : '';
+    }
+
+    function mSheet(a) {
+        const past = getApptStatus(a) === 'past';
+        const edit = isAdmin ? `<button type="button" class="tmm-btn" data-act="edit" data-id="${esc(a.id)}">${ICON_EDIT}Bearbeiten</button>` : '';
+        return `<div class="tmm-sheet${sheetWasOpen ? '' : ' is-enter'}">
+            <div class="tmm-scrim" data-act="close"></div>
+            <section class="tmm-panel" role="dialog" aria-modal="true" aria-labelledby="tmm-d-h" tabindex="-1">
+                <div class="tmm-panel-bar"><span class="tmm-grip" aria-hidden="true"></span><button type="button" class="tmm-close" data-act="close" aria-label="Schließen">${ICON_X}</button></div>
+                ${mDetailHead(a, false)}
+                ${past ? '' : mAsk(a, answers(a))}
+                ${mDetailActions(a)}
+                ${past ? mPast(a) : mResponses(a, true)}
+                ${mLineup(a)}${edit}
+            </section></div>`;
+    }
+
+    function mPage(a) {
+        const past = getApptStatus(a) === 'past';
+        const [prev, next] = neighbours(a);
+        const nb = (x, dir) => x ? `<button type="button" class="tmm-btn tmm-nb" data-open="${esc(x.id)}">${dir < 0 ? ICON_BACK : ''}${esc(label(x))}${dir > 0 ? ICON_CHEV : ''}</button>` : '';
+        const canVote = isVoter && !past && getApptStatus(a) === 'upcoming';
+        const more = [
+            canVote && !isGuest ? `<button type="button" class="tmm-btn" data-act="guest" data-id="${esc(a.id)}">${ICON_GUEST}Gast hinzufügen</button>` : '',
+            isAdmin ? `<button type="button" class="tmm-btn" data-act="edit" data-id="${esc(a.id)}">${ICON_EDIT}Bearbeiten</button>` : '',
+            mLineup(a)
+        ].join('');
+        const nbRow = (lbl, x) => x ? `<div><dt>${lbl}</dt><dd><button type="button" class="tm-link" data-open="${esc(x.id)}">${esc(wdShort(startOf(x)) + ' ' + dayMonth(startOf(x)) + ', ' + x.title)}</button></dd></div>` : '';
+        const place = placeFor(a) ? `<section class="tmm-card" aria-labelledby="tmm-place-h"><h2 id="tmm-place-h">Ort</h2><span class="tmm-place"><b>${esc(a.place || placeFor(a))}</b>${placeFor(a) !== (a.place || '') ? `<span>${esc(placeFor(a))}</span>` : ''}</span><a class="tmm-btn" href="${esc(routeUrl(a))}" target="_blank" rel="noopener">${ICON_PIN}Route öffnen</a></section>` : '';
+        const around = `<section class="tmm-card" aria-labelledby="tmm-around-h"><h2 id="tmm-around-h">Rund um den Termin</h2><dl class="tmm-kv">${nbRow('Vorher', prev)}${nbRow('Danach', next)}${a.created_by ? `<div><dt>Angelegt von</dt><dd><b>${esc(a.created_by)}</b></dd></div>` : ''}</dl></section>`;
+        return `<nav class="tmm-topbar" aria-label="Navigation"><a href="schedule.html" class="tmm-back" data-act="back">${ICON_BACK}Termine</a><span class="tmm-nbs">${nb(prev, -1)}${nb(next, 1)}</span></nav>
+            <section class="tmm-card tmm-dcard">${mDetailHead(a, true)}${past ? '' : mAsk(a, answers(a))}
+                <div class="tmm-btns">${!past ? `<button type="button" class="tmm-btn" data-act="ics" data-id="${esc(a.id)}">${ICON_CAL}In meinen Kalender</button>` : ''}${more}</div></section>
+            ${past ? mPast(a) : mResponses(a, false)}
+            <div class="tmm-pair">${place}${around}</div>`;
+    }
+
+    // keeps the focus and the sheet's scroll position over a redraw
+    function focusKey() {
+        const f = document.activeElement;
+        if (!f || !root || !root.contains(f)) return null;
+        const at = ['data-act', 'data-id', 'data-open', 'data-tab', 'data-type'].map(k => f.getAttribute(k) != null ? `[${k}="${CSS.escape(f.getAttribute(k))}"]` : '').join('');
+        return at ? f.tagName.toLowerCase() + at : null;
+    }
+    function drawMobile(el) {
+        const a = view ? byId(view) : null;
+        const page = a && mqTab.matches;
+        const key = focusKey();
+        const panel = el.querySelector('.tmm-panel');
+        const panelTop = panel ? panel.scrollTop : 0;
+        el.innerHTML = page ? mPage(a) : mOverview() + (a ? mSheet(a) : '');
+        html.classList.toggle('fc-tmm-sheet', !!a && !page);
+        const np = el.querySelector('.tmm-panel');
+        if (np) {
+            np.scrollTop = panelTop;
+            if (!sheetWasOpen) np.focus({ preventScroll: true });
+        }
+        sheetWasOpen = !!np;
+        if (key) { const t = el.querySelector(key); if (t) t.focus({ preventScroll: true }); }
+    }
+    function closeDetail() {
+        if (pushed) { pushed = false; history.back(); }
+        else { view = null; history.replaceState(null, '', location.pathname); draw(); }
+    }
+    document.addEventListener('keydown', e => {
+        if (!html.classList.contains('fc-tmm-sheet')) return;
+        if (document.querySelector('.entry-sheet--open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeDetail(); return; }
+        if (e.key === 'Tab') {
+            const f = Array.from(root.querySelectorAll('.tmm-panel a[href], .tmm-panel button'));
+            if (!f.length) return;
+            const i = f.indexOf(document.activeElement);
+            if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+            else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
+    });
+
     // ── draw ──
     function skeleton() {
         return `<header class="st-head"><div class="st-head-text"><h1>Termine</h1><p>Lade Termine…</p></div></header>
@@ -570,12 +908,23 @@
     }
 
     function draw() {
-        html.classList.toggle('fc-tm', mq.matches);
-        if (!mq.matches) return;
+        const pc = mq.matches;
+        html.classList.toggle('fc-tm', pc);
+        html.classList.toggle('fc-tmm', !pc);
+        if (pc) html.classList.remove('fc-tmm-sheet');
         const el = ensure();
-        if (!ready) { el.innerHTML = skeleton(); return; }
+        el.className = pc ? 'st tm' : 'tmm tm';
+        if (!ready) { el.innerHTML = pc ? skeleton() : `<header class="tmm-head"><div class="tmm-head-text"><h1>Termine</h1><p>Lade Termine…</p></div></header><section class="tmm-card st-skel" style="height:320px"></section>`; return; }
         let a = view ? byId(view) : null;
         if (view && !a) { view = null; history.replaceState(null, '', location.pathname); }
+        if (!pc) {
+            try {
+                drawMobile(el);
+                document.title = a ? `FlightClub · ${a.title}` : 'FlightClub · Termine';
+                if (a && getApptStatus(a) === 'past' && !stats.get(a.id)) { /* pastModel starts the load */ }
+            } catch (e) { console.error('Termine (Handy/Tablet):', e); }
+            return;
+        }
         try {
             el.innerHTML = !a ? overview() : getApptStatus(a) === 'past' ? pastDetail(a) : upcomingDetail(a);
             document.title = a ? `FlightClub · ${a.title}` : 'FlightClub · Termine';
@@ -588,8 +937,9 @@
         ready = true;
         draw();
         // the archive table shows the fines of each training (reset on every reload)
-        if (mq.matches && _allFinesRaw === null) ensureFinesLoaded();
+        if (_allFinesRaw === null) ensureFinesLoaded();
     });
-    mq.addEventListener('change', () => { draw(); if (mq.matches && ready) ensureFinesLoaded(); });
+    mq.addEventListener('change', () => { sheetWasOpen = false; draw(); if (ready) ensureFinesLoaded(); });
+    mqTab.addEventListener('change', () => { sheetWasOpen = false; draw(); });
     draw();
 })();

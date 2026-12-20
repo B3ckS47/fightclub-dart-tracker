@@ -5,11 +5,15 @@
 // place. On the side: your own standing with the gap to the next place, and how
 // points are earned. The page computes the points as before (same rules as
 // spieltag-detail.html); this file draws the list it passes to render().
-// Phones and tablets keep the existing page.
+// Below 1024px the same page: on phones the ranking is a list (bar and the
+// counts in words, the first ten and a button for the rest), on upright tablets
+// the table keeps Trainings, Siege, 180er and the total.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let rankAll = false;
     const html = document.documentElement;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,6 +43,7 @@
         root = document.createElement('div');
         root.className = 'st pk';
         root.addEventListener('click', e => {
+            if (e.target.closest('[data-act="rank-all"]')) { rankAll = !rankAll; draw(); return; }
             const tr = e.target.closest('tr[data-href]');
             if (tr && !e.target.closest('a')) location.href = tr.dataset.href;
         });
@@ -51,8 +56,7 @@
         <p class="st-note">Es zählen nur Mitglieder und offizielle Einzelspiele. Doppel gehen nicht ein, weil sie keinem Spieler allein zuzuordnen sind.</p></section>`;
 
     function draw() {
-        html.classList.toggle('fc-pk', mq.matches);
-        if (!mq.matches) return;
+        html.classList.add('fc-pk', 'fc-vr');
         const el = ensure();
         if (!list) {
             el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Vereinspunkte</h1><p>Lade Punkte…</p></div></header>
@@ -70,9 +74,20 @@
             <td class="st-rank">${ranks[i]}</td>
             <td><a class="st-who" href="player-profile.html?id=${esc(p.pid)}">${avatar(p.pid, p.name, 34, med[ranks[i]])}<span>${esc(p.name)}</span></a></td>
             <td>${bar(p, max)}</td>
-            ${SEG.map(s => `<td class="num">${p[s.count]}</td>`).join('')}
+            ${SEG.map(s => `<td class="num pk-col-${s.count}">${p[s.count]}</td>`).join('')}
             <td class="num pk-total">${p.total}</td>
         </tr>`).join('');
+
+        // phones: the ranking as a list, the counts in words
+        const words = p => [`${p.trainings} ${p.trainings === 1 ? 'Training' : 'Trainings'}`, `${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}`]
+            .concat(p.lbWins ? [`${p.lbWins} LP-${p.lbWins === 1 ? 'Sieg' : 'Siege'}`] : [], p.oneEighty ? [`${p.oneEighty}× 180`] : [], p.highFin ? [`${p.highFin} High ${p.highFin === 1 ? 'Finish' : 'Finishes'}`] : []).join(', ');
+        const LIMIT = 10;
+        const shownP = rankAll ? list : list.slice(0, LIMIT);
+        const phoneList = `<ul class="pk-rlist">${shownP.map((p, i) => `<li class="${p.pid === me.player_id ? 'is-me' : ''}"><a href="player-profile.html?id=${esc(p.pid)}">
+                <span class="pk-rank">${ranks[i]}</span>${avatar(p.pid, p.name, 32, med[ranks[i]])}
+                <span class="pk-rname"><b>${esc(p.name)}</b>${bar(p, max)}<small>${words(p)}</small></span>
+                <b class="pk-rtot" aria-label="${pts(p.total)}">${p.total}</b></a></li>`).join('')}</ul>
+            ${list.length > LIMIT ? `<button type="button" class="st-link pk-more" data-act="rank-all">${rankAll ? 'Weniger anzeigen' : `Alle ${list.length} Mitglieder`}</button>` : ''}`;
 
         let mine = '';
         const i = list.findIndex(p => p.pid === me.player_id);
@@ -92,11 +107,11 @@
             <div class="st-grid">
                 <section class="st-card st-card--table" aria-labelledby="pk-rank-h">
                     <div class="st-card-head"><h2 id="pk-rank-h">Rangliste</h2><span class="pk-key">${SEG.map(s => `<span><i class="pk-sw ${s.cls}"></i>${s.label}</span>`).join('')}</span></div>
-                    <div class="st-scroll"><table class="st-table st-table--rank pk-table">
-                        <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Zusammensetzung</th>${SEG.map(s => `<th scope="col" class="num">${s.short}</th>`).join('')}<th scope="col" class="num">Punkte</th></tr></thead>
+                    ${mqPhone.matches ? phoneList : `<div class="st-scroll"><table class="st-table st-table--rank pk-table">
+                        <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Zusammensetzung</th>${SEG.map(s => `<th scope="col" class="num pk-col-${s.count}">${s.short}</th>`).join('')}<th scope="col" class="num">Punkte</th></tr></thead>
                         <tbody>${rows}</tbody>
-                    </table></div>
-                    <p class="st-note">Die Zahlen sind Anzahlen (LP = Loser-Pool, HF = High Finishes), die Punkte stehen rechts. Gleiche Punktzahl heißt gleicher Platz. Ein Klick auf eine Zeile öffnet das Spielerprofil.</p>
+                    </table></div>`}
+                    <p class="st-note">${mqPhone.matches ? 'Gleiche Punktzahl heißt gleicher Platz. Ein Tipp auf eine Zeile öffnet das Spielerprofil.' : `Die Zahlen sind Anzahlen (LP = Loser-Pool, HF = High Finishes), die Punkte stehen rechts. Gleiche Punktzahl heißt gleicher Platz. Ein Klick auf eine Zeile öffnet das Spielerprofil.`}</p>
                 </section>
                 <aside class="st-side">${mine}${legend}</aside>
             </div>`;
@@ -110,10 +125,11 @@
     window.addEventListener('fc-points', take);
     if (window.FcTn && typeof supa !== 'undefined') FcTn.load(supa).then(m => { avatars = m; if (list) draw(); });
     mq.addEventListener('change', draw);
+    mqPhone.addEventListener('change', draw);
     if (window.fcPoints) take(); else draw();
     // loading failed: show the page's own message instead of the placeholders
     setTimeout(() => {
-        if (list || !mq.matches) return;
+        if (list) return;
         const msg = (document.getElementById('points-list') || {}).textContent || '';
         if (/Fehler|Keine/.test(msg)) { const p = ensure().querySelector('.st-head p'); if (p) p.textContent = msg.trim(); }
     }, 8000);

@@ -10,11 +10,14 @@
 //    the games, the record against every opponent, more values, attendance
 // Values counted from the visit totals (First 9, checkout quote, 60+/100+/140+,
 // best leg) exist from December 2026 on; older games show none of them.
-// Phones and tablets keep the existing pages.
+// Phones and tablets (mobile.css) get the same parts one below the other;
+// on a phone the ranking and the games are lists instead of tables.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let rankAll = false;   // phone: the ranking shows the first eight until asked for all
     const html = document.documentElement;
     const PAGE = html.classList.contains('fc-p-player-profile') || /player-profile/.test(location.pathname) ? 'profile' : 'ranking';
     const CLS = PAGE === 'profile' ? 'fc-sp' : 'fc-sd';
@@ -121,13 +124,15 @@
             period = b.dataset.period;
             try { localStorage.setItem('fc47_statistik_period', period); } catch (x) {}
             draw();
-        } else if (b.dataset.tab) { tab = b.dataset.tab; draw(); }
+        } else if (b.dataset.tab) { tab = b.dataset.tab; rankAll = false; draw(); }
         else if (b.dataset.sort) {
-            sortDir = sortKey === b.dataset.sort ? -sortDir : -1;
+            // phone chips pick a column, they don't flip it
+            sortDir = sortKey === b.dataset.sort && !b.dataset.chip ? -sortDir : -1;
             sortKey = b.dataset.sort;
             draw();
         } else if (b.dataset.act === 'add') { adding = !adding; draw(); if (adding) { const i = root.querySelector('#st-new-name'); if (i) i.focus(); } }
         else if (b.dataset.act === 'all-games') { allGames = !allGames; draw(); }
+        else if (b.dataset.act === 'rank-all') { rankAll = !rankAll; draw(); }
         else if (b.dataset.chartn) { chartN = b.dataset.chartn; try { localStorage.setItem('fc47_statistik_chart', chartN); } catch (x) {} draw(); }
         else if (b.dataset.act === 'del-game' && typeof deleteMatch === 'function') deleteMatch(b.dataset.id, b.dataset.pid);
         else if (b.dataset.act === 'del-player' && typeof deletePlayer === 'function') { const pl = current(); if (pl) deletePlayer(pl.id, pl.name); }
@@ -206,10 +211,43 @@
             <p class="st-note">${sortKey === 'rank' ? 'Sortiert nach Siegquote, bei Gleichstand nach Average. ' : ''}Ein Klick auf eine Spalte sortiert danach, ein Klick auf eine Zeile öffnet das Profil.</p>`
             : `<p class="st-empty">Keine ${tab === 'guests' ? 'Gäste' : 'Mitglieder'} vorhanden.</p>`;
 
+        // phone: the ranking as a list, sorted by chips
+        let phoneList = '';
+        if (mqPhone.matches && list.length) {
+            const SORTS = [['rank', 'Siegquote'], ['avg', 'Average'], ['f9', 'First 9'], ['e180', '180er']];
+            const chipsHtml = `<div class="st-sortchips" role="group" aria-label="Sortieren nach">${SORTS.map(([k, l]) => `<button type="button" data-sort="${k}" data-chip="1" aria-pressed="${sortKey === k || (k === 'rank' && sortKey === 'quote')}">${l}</button>`).join('')}</div>`;
+            const sub = r => r.f.n ? `Ø ${de(r.f.avg)}, ${r.f.won}–${r.f.lost} ${r.f.n === 1 ? 'Spiel' : 'Spiele'}` : 'keine Spiele';
+            const right = r => {
+                if (!r.f.n) return '<b class="st-mute">–</b>';
+                if (sortKey === 'avg') return `<b>${de(r.f.avg)}</b><small>Average</small>`;
+                if (sortKey === 'f9') return `<b>${r.f.f9 != null ? de(r.f.f9) : '–'}</b><small>First 9</small>`;
+                if (sortKey === 'e180') return `<b>${r.f.e180}</b><small>180er</small>`;
+                return `<b>${pct(r.f.quote)}</b><small>Siege</small>`;
+            };
+            const rowsShown = rankAll ? shown : shown.slice(0, 8);
+            phoneList = `<div class="st-sortwrap"><span>Sortiert nach</span>${chipsHtml}</div>
+                <ul class="st-rlist">${rowsShown.map(r => `<li class="${String(r.p.id) === String(me) ? 'is-me' : ''}${r.f.n ? '' : ' is-none'}"><a href="player-profile.html?id=${esc(r.p.id)}">
+                    <b class="st-rank">${r.rank || '–'}</b>${avatar(r.p, 34, med[r.rank])}<span class="st-rname"><b>${esc(r.p.name)}</b><small>${sub(r)}</small></span><span class="st-rval">${right(r)}</span></a></li>`).join('')}</ul>
+                ${shown.length > 8 ? `<button type="button" class="st-link" data-act="rank-all">${rankAll ? 'Weniger anzeigen' : `Alle ${shown.length} ${tab === 'guests' ? 'Gäste' : 'Mitglieder'}`}</button>` : ''}`;
+        }
+
         // your standing
         let mine = '';
         const meRow = ranked.find(r => String(r.p.id) === String(me));
         const meP = P().find(p => String(p.id) === String(me));
+        // phones and tablets: the gap to the place before (or after) you
+        let gapText = '';
+        if (meRow && meRow.rank) {
+            const placed = ranked.filter(r => r.rank);
+            const i = placed.indexOf(meRow);
+            const other = i > 0 ? placed[i - 1] : placed[1];
+            if (other) {
+                const dq = Math.abs(other.f.quote - meRow.f.quote);
+                gapText = i > 0
+                    ? (dq >= 0.5 ? `${pct(dq)} Siegquote hinter ${other.p.name}` : `gleiche Siegquote wie ${other.p.name}, Ø entscheidet`)
+                    : (dq >= 0.5 ? `${pct(dq)} Siegquote vor ${other.p.name}` : `vor ${other.p.name}, gleiche Siegquote`);
+            }
+        }
         if (meP) {
             const mineAll = H().filter(h => String(h.player_id) === String(me));
             const now = Date.now();
@@ -218,7 +256,7 @@
             const delta = (a, b, d) => a == null || b == null || !prev.n ? '' : `<em class="${a - b >= 0 ? 'is-up' : 'is-down'}">${a - b >= 0 ? '+' : '−'}${de(Math.abs(a - b), d)}</em>`;
             mine = `<section class="st-hero" aria-label="Dein Stand">
                 <span class="st-kicker">Dein Stand</span>
-                <div class="st-hero-who">${avatar(meP, 56)}<div><b>${meRow && meRow.rank ? `Platz ${meRow.rank}` : 'Noch ohne Platz'}</b><span>${meRow && meRow.rank ? `von ${ranked.filter(r => r.rank).length} ${tab === 'guests' ? 'Gästen' : 'Mitgliedern'}, ${periodText()}` : `keine Spiele ${periodText()}`}</span></div></div>
+                <div class="st-hero-who">${avatar(meP, 56)}<div><b>${meRow && meRow.rank ? `Platz ${meRow.rank}` : 'Noch ohne Platz'}</b><span>${meRow && meRow.rank ? `von ${ranked.filter(r => r.rank).length} ${tab === 'guests' ? 'Gästen' : 'Mitgliedern'}, ${periodText()}` : `keine Spiele ${periodText()}`}</span>${gapText ? `<span class="st-hero-gap">${esc(gapText)}</span>` : ''}</div></div>
                 <div class="st-hero-grid">
                     <div><small>Ø letzte 30 Tage</small><b>${last.n ? de(last.avg) : '–'}</b>${last.n ? delta(last.avg, prev.avg, 2) : ''}</div>
                     <div><small>Siegquote 30 Tage</small><b>${last.n ? pct(last.quote) : '–'}</b>${last.n ? delta(last.quote, prev.quote, 0) : ''}</div>
@@ -242,14 +280,14 @@
         const add = adding ? `<form class="st-add" autocomplete="off"><label for="st-new-name">Name des neuen Spielers</label><input id="st-new-name" class="st-input" placeholder="Nickname" maxlength="40"><button type="submit" class="st-btn st-btn--solid">Hinzufügen</button><button type="button" class="st-btn st-btn--ghost" data-act="add">Abbrechen</button></form>` : '';
         ensure().innerHTML = `<header class="st-head">
                 <div class="st-head-text"><h1>Statistik</h1><p>${members.length} Mitglieder, ${games} ${games === 1 ? 'Spiel' : 'Spiele'} ${periodText()}</p></div>
-                <div class="st-head-actions">${seg()}<button type="button" class="st-btn st-btn--solid" data-act="add" aria-expanded="${adding}">Spieler hinzufügen</button></div>
+                <div class="st-head-actions">${seg()}<button type="button" class="st-btn st-btn--solid st-add-btn" data-act="add" aria-expanded="${adding}" aria-label="Spieler hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Spieler hinzufügen</span></button></div>
             </header>
             ${add}
             <section class="st-tiles" aria-label="Spitzenwerte ${periodText()}">${tiles}</section>
             <div class="st-grid">
                 <section class="st-card st-card--table" aria-labelledby="st-rank-h">
                     <div class="st-card-head"><h2 id="st-rank-h">Rangliste</h2><span class="st-seg st-seg--sm" role="group" aria-label="Spieler"><button type="button" data-tab="members" aria-pressed="${tab === 'members'}">Mitglieder ${members.length}</button><button type="button" data-tab="guests" aria-pressed="${tab === 'guests'}">Gäste ${guests.length}</button></span></div>
-                    ${table}
+                    ${phoneList || table}
                 </section>
                 <aside class="st-side">${mine}<section class="st-card" aria-labelledby="st-feed-h"><div class="st-card-head"><h2 id="st-feed-h" class="st-h3">Zuletzt gespielt</h2><span>Legs</span></div>${feed}</section></aside>
             </div>`;
@@ -309,7 +347,8 @@
         </div>`;
 
         // geometry
-        const W = 900, Hh = 300, l = 44, r = 14, t = 22, b = 30;
+        const narrow = !window.matchMedia('(min-width: 1024px)').matches;
+        const W = mqPhone.matches ? 360 : narrow ? 680 : 900, Hh = mqPhone.matches ? 230 : 300, l = mqPhone.matches ? 30 : 44, r = mqPhone.matches ? 6 : 14, t = 22, b = 30;
         const allVals = avgs.concat(f9s, [own], club != null ? [club] : []);
         const lo = Math.floor((Math.min(...allVals) - 3) / 5) * 5, hi = Math.ceil((Math.max(...allVals) + 3) / 5) * 5;
         const X = i => l + i * (W - l - r) / (pts.length - 1);
@@ -340,7 +379,7 @@
         const r0 = pts.length > 60 ? 2.5 : pts.length > 30 ? 3.5 : 4.5;
         svg += pts.map((h, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(avgs[i]).toFixed(1)}" r="${r0}" class="${h.is_win ? 'is-w' : 'is-l'}"/>`).join('');
         // dates along the axis, about six of them
-        const every = Math.max(1, Math.ceil(pts.length / 6));
+        const every = Math.max(1, Math.ceil(pts.length / (mqPhone.matches ? 4 : 6)));
         pts.forEach((h, i) => { if ((i % every === 0 && pts.length - 1 - i >= every * 0.75) || i === pts.length - 1) svg += `<text x="${X(i).toFixed(1)}" y="${Hh - 8}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" class="st-ch-axis">${i === pts.length - 1 ? dayDe(h.created_at) : new Date(h.created_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}</text>`; });
 
         // the points as buttons with their game card
@@ -366,7 +405,7 @@
 
         return `<section class="st-card" aria-labelledby="st-chart-h">${head}${minis}
             <div class="st-plot"><svg viewBox="0 0 ${W} ${Hh}" class="st-chart" aria-hidden="true">${svg}</svg><span class="st-cross" aria-hidden="true"></span>${buttons}</div>
-            <p class="st-note">Mit der Maus auf einen Punkt zeigen oder mit der Tabulatortaste hinspringen: alle Werte dieses Spiels.</p>
+            <p class="st-note">${narrow && matchMedia('(hover: none)').matches ? 'Auf einen Punkt tippen: alle Werte dieses Spiels.' : 'Mit der Maus auf einen Punkt zeigen oder mit der Tabulatortaste hinspringen: alle Werte dieses Spiels.'}</p>
         </section>`;
     }
 
@@ -434,6 +473,12 @@
             </tr>`).join('')}</tbody></table></div>`
             : `<p class="st-empty">Keine Spiele ${periodText()}.</p>`;
 
+        // phone: the games as a list
+        const gamesPhone = list.length ? `<ul class="st-glist">${shown.map(h => {
+            const o = byName(h.opponent_name) || { name: h.opponent_name || '?' };
+            return `<li><span class="st-gdot ${h.is_win ? 'is-w' : 'is-l'}" aria-label="${h.is_win ? 'Sieg' : 'Niederlage'}"></span>${avatar(o, 30)}<span class="st-gname"><b>gegen ${esc(o.name)}</b><small>${dayDe(h.created_at)}${h.one_eighties ? `, ${h.one_eighties}× 180` : ''}${h.highest_finish ? `, Finish ${h.highest_finish}` : ''}</small></span><span class="st-gval"><b>${h.legs_won ?? '–'} : ${h.legs_lost ?? '–'}</b><small>Ø ${de(h.avg_game || 0)}</small></span>${admin ? `<button type="button" class="st-x" data-act="del-game" data-id="${esc(h.id)}" data-pid="${esc(pl.id)}" aria-label="Spiel gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}</li>`;
+        }).join('')}</ul>` : '';
+
         // record against every opponent
         const me = user() && user().player_id;
         const meName = (P().find(p => String(p.id) === String(me)) || {}).name;
@@ -466,7 +511,7 @@
                 <div class="st-main">
                     ${chartCard(rows, f.avg || 0, club, pl)}
                     <section class="st-card" aria-labelledby="st-band-h"><div class="st-card-head"><h2 id="st-band-h">Punkte pro Aufnahme</h2><span>Anzahl Aufnahmen</span></div>${bands}</section>
-                    <section class="st-card st-card--table" aria-labelledby="st-games-h"><div class="st-card-head"><h2 id="st-games-h">${allGames ? 'Alle Spiele' : 'Letzte Spiele'}</h2>${list.length > 10 ? `<button type="button" class="st-link" data-act="all-games">${allGames ? 'Weniger anzeigen' : `Alle ${list.length} Spiele`}</button>` : ''}</div>${games}</section>
+                    <section class="st-card st-card--table" aria-labelledby="st-games-h"><div class="st-card-head"><h2 id="st-games-h">${allGames ? 'Alle Spiele' : 'Letzte Spiele'}</h2>${list.length > 10 ? `<button type="button" class="st-link" data-act="all-games">${allGames ? 'Weniger anzeigen' : `Alle ${list.length} Spiele`}</button>` : ''}</div>${!mq.matches && gamesPhone ? gamesPhone : games}</section>
                 </div>
                 <aside class="st-side">
                     <section class="st-card" aria-labelledby="st-h2h-h"><div class="st-card-head"><h2 id="st-h2h-h" class="st-h3">Gegen wen?</h2><span>Siege : Niederlagen</span></div>${h2h}</section>
@@ -488,8 +533,7 @@
             <div class="st-grid"><div class="st-main"><section class="st-card st-skel" style="height:420px"></section></div><aside class="st-side"><section class="st-card st-skel" style="height:260px"></section><section class="st-card st-skel" style="height:220px"></section></aside></div>`;
     }
     function draw() {
-        html.classList.toggle(CLS, mq.matches);
-        if (!mq.matches) return;
+        html.classList.add(CLS);
         if (!P().length || (PAGE === 'profile' && !current())) { skeleton(); return; }
         try { PAGE === 'profile' ? profile() : ranking(); } catch (e) { console.error('Statistik (Desktop):', e); }
     }
@@ -509,6 +553,7 @@
     if (PAGE === 'profile') wrap('loadPlayerProfile'); else wrap('updateStatsUI');
     window.addEventListener('fc-players', draw);
     mq.addEventListener('change', draw);
+    mqPhone.addEventListener('change', draw);
     if (document.querySelector('.app-wrapper')) draw();
     else document.addEventListener('DOMContentLoaded', draw);
 })();

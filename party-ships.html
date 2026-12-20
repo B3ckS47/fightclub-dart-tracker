@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=86">
-    <link rel="stylesheet" href="party.css?v=86">
+    <link rel="stylesheet" href="desktop.css?v=87">
+    <link rel="stylesheet" href="party.css?v=87">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=86"></script>
+    <script src="shell.js?v=87"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
@@ -32,17 +32,17 @@
         </div>
     </nav>
 
-    <p class="pk-small-note">Schiffe versenken ist für PC und Tablet gemacht. Öffne die Seite auf einem größeren Bildschirm, am besten am Vereins-Board.</p>
+    <p class="pk-small-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span><strong>Gespielt wird am Board</strong>Party braucht einen großen Bildschirm. Öffne das Spiel am Vereins-iPad, am PC oder auf einem Tablet. Hier siehst du, wie es geht, und die Bestenliste.</span></p>
 
     <main class="pv ps" id="ps">
         <!-- filled by party-ships.js: setup, game and the end screens -->
     </main>
 
     <script src="autodarts-input.js"></script>
-    <script src="party-kit.js?v=86"></script>
+    <script src="party-kit.js?v=87"></script>
     <script src="board-cast.js"></script>
-    <script src="party-ships-shape.js?v=86"></script>
-    <script src="party-ships.js?v=86"></script>
+    <script src="party-ships-shape.js?v=87"></script>
+    <script src="party-ships.js?v=87"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js').catch(() => {});

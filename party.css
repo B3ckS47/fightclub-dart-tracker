@@ -7,10 +7,7 @@
 
 /* ── SHARED ─────────────────────────────────────────────── */
 .pk-small-note { display: none; }
-@media (max-width: 767px) {
-    .pk-small-note { display: block; margin: 24px 16px; padding: 18px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); font-size: 15px; line-height: 1.5; }
-    .pv, .py { display: none !important; }
-}
+
 .pk-av { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #2A2418; color: #F2D493; font: 700 13px 'Archivo', system-ui, sans-serif; }
 .pk-av img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -86,7 +83,7 @@ a.py-game:focus-visible { outline: 3px solid var(--fc-primary, #2546D9); outline
     background: #0D0C0A;
 }
 .pv-body .app-wrapper { display: none; }
-.pv-body > nav { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.pv-body > nav[id^="nav-"] { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .pv {
     position: relative;
     min-height: 100vh;
@@ -330,7 +327,7 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
     --pv-bad: #D83A2E;
     background: #8FD3F7;
 }
-.pg-body > nav { background: transparent !important; }
+.pg-body > nav[id^="nav-"] { background: transparent !important; }
 .pv.pg { background: linear-gradient(#5BB8F0, #A9DDF8 60%, #D6F0FC); }
 .pg-body:has(.pv-setup) { background: linear-gradient(90deg, rgba(110, 196, 242, .97) 0%, rgba(110, 196, 242, .86) 50%, rgba(110, 196, 242, .25) 100%), url("img/party/golf.jpg") right center / cover fixed, #8FD3F7; }
 .pv.pg:has(.pv-setup) { background: transparent; }
@@ -632,4 +629,69 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
     .pm-center { grid-area: vault; }
     .pm-game { height: auto; }
     .pm-space { height: 70vh; }
+}
+
+/* ── PHONES AND TABLETS (below 1024px) ─────────────────────
+phones: no playing (the games need a big screen), the overview and each
+   game's rules and best list stay; tablets: the games as tiles, the old top
+   bar becomes a small back link */
+@media (max-width: 767px) {
+    .py > .pk-small-note { margin: 0; }
+    .pk-small-note { display: flex; gap: 14px; align-items: flex-start; margin: 10px 14px 0; padding: 16px; border-radius: 16px; background: #0C1B3A; color: #FFFFFF; font: 400 14px/1.45 'Archivo', system-ui, sans-serif; }
+    .pk-small-note svg { width: 44px; height: 44px; flex: none; padding: 11px; box-sizing: border-box; border-radius: 12px; background: #22335C; fill: none; stroke: #C9D4FF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pk-small-note span { color: #AEB9D3; }
+    .pk-small-note strong { display: block; margin-bottom: 4px; font-size: 16px; color: #FFFFFF; }
+    /* game pages: rules and best list only */
+    .pv-setup { padding: 10px 14px 28px; gap: 14px; }
+    .pv-hero { gap: 14px; align-items: flex-start; }
+    .pv-mark { width: 52px; }
+    .pv-hero > div:last-child { min-width: 0; }
+    .pv-word { font-size: 28px; font-stretch: 110%; overflow-wrap: anywhere; }
+    .pv-body { overflow-x: clip; }
+    .pv-hero p { margin-top: 6px; font-size: 14px; }
+    .pv-setup-grid { gap: 14px; }
+    .pv-panel { padding: 16px; gap: 12px; }
+    .pv-panel:has(.pv-crew-pick), .pv-go, .pv-guest { display: none !important; }
+    .pv-cards { gap: 6px; }
+    .pv-cards--2, .pv-cards--3 { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+    .pv-cards button { padding: 10px; gap: 2px; align-items: center; text-align: center; }
+    .pv-cards button strong { font-size: 15px; font-stretch: 100%; }
+    .pv-cards button > :not(strong) { display: none; }
+    .pv-setup-grid { display: flex; flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 1023px) {
+    /* the old top bar as a small back link (like on the PC) */
+    .pv-body > nav[id^="nav-"], html.fc-p-party nav#nav-party { position: static; height: auto; background: transparent !important; border: 0; backdrop-filter: none; }
+    .pv-body > nav[id^="nav-"] .nav-brand, html.fc-p-party nav#nav-party { display: none; }
+    .pv-body > nav[id^="nav-"] .nav-inner--default { display: flex; height: auto; padding: 10px 14px 0; max-width: none; }
+    .pv-body > nav[id^="nav-"] .nav-links { margin: 0; justify-content: flex-start; }
+    .pv-body > nav[id^="nav-"] .nav-btn { min-height: 40px; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: inherit; opacity: .9; font: 700 15px 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+    html.pv-playing .pv-body > nav[id^="nav-"] { display: none; }
+    /* overview */
+    html.fc-p-party .fc-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 14px 2px; }
+    html.fc-p-party .fc-page-head * { letter-spacing: 0; text-transform: none; }
+    html.fc-p-party body { background-image: none; background-color: var(--bg); }
+    .py { max-width: none; padding: 14px 14px 28px; gap: 14px; }
+    .py-intro { display: none; }
+    .py-games { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; padding: 0; margin: 0; gap: 14px; }
+    .py-arrow, .py-dots { display: none !important; }
+    .py-art-wrap { aspect-ratio: auto; height: 130px; }
+    .py-body { padding: 14px 16px 16px; gap: 8px; }
+    .py-body h2 { font-size: 20px; font-stretch: 100%; font-weight: 800; }
+    .py-body p { font-size: 14px; }
+    .py-meta { padding-top: 2px; }
+    .py-play { margin-top: 2px; min-height: 0; padding: 0; background: none; color: var(--fc-primary-text, var(--accent)); font-size: 0; }
+    .py-play::after { content: 'Regeln und Bestenliste'; font-size: 14px; font-weight: 700; font-stretch: 100%; }
+    .py-tips { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    html.fc-p-party .fc-page-head { padding: 26px 28px 4px; }
+    .py { padding: 14px 28px 36px; gap: 16px; }
+    .py-games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .py-art-wrap { height: 150px; }
+    .py-play { margin-top: 8px; min-height: 44px; padding: 0 22px; border-radius: 12px; background: #E8B44C; color: #1E1503; font-size: 16px; }
+    .py-play::after { content: none; }
+    .py-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .py-tip { padding: 16px; }
+    .pv-body > nav[id^="nav-"] .nav-inner--default { padding: 14px 24px 0; }
 }

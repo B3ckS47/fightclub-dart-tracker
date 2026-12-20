@@ -6,8 +6,10 @@
 // a fine with one click on its reason; below a chart of the balance and the
 // most frequent reasons. Loading, saving, the payment dialog, the entry
 // details and the exports stay in the page (_entries, loadLedger(), …); this
-// file draws after every loadLedger() (event 'fc-ledger'). Phones keep the
-// old page.
+// file draws after every loadLedger() (event 'fc-ledger'). Below 1024px the
+// same page: the history table is laid out as a list by CSS, and admins get a
+// fixed bar with "Strafe eintragen" (the booking card as a sheet from below,
+// with a count) and "Zahlung erfassen".
 (function () {
     'use strict';
 
@@ -24,6 +26,7 @@
     const openMonths = new Set(), openGroups = new Set();
     let monthsInit = false;
     let extra = null;                  // { appts, trainings, attended } loaded once
+    let sheet = false;                 // below 1024px: the booking card as a sheet
 
     function seasonStart() { const n = new Date(); const s = new Date(n.getFullYear(), 8, 1); return n >= s ? s : new Date(n.getFullYear() - 1, 8, 1); }
     const pad = n => String(n).padStart(2, '0');
@@ -71,7 +74,8 @@
         root.className = 'st fn';
         root.addEventListener('click', onClick);
         root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-act]')) { e.preventDefault(); onClick(e); } });
-        root.addEventListener('input', e => { if (e.target.id === 'fn-amount' || e.target.id === 'fn-other') updateSubmit(); });
+        root.addEventListener('input', e => { if (e.target.id === 'fn-amount' || e.target.id === 'fn-other' || e.target.id === 'fn-count') updateSubmit(); });
+        root.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) { closeSheet(); } });
         document.querySelector('.app-wrapper').appendChild(root);
         return root;
     }
@@ -88,6 +92,18 @@
         else if (a === 'pdf') exportPDF();
         else if (a === 'reason') pick(Number(act.dataset.i));
         else if (a === 'book') book();
+        else if (a === 'sheet') openSheet();
+        else if (a === 'sheet-close') closeSheet();
+        else if (a === 'count') { const c = document.getElementById('fn-count'); if (c) { c.value = String(Math.max(1, Math.min(20, (parseInt(c.value, 10) || 1) + Number(act.dataset.d)))); updateSubmit(); } }
+    }
+    function openSheet() {
+        sheet = true; draw();
+        const first = root.querySelector('.fn-sheet .fn-reason[aria-pressed="true"]') || root.querySelector('.fn-sheet .fn-reason');
+        if (first) first.focus();
+    }
+    function closeSheet() {
+        sheet = false; draw();
+        const b = root.querySelector('[data-act="sheet"]'); if (b) b.focus();
     }
 
     function noteText(e) {
@@ -123,7 +139,8 @@
         if (!r) return null;
         const amount = parseFloat(String((document.getElementById('fn-amount') || {}).value || '').replace(',', '.'));
         const name = r.amount === null ? ((document.getElementById('fn-other') || {}).value || '').trim() : r.name;
-        return { name, amount };
+        const n = mq.matches ? 1 : Math.max(1, Math.min(20, parseInt((document.getElementById('fn-count') || {}).value, 10) || 1));
+        return { name, amount, n };
     }
     function updateSubmit() {
         const btn = document.getElementById('fn-book');
@@ -131,7 +148,7 @@
         const c = current();
         const ok = c && c.name && c.amount > 0;
         btn.disabled = !ok;
-        btn.textContent = !c ? 'Grund auswählen' : ok ? `${c.name} eintragen, ${eur(c.amount)}` : 'Grund und Betrag angeben';
+        btn.textContent = !c ? 'Grund auswählen' : ok ? (c.n > 1 ? `${c.n}× ${c.name} eintragen, ${eur(c.amount * c.n)}` : `${c.name} eintragen, ${eur(c.amount)}`) : 'Grund und Betrag angeben';
     }
     async function book() {
         const c = current();
@@ -139,13 +156,15 @@
         const btn = document.getElementById('fn-book');
         btn.disabled = true;
         const note = ((document.getElementById('fn-note') || {}).value || '').trim();
-        const { error } = await fcFines.insert([{
+        const { error } = await fcFines.insert(Array.from({ length: c.n }, () => ({
             player_id: pid, amount: Math.abs(c.amount), type: 'fine', reason: c.name, note: note || null, created_by: currentUser.username
-        }]);
+        })));
         if (error) { showToast('Fehler: ' + error.message, 'error'); btn.disabled = false; return; }
         const n = document.getElementById('fn-note'); if (n) n.value = '';
+        const cnt = document.getElementById('fn-count'); if (cnt) cnt.value = '1';
+        sheet = false;
         await loadLedger();
-        showToast(`${c.name} eingetragen · Neuer Saldo: ${formatSaldoText(_balance)}`, 'success');
+        showToast(`${c.n > 1 ? c.n + '× ' : ''}${c.name} eingetragen · Neuer Saldo: ${formatSaldoText(_balance)}`, 'success');
     }
 
     // ── history ──
@@ -177,7 +196,7 @@
             if (list.some(e => e.type === 'contribution')) parts.push(`Beitrag +${eur(s('contribution'))}`);
             if (list.some(e => e.type === 'payment')) parts.push(`${list.filter(e => e.type === 'payment').length === 1 ? 'Zahlung' : 'Zahlungen'} −${eur(-s('payment'))}`);
             const open = openMonths.has(mk);
-            out.push(`<tr class="fn-month"><th colspan="6" scope="rowgroup"><button type="button" data-act="month" data-key="${mk}" aria-expanded="${open}"><span><span class="fn-chev" aria-hidden="true">${open ? '▾' : '▸'}</span>${esc(d0.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }))}</span><span class="fn-month-sum">${esc(parts.join(' · '))}</span></button></th></tr>`);
+            out.push(`<tr class="fn-month"><th colspan="6" scope="rowgroup"><button type="button" data-act="month" data-key="${mk}" aria-expanded="${open}"><span><span class="fn-chev" aria-hidden="true">${open ? '▾' : '▸'}</span>${esc(d0.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }))}</span><span class="fn-month-sum">${esc(parts.join(' · '))}</span><span class="fn-month-net">${(n => (n < -0.005 ? '−' : '+') + eur(Math.abs(n)))(list.reduce((x, e) => x + parseFloat(e.amount), 0))}</span></button></th></tr>`);
             if (!open) return;
             // fines of one day fold into one row; other entries stay single
             const items = [];
@@ -248,8 +267,8 @@
     }
 
     function draw() {
-        html.classList.toggle('fc-fd', mq.matches);
-        if (!mq.matches) return;
+        html.classList.add('fc-fd', 'fc-vr');
+        if (mq.matches) sheet = false;
         const el = ensure();
         const player = window.fcFinesPlayer;
         if (!ready || !player) {
@@ -299,7 +318,7 @@
             bookCard = `<section class="st-card" aria-labelledby="fn-b-h"><div class="st-card-head"><h2 id="fn-b-h" class="st-h3">Strafe eintragen</h2><span>für ${esc(player.name)}</span></div>
                 ${window.fcFineReasons ? `<div class="fn-reasons-grid">${rs.map((r, i) => `<button type="button" class="fn-reason" data-act="reason" data-i="${i}" aria-pressed="${picked === i}">${esc(r.name)}<small>${r.amount === null ? 'Betrag frei' : eur(r.amount)}</small></button>`).join('')}</div>` : '<div class="st-skel fn-reasons-skel"></div>'}
                 <label class="fn-field" id="fn-other-wrap" ${picked !== null && rs[picked] && rs[picked].amount === null ? '' : 'hidden'}>Grund<input type="text" id="fn-other" class="fn-input" autocomplete="off"></label>
-                <div class="fn-field-row"><label class="fn-field">Betrag (€)<input type="text" inputmode="decimal" id="fn-amount" class="fn-input" value="${picked !== null && rs[picked] && rs[picked].amount ? rs[picked].amount.toFixed(2).replace(".", ",") : ''}"></label>
+                <div class="fn-field-row"><div class="fn-field fn-count-wrap"><label for="fn-count">Anzahl</label><span class="fn-count"><button type="button" data-act="count" data-d="-1" aria-label="Eine weniger">−</button><input type="text" inputmode="numeric" id="fn-count" class="fn-input" value="1"><button type="button" data-act="count" data-d="1" aria-label="Eine mehr">+</button></span></div><label class="fn-field">Betrag (€)<input type="text" inputmode="decimal" id="fn-amount" class="fn-input" value="${picked !== null && rs[picked] && rs[picked].amount ? rs[picked].amount.toFixed(2).replace(".", ",") : ''}"></label>
                 <label class="fn-field fn-field--grow">Notiz (optional)<input type="text" id="fn-note" class="fn-input" autocomplete="off"></label></div>
                 <button type="button" class="st-btn st-btn--solid" id="fn-book" data-act="book" disabled>Grund auswählen</button></section>`;
         }
@@ -310,15 +329,65 @@
         const reasons = top.length ? `<section class="st-card" aria-labelledby="fn-t-h"><div class="st-card-head"><h2 id="fn-t-h" class="st-h3">Häufigste Gründe</h2><span>Saison</span></div>
             <div class="st-rows fn-kv">${top.map(([r, x]) => `<div><span>${esc(r)} <em>×${x.n}</em></span><b>${eur(x.s)}</b></div>`).join('')}</div></section>` : '';
 
+        // below 1024px the booking card opens as a sheet, the two actions stay at the bottom
+        const narrow = !mq.matches;
+        const actBar = isAdmin && narrow ? `<div class="fn-actbar"><button type="button" class="st-btn st-btn--start" data-act="sheet" aria-haspopup="dialog">Strafe eintragen</button><button type="button" class="st-btn st-btn--solid" data-act="pay">Zahlung erfassen</button></div>` : '';
+        const sheetHtml = isAdmin && narrow && sheet ? `<div class="fn-sheet-wrap"><div class="fn-scrim" data-act="sheet-close"></div><div class="fn-sheet" role="dialog" aria-modal="true" aria-labelledby="fn-b-h"><span class="fn-grip" aria-hidden="true"></span><button type="button" class="fn-sheet-x" data-act="sheet-close" aria-label="Schließen">×</button>${bookCard}</div></div>` : '';
+        if (narrow) bookCard = '';
+        // keep what was typed in the booking card across a redraw
+        const kept = ['fn-count', 'fn-note', 'fn-other', 'fn-amount'].map(id => { const x = document.getElementById(id); return x ? [id, x.value] : null; }).filter(Boolean);
         el.innerHTML = `<nav class="tm-crumbs" aria-label="Navigation"><span><a href="fines.html" class="st-link">Strafenkasse</a><span aria-hidden="true">›</span><span>${esc(player.name)}</span></span><span class="tm-crumb-nb">${nav}</span></nav>
-            ${head}<div class="st-grid"><div class="st-main">${ledger}</div><aside class="st-side">${bookCard}${balanceChart(entries)}${reasons}</aside></div>`;
+            ${head}<div class="st-grid"><div class="st-main">${ledger}</div><aside class="st-side">${bookCard}${balanceChart(entries)}${reasons}</aside></div>${actBar}${sheetHtml}`;
+        html.classList.toggle('fn-sheet-open', !!sheetHtml);
+        kept.forEach(([id, v]) => { const x = document.getElementById(id); if (x && !(id === 'fn-amount' && x.value)) x.value = v; });
         updateSubmit();
         document.title = `FlightClub · Strafen ${player.name}`;
     }
 
+    // ── below 1024px: the page's payment and entry sheets in the new look ──
+    function wrapSheets() {
+        const narrow = () => !mq.matches;
+        if (typeof window.openPaymentSheet === 'function' && !window.openPaymentSheet._fc) {
+            const orig = window.openPaymentSheet;
+            const btn = () => document.querySelector('#payment-sheet button[onclick="submitPayment()"]');
+            const label = () => {
+                const b = btn(); if (!b) return;
+                if (!b.dataset.plain) b.dataset.plain = b.textContent;
+                const a = parseFloat(String((document.getElementById('payment-amount') || {}).value || '').replace(',', '.'));
+                b.textContent = narrow() && a > 0 ? `${eur(a)} als gezahlt eintragen` : b.dataset.plain;
+            };
+            window.openPaymentSheet = function () {
+                const r = orig.apply(this, arguments);
+                const t = document.getElementById('payment-sheet-title'), o = document.getElementById('payment-sheet-open');
+                if (narrow()) {
+                    const name = (window.fcFinesPlayer && window.fcFinesPlayer.name) || '';
+                    if (t) t.innerHTML = `Zahlung erfassen${name ? `<small>für ${esc(name)}</small>` : ''}`;
+                    if (o) { const off = _balance > 0.005; o.className = 'muted-text es-box'; o.innerHTML = `<span>Aktuell</span><b class="${off ? 'is-debt' : 'is-credit'}">${eur(Math.abs(_balance))} ${off ? 'offen' : _balance < -0.005 ? 'Guthaben' : ''}</b>`; }
+                } else if (o) o.className = 'muted-text';
+                label();
+                return r;
+            };
+            window.openPaymentSheet._fc = true;
+            document.addEventListener('input', e => { if (e.target.id === 'payment-amount') label(); });
+        }
+        if (typeof window.openEntrySheet === 'function' && !window.openEntrySheet._fc) {
+            const orig = window.openEntrySheet;
+            window.openEntrySheet = function () {
+                const r = orig.apply(this, arguments);
+                const t = document.getElementById('entry-sheet-type');
+                if (t && narrow()) t.textContent = t.textContent.replace(/^[^\p{L}]+/u, '');
+                return r;
+            };
+            window.openEntrySheet._fc = true;
+        }
+    }
+    wrapSheets();
+    document.addEventListener('DOMContentLoaded', wrapSheets);
+
     window.addEventListener('fc-ledger', () => { ready = true; draw(); });
     window.addEventListener('fc-reasons', () => { if (ready) draw(); });
     mq.addEventListener('change', draw);
+    window.matchMedia('(max-width: 767px)').addEventListener('change', draw);
     // the ledger may already be loaded when this script runs
     if (window.fcApptTitles) ready = true;
     draw();

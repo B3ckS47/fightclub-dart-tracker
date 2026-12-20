@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=86">
+    <link rel="stylesheet" href="desktop.css?v=87">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
     <script src="config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=86"></script>
+    <script src="shell.js?v=87"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
@@ -30,9 +30,9 @@
             <h2 class="card-title" id="appt-sheet-title" style="margin-bottom:12px;">Neuer Termin</h2>
             <div class="divider" style="margin-bottom:16px;"></div>
             <div class="schedule-form">
-                <input type="text" id="appt-title" placeholder="Bezeichnung" class="input-field">
-                <div id="appt-type-chips" class="appt-type-chips"></div>
-                <input type="date" id="appt-date" class="input-field" onchange="updateRepeatHint()">
+                <div class="es-field"><label class="es-label" for="appt-title">Bezeichnung</label><input type="text" id="appt-title" placeholder="Bezeichnung" class="input-field"></div>
+                <div class="es-field"><span class="es-label">Art</span><div id="appt-type-chips" class="appt-type-chips"></div></div>
+                <div class="es-field"><label class="es-label" for="appt-date">Datum</label><input type="date" id="appt-date" class="input-field" onchange="updateRepeatHint()"></div>
                 <div class="schedule-time-row">
                     <div class="schedule-time-group">
                         <label class="schedule-time-label">Startzeit</label>
@@ -43,7 +43,7 @@
                         <input type="time" id="appt-end-time" class="input-field">
                     </div>
                 </div>
-                <input type="text" id="appt-place" placeholder="Ort" class="input-field">
+                <div class="es-field"><label class="es-label" for="appt-place">Ort</label><input type="text" id="appt-place" placeholder="Ort" class="input-field"></div>
                 <!-- Who sees the appointment: members only, or guests too (guests can then answer themselves) -->
                 <div id="appt-guest-wrap" class="schedule-time-group appt-guest-wrap">
                     <label class="schedule-time-label">Sichtbar für</label>
@@ -83,7 +83,7 @@
             <p class="muted-text" id="guest-sheet-sub" style="margin-bottom:12px;"></p>
             <div class="divider" style="margin-bottom:12px;"></div>
             <div class="schedule-form">
-                <input type="text" id="guest-search" class="input-field" placeholder="Gast suchen…" autocomplete="off" oninput="renderGuestList()">
+                <div class="es-field"><label class="es-label" for="guest-search">Suchen</label><input type="text" id="guest-search" class="input-field" placeholder="Gast suchen…" autocomplete="off" oninput="renderGuestList()"></div>
                 <div id="guest-sheet-list" class="guest-pick-list"></div>
                 <button id="guest-submit-btn" onclick="submitGuests()" class="btn btn-accent btn-full" disabled>Gast auswählen</button>
                 <button onclick="closeGuestSheet()" class="btn btn-full" style="background:var(--bg-element); color:var(--text-secondary);">Abbrechen</button>
@@ -133,9 +133,9 @@
 
     </div>
 
-    <script src="schedule.js?v=86"></script>
-    <script src="league-kit.js?v=86"></script>
-    <script src="schedule-desktop.js?v=86"></script>
+    <script src="schedule.js?v=87"></script>
+    <script src="league-kit.js?v=87"></script>
+    <script src="schedule-desktop.js?v=87"></script>
 
     <script>
         (function() {

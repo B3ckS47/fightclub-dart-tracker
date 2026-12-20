@@ -9,11 +9,14 @@
 // NWDV player number ("3K-Kader zuordnen").
 // Everyone sees the league; only admins see and plan the lineups of coming
 // match days (members get their own answer and the opponent instead).
-// It loads its own data; the page's list stays for phones and tablets.
+// It loads its own data. Below 1024px the same page; on phones a switch
+// (Spiele / Tabelle / Spieler) keeps it short, and the tables become lists.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let tab = 'spiele', upAll = false;
     const html = document.documentElement;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const SLOTS = 15;            // 6 singles, 3 doubles, 6 singles (Kreisliga, NWDV LSO §33)
@@ -141,6 +144,8 @@
             if (act) {
                 const a = act.dataset.act;
                 if (a === 'more') { pastShown += 10; draw(); }
+                else if (a === 'tab') { tab = act.dataset.tab; draw(); }
+                else if (a === 'up-all') { upAll = !upAll; draw(); }
                 else if (a === 'sync') sync();
                 else if (a === 'map') {
                     showMap = !showMap; draw();
@@ -173,8 +178,7 @@
     }
 
     function draw() {
-        html.classList.toggle('fc-sp-d', mq.matches);
-        if (!mq.matches) return;
+        html.classList.add('fc-sp-d', 'fc-vr');
         const el = ensure();
         if (!data) {
             el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Liga</h1><p>${failed ? 'Fehler beim Laden. Bitte Seite neu laden.' : 'Lade Spieltage…'}</p></div></header>
@@ -357,11 +361,54 @@
         const sub = lg && lg.cfg.team_name ? `${esc(lg.cfg.team_name)}, ${esc(lg.cfg.league_name || '')}, Saison ${season}` : `Ligaspieltage, Saison ${season}`;
 
         document.title = 'FlightClub · Liga';
+        if (!mq.matches) {
+            // phones and tablets: the match days as lists instead of tables
+            const UP = 3;
+            const upList = upcoming.slice(next ? 1 : 0);
+            const upShown = upAll ? upList : upList.slice(0, UP);
+            const upItems = upShown.map(a => {
+                const d = startOf(a); const href = isAdmin ? `spieltag-detail.html?id=${esc(a.id)}` : isGuestMe ? '' : `schedule.html?id=${esc(a.id)}`;
+                const inner = `${tile(d)}<span class="sp-mname"><b>${esc(a.title)}</b><small>${esc(subline(a, d, matchOf(a)))}</small>${isGuestMe ? '' : isAdmin ? lineupChip(a) : myAnswer(a)}</span><span class="sp-mval"><b>${yesOf(a).length}/${members}</b><small>Zusagen</small></span>`;
+                return `<li>${href ? `<a href="${href}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+            }).join('');
+            const upPhone = `<section class="st-card" aria-labelledby="sp-up-h"><div class="st-card-head"><h2 id="sp-up-h">Kommende Spieltage</h2><span>${upList.length}</span></div>
+                ${upList.length ? `<ul class="sp-mlist">${upItems}</ul>${upList.length > UP ? `<button type="button" class="st-link sp-mmore" data-act="up-all">${upAll ? 'Weniger anzeigen' : `Alle ${upList.length} anzeigen`}</button>` : ''}` : '<p class="st-note">Keine weiteren Spieltage geplant.</p>'}</section>`;
+            const pastShownP = Math.min(pastShown, past.length);
+            const pastPhone = `<section class="st-card" aria-labelledby="sp-past-h"><div class="st-card-head"><h2 id="sp-past-h">Gespielt</h2><span>${past.length} ${past.length === 1 ? 'Spieltag' : 'Spieltage'}</span></div>
+                ${past.length ? `<ul class="sp-mlist">${past.slice(0, pastShownP).map(a => {
+                    const d = startOf(a); const m = matchOf(a);
+                    const result = m ? (L.resultChip(m) || '<span class="st-chip">noch offen</span>') : lineupChip(a);
+                    return `<li><a href="spieltag-detail.html?id=${esc(a.id)}"><span class="sp-mname"><b>${esc(a.title)}</b><small>${wd(d)} ${d.getDate()}.${d.getMonth() + 1}.${m ? `, ${esc(m.round_name)}, ${L.where(m)}` : ''}</small></span><span class="sp-mres">${result}</span></a></li>`;
+                }).join('')}</ul>${past.length > pastShownP ? `<button type="button" class="st-link sp-mmore" data-act="more">Weitere anzeigen (${past.length - pastShownP})</button>` : ''}` : '<p class="st-note">Noch keine gespielten Spieltage.</p>'}</section>`;
+            if (!mqPhone.matches) {
+                // upright tablets: everything on one page, the lists in the narrow column
+                el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Liga</h1><p>${sub}</p></div>${actions}</header>
+                    <div class="st-grid"><div class="st-main">${mapCard}${hero}${upPhone}${pastPhone}${statsCard}</div><aside class="st-side">${tableCard}${apps}${setupCard}</aside></div>`;
+                return;
+            }
+            let statsPhone = '';
+            if (lg) {
+                const st = L.playerStats(lg.games, lg.perf);
+                const rows = lg.squad.map(s => ({ s, x: st.get(s.pass_nr) })).filter(r => r.x && (r.x.sP || r.x.dP))
+                    .sort((a, b) => (b.x.avg || 0) - (a.x.avg || 0) || b.x.sW - a.x.sW);
+                statsPhone = `<section class="st-card" aria-labelledby="sp-st-h"><div class="st-card-head"><h2 id="sp-st-h">Liga-Statistik</h2><span>laut 3K Darts</span></div>
+                    ${rows.length ? `<ul class="sp-mlist">${rows.map(({ s, x }) => { const p = pByPass.get(s.pass_nr); const bits = [x.sP ? `Einzel ${x.sW}–${x.sP - x.sW}` : '', x.dP ? `Doppel ${x.dW}–${x.dP - x.dW}` : '', x.t80 ? `${x.t80}× 180` : '', x.hf ? `Finish ${x.hf}` : ''].filter(Boolean).join(', ');
+                        return `<li><div>${avatar(p, 30, s.name)}<span class="sp-mname"><b>${esc(p ? p.name : s.name)}${p && p.name !== s.name ? ` <em>${esc(s.name)}</em>` : ''}</b><small>${bits}</small></span><span class="sp-mval"><b>${L.fmt1(x.avg)}</b><small>Ø Einzel</small></span></div></li>`; }).join('')}</ul>
+                    <p class="st-note">Der Ø zählt nur Spiele, für die 3K Darts die geworfenen Punkte gespeichert hat.</p>` : '<p class="st-note">Noch keine Spielberichte.</p>'}</section>`;
+            }
+            const tabs = `<div class="st-seg sp-tabs" role="group" aria-label="Ansicht">${[['spiele', 'Spiele'], ['tabelle', 'Tabelle'], ['spieler', 'Spieler']].map(([k, l]) => `<button type="button" data-act="tab" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>`;
+            const body = tab === 'tabelle' ? (tableCard || setupCard || '<section class="st-card"><p class="st-note">Noch keine Tabelle.</p></section>')
+                : tab === 'spieler' ? `${apps}${statsPhone}` : `${upPhone}${pastPhone}${setupCard}`;
+            el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Liga</h1><p>${sub}</p></div>${actions}</header>
+                <div class="sp-phone">${mapCard}${hero}${tabs}${body}</div>`;
+            return;
+        }
         el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Liga</h1><p>${sub}</p></div>${actions}</header>
             <div class="st-grid"><div class="st-main">${mapCard}${hero}${upCard}${pastCard}${statsCard}</div><aside class="st-side">${tableCard}${apps}${setupCard}</aside></div>`;
     }
 
     mq.addEventListener('change', draw);
+    mqPhone.addEventListener('change', draw);
     draw();
     if (typeof supa !== 'undefined' && typeof fetchAllRows === 'function') load();
 })();

@@ -89,11 +89,22 @@
         document.getElementById('fc-confirm-overlay').style.display = 'none';
         document.getElementById('fc-confirm-cancel').style.display = '';
         document.getElementById('fc-confirm-ok').textContent = 'Bestätigen';
+        document.getElementById('fc-confirm-ok').classList.remove('is-danger');
         if (_resolve) { _resolve(result); _resolve = null; }
+    }
+
+    // phones and tablets: a delete asks with a red "Löschen" instead of "Bestätigen"
+    function _danger(title) {
+        const ok = document.getElementById('fc-confirm-ok');
+        ok.classList.remove('is-danger');
+        if (!window.matchMedia('(max-width: 1023px)').matches) return;
+        const m = /(löschen|entfernen)/i.exec(title || '');
+        if (m) { ok.classList.add('is-danger'); ok.textContent = m[1].toLowerCase() === 'entfernen' ? 'Entfernen' : 'Löschen'; }
     }
 
     window.showConfirm = function(title, message, icon) {
         _ensureModal();
+        _danger(title);
         document.getElementById('fc-confirm-icon').textContent  = icon || '⚠️';
         document.getElementById('fc-confirm-title').textContent = title;
         document.getElementById('fc-confirm-msg').textContent   = message;
@@ -154,6 +165,14 @@
     window.openSheet = function (sheetId, overlayId) {
         document.getElementById(overlayId).style.display = 'block';
         const sheet = document.getElementById(sheetId);
+        // phones and tablets close the sheet with an × (mobile.css hides it on the PC)
+        if (!sheet.querySelector('.es-x')) {
+            const x = document.createElement('button');
+            x.type = 'button'; x.className = 'es-x'; x.setAttribute('aria-label', 'Schließen'); x.textContent = '×';
+            x.addEventListener('click', () => document.getElementById(overlayId).click());
+            sheet.insertBefore(x, sheet.firstChild);
+        }
+        document.documentElement.classList.add('es-open');
         sheet.style.display = 'block';
         requestAnimationFrame(() => sheet.classList.add('entry-sheet--open'));
     };
@@ -161,6 +180,7 @@
     window.closeSheet = function (sheetId, overlayId) {
         const sheet = document.getElementById(sheetId);
         sheet.classList.remove('entry-sheet--open');
+        if (!document.querySelector('.entry-sheet--open')) document.documentElement.classList.remove('es-open');
         setTimeout(() => {
             sheet.style.display = 'none';
             document.getElementById(overlayId).style.display = 'none';

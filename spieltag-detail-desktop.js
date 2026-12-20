@@ -8,7 +8,9 @@
 // kopieren" puts the lineup on the clipboard for the group chat. The page
 // computes the players (attendees) and loads the saved lineup (existing);
 // saving writes gameday_lineups like the page does and redraws the page's own
-// selects too. Phones and tablets keep the old page.
+// selects too. Below 1024px the same page; on phones one block at a time
+// (a switch), a tap on a place opens the players who said yes as a sheet, and
+// "Nach Punkten füllen" and "Speichern" stay at the bottom.
 // A match day that is over shows, for everyone, how it was played: the result
 // from 3K Darts and the 15 games in their blocks with our players (linked by
 // their NWDV number). Planning upcoming match days stays with the admins;
@@ -17,6 +19,8 @@
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let blockTab = 1;                // phones: the block shown
     const html = document.documentElement;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const pad = n => String(n).padStart(2, '0');
@@ -198,7 +202,8 @@
             else if (a === 'copy') copyText();
             else if (a === 'reset') { BLOCKS.forEach(blk => { for (let x = 1; x <= blk.slots; x++) lineup.set(key(blk.num, x), [null, null]); }); dirty = true; selPlayer = selSlot = null; draw(); }
             else if (a === 'save') save();
-            else if (a === 'cancel') { selPlayer = selSlot = null; draw(); }
+            else if (a === 'cancel') { const was = selSlot; selPlayer = selSlot = null; draw(); if (was) focusSlot(was); }
+            else if (a === 'block') { blockTab = Number(el.dataset.blk); selSlot = null; draw(); }
         });
         root.addEventListener('dragstart', e => { const el = e.target.closest('[data-act="pick"]'); if (el) { e.dataTransfer.setData('text/plain', el.dataset.pid); e.dataTransfer.effectAllowed = 'move'; } });
         root.addEventListener('dragover', e => { const el = e.target.closest('[data-act="slot"]'); if (el) { e.preventDefault(); el.classList.add('is-over'); } });
@@ -210,8 +215,8 @@
             const pid = e.dataTransfer.getData('text/plain');
             if (pid) place(Number(el.dataset.b), Number(el.dataset.s), Number(el.dataset.i), pid);
         });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && (selPlayer || selSlot) && mq.matches) { selPlayer = selSlot = null; draw(); } });
-        window.addEventListener('beforeunload', e => { if (dirty && mq.matches) { e.preventDefault(); e.returnValue = ''; } });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && (selPlayer || selSlot)) { const was = selSlot; selPlayer = selSlot = null; draw(); if (was) focusSlot(was); } });
+        window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
         document.querySelector('.app-wrapper').appendChild(root);
         return root;
     }
@@ -290,6 +295,8 @@
         document.title = `FlightClub · ${a.title}`;
     }
 
+    function focusSlot(x) { const b = root && root.querySelector(`[data-act="slot"][data-b="${x.b}"][data-s="${x.s}"][data-i="${x.i}"]`); if (b) b.focus(); }
+
     // ── draw ──
     function slotHtml(blk, s, i) {
         const pid = get(blk.num, s)[i];
@@ -305,10 +312,10 @@
     }
 
     function draw() {
-        html.classList.toggle('fc-sp-d', mq.matches);
-        if (!mq.matches) return;
+        html.classList.add('fc-sp-d', 'fc-vr');
         const el = ensure();
         const a = window.fcAppt;
+        const phone = mqPhone.matches;
         if (!ready || !a) {
             el.innerHTML = `<div class="st-card st-skel" style="height:200px"></div><div class="sp-grid"><section class="st-card st-skel" style="height:560px"></section><section class="st-card st-skel" style="height:560px"></section></div>`;
             return;
@@ -340,7 +347,7 @@
             if (rest.length) others = `<div class="sp-others"><b>Abgesagt oder keine Antwort</b><span>${rest.map(r => esc(r.name) + (r.no ? ' (abgesagt)' : '')).join(', ')}</span></div>`;
         }
         const poolCard = `<section class="st-card sp-pool" aria-labelledby="sp-pool-h"><div class="st-card-head"><h2 id="sp-pool-h" class="st-h3">Zugesagt, ${att.length}</h2><span>nach Punkten</span></div>
-            <p class="st-note">Spieler anklicken und dann einen freien Platz, oder auf den Platz ziehen. E1, D und E3 zeigen, in welchem Block jemand schon steht. Ø sind die letzten 30 Tage.</p>
+            <p class="st-note">${phone ? 'Tippe auf einen Platz und wähle den Spieler, oder tippe erst den Spieler und dann den Platz.' : 'Spieler anklicken und dann einen freien Platz, oder auf den Platz ziehen.'} ${phone ? '' : 'E1, D und E3 zeigen, in welchem Block jemand schon steht. Ø sind die letzten 30 Tage.'}</p>
             ${att.length ? `<div class="sp-players">${pool}</div>` : '<p class="st-note">Noch keine Zusagen von Mitgliedern.</p>'}${others}</section>`;
 
         // hints
@@ -350,10 +357,10 @@
         const gone = new Set();
         lineup.forEach(v => v.forEach(pid => { if (pid && !player(pid).yes) gone.add(player(pid).name); }));
         if (gone.size) hints.push(`${[...gone].join(', ')} ${gone.size === 1 ? 'steht' : 'stehen'} in der Aufstellung, ${gone.size === 1 ? 'hat' : 'haben'} aber nicht zugesagt.`);
-        if (selPlayer) hints.push(`${esc(player(selPlayer).name)} ist ausgewählt: Klicke einen freien Platz. <button type="button" class="sp-link-btn" data-act="cancel">Abbrechen</button>`);
-        else if (selSlot) hints.push(`Platz ausgewählt: Klicke links einen Spieler. <button type="button" class="sp-link-btn" data-act="cancel">Abbrechen</button>`);
+        if (selPlayer) hints.push(`${esc(player(selPlayer).name)} ist ausgewählt: ${phone ? 'Tippe' : 'Klicke'} einen freien Platz. <button type="button" class="sp-link-btn" data-act="cancel">Abbrechen</button>`);
+        else if (selSlot && !phone) hints.push(`Platz ausgewählt: Klicke links einen Spieler. <button type="button" class="sp-link-btn" data-act="cancel">Abbrechen</button>`);
 
-        const blocks = BLOCKS.map(blk => {
+        const blocks = BLOCKS.filter(blk => !phone || blk.num === blockTab).map(blk => {
             let n = 0, slots = '';
             for (let s = 1; s <= blk.slots; s++) {
                 const v = get(blk.num, s);
@@ -363,6 +370,25 @@
             return `<section class="st-card sp-block" aria-labelledby="sp-b${blk.num}"><div class="st-card-head"><h2 id="sp-b${blk.num}" class="st-h3">${blk.title}</h2><span class="st-chip ${n === blk.slots ? 'st-chip--win' : n ? 'st-chip--gold' : ''}">${n} von ${blk.slots}</span></div>${slots}</section>`;
         }).join('');
 
+        // phones: the block switch, the sheet with the players, the fixed bar
+        const blockSeg = phone ? `<div class="st-seg sp-btabs" role="group" aria-label="Block">${BLOCKS.map(blk => { let n = 0; for (let x = 1; x <= blk.slots; x++) { const v = get(blk.num, x); if (v[0] && (!blk.doubles || v[1])) n++; } return `<button type="button" data-act="block" data-blk="${blk.num}" aria-pressed="${blockTab === blk.num}">${blk.doubles ? 'Doppel' : `Einzel ${blk.num === 1 ? 1 : 2}`}<small>${n}/${blk.slots}</small></button>`; }).join('')}</div>` : '';
+        let sheetHtml = '';
+        if (phone && selSlot) {
+            const blk = BLOCKS.find(x => x.num === selSlot.b);
+            const cur = get(selSlot.b, selSlot.s)[selSlot.i];
+            const list = att.map(p => {
+                const pid = String(p.player_id);
+                const here = inBlock(blk.num, pid);
+                const n = BLOCKS.filter(x => inBlock(x.num, pid)).length;
+                return `<button type="button" class="sp-pick" data-act="pick" data-pid="${esc(pid)}" aria-pressed="${String(cur) === pid}">${avatar(pid, 36)}<span class="sp-player-text"><b>${esc(p.name)}</b><small>${p.points} Punkte${here ? `, steht hier auf Platz ${here.s}` : n ? `, schon ${n}× eingeplant` : ''}</small></span></button>`;
+            }).join('');
+            sheetHtml = `<div class="fn-sheet-wrap"><div class="fn-scrim" data-act="cancel"></div><div class="fn-sheet sp-sheet" role="dialog" aria-modal="true" aria-labelledby="sp-sheet-h"><span class="fn-grip" aria-hidden="true"></span>
+                <button type="button" class="fn-sheet-x" data-act="cancel" aria-label="Schließen">×</button>
+                <h2 id="sp-sheet-h">${esc(blk.title)}, ${blk.doubles ? `Doppel ${selSlot.s}${selSlot.i ? ', Partner' : ''}` : `Platz ${selSlot.s}`}</h2>
+                ${att.length ? `<div class="sp-picks">${list}</div>` : '<p class="st-note">Noch keine Zusagen von Mitgliedern.</p>'}</div></div>`;
+        }
+        const actBar = phone ? `<div class="fn-actbar sp-actbar"><button type="button" class="st-btn st-btn--ghost" data-act="fill">Nach Punkten füllen</button><button type="button" class="st-btn st-btn--solid" data-act="save">${dirty ? 'Speichern' : 'Gespeichert'}</button></div>` : '';
+        const txtBtns = phone ? `<div class="sp-txt-btns"><button type="button" class="st-btn st-btn--ghost" data-act="copy">Als Text kopieren</button><button type="button" class="st-btn st-btn--danger" data-act="reset">Leeren</button></div>` : '';
         el.innerHTML = `<nav class="tm-crumbs" aria-label="Navigation"><span><a href="spieltag.html" class="st-link">Liga</a><span aria-hidden="true">›</span><span>${esc(a.title)}</span></span></nav>
             <section class="st-card tm-dhead">
                 <div class="tm-hero-top">${`<span class="tm-tile tm-tile--lg" aria-hidden="true"><small>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.?$/, '.')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { month: 'short' })}</small></span>`}
@@ -374,13 +400,16 @@
             </section>
             ${resultCard}
             <div class="sp-grid"><aside class="st-side sp-side">${poolCard}</aside>
-                <div class="st-main">${hints.length ? `<div class="sp-hints">${hints.map(h => `<p>${h}</p>`).join('')}</div>` : ''}<div class="sp-blocks">${blocks}</div>
-                <section class="st-card" aria-labelledby="sp-txt-h"><div class="st-card-head"><h2 id="sp-txt-h" class="st-h3">Als Text für die Gruppe</h2><span>„Als Text kopieren“ legt das in die Zwischenablage</span></div><pre class="sp-text">${esc(lineupText())}</pre></section></div></div>`;
+                <div class="st-main">${hints.length ? `<div class="sp-hints">${hints.map(h => `<p>${h}</p>`).join('')}</div>` : ''}${blockSeg}<div class="sp-blocks">${blocks}</div>
+                <section class="st-card" aria-labelledby="sp-txt-h"><div class="st-card-head"><h2 id="sp-txt-h" class="st-h3">Als Text für die Gruppe</h2><span>„Als Text kopieren“ legt das in die Zwischenablage</span></div><pre class="sp-text">${esc(lineupText())}</pre>${txtBtns}</section></div></div>${actBar}${sheetHtml}`;
+        html.classList.toggle('fn-sheet-open', !!sheetHtml);
+        if (sheetHtml) { const f = el.querySelector('.sp-pick[aria-pressed="true"]') || el.querySelector('.sp-pick') || el.querySelector('.fn-sheet-x'); if (f) f.focus(); }
         document.title = `FlightClub · Aufstellung ${a.title}`;
     }
 
     window.addEventListener('fc-lineup', () => { ready = true; if (!dirty) fromExisting(); draw(); });
     mq.addEventListener('change', draw);
+    mqPhone.addEventListener('change', draw);
     // the lineup may already be loaded when this script runs
     if (window.fcLineupLoaded) { ready = true; fromExisting(); }
     draw();

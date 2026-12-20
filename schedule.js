@@ -19,6 +19,11 @@ const TYPE_COLORS = {
 
 // Upcoming list: running appointments + the next one are open by default, then
 // this many collapsed rows; "Weitere" adds MORE_STEP at a time.
+// The club's home: trainings take place there. New trainings get it as their
+// place, and the route and the calendar entry use it for trainings that only
+// say "GSG-Treff" (schedule-desktop.js)
+const TRAINING_PLACE = 'Werner´s GSG Treff, Großenbaumer Allee 201, 47249 Duisburg';
+
 const UPCOMING_COLLAPSED_SHOWN = 5;
 const PAST_SHOWN               = 5;
 const MORE_STEP                = 5;
@@ -129,6 +134,12 @@ function renderTypeChips() {
 }
 
 function selectApptType(type) {
+    // a new training starts at the club's home; switching away clears it again
+    const place = document.getElementById('appt-place');
+    if (place && !_editApptId) {
+        if (type === 'Training' && !place.value.trim()) place.value = TRAINING_PLACE;
+        else if (type !== 'Training' && place.value === TRAINING_PLACE) place.value = '';
+    }
     _newApptType = type;
     renderTypeChips();
     renderGuestChips();
@@ -175,6 +186,7 @@ function openApptSheet(id) {
         _newApptType = 'Training';
         _guestVisible = null;
         ['appt-title', 'appt-date', 'appt-start-time', 'appt-end-time', 'appt-place'].forEach(f => set(f, ''));
+        set('appt-place', TRAINING_PLACE);
     }
     _repeatWeekly = false;
     document.getElementById('appt-sheet-title').textContent = appt ? 'Termin bearbeiten' : 'Neuer Termin';

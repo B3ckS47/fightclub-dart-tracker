@@ -1,13 +1,25 @@
 // ── DESKTOP SHELL ──
 // Builds the fixed sidebar of the desktop design (desktop.css, from 1024px).
-// Loaded in the <head> of every page right after ui-utils.js. On phones and
-// tablets the sidebar is hidden by CSS and the old top bars stay as they are.
+// Loaded in the <head> of every page right after ui-utils.js.
 //  - Menu entries depend on the role, like the tiles on the start page
 //  - While a game or training is running the sidebar shrinks to icons
+// Below 1024px (mobile.css) the sidebar is hidden and a smaller menu takes
+// over: a bar at the bottom on phones, a narrow bar on the left on tablets,
+// both with Start, Termine, Spielen, Liga and "Mehr" for everything else.
 (function () {
     'use strict';
 
     const html = document.documentElement;
+    const VERSION = '87';
+
+    // mobile.css carries the phone and tablet menu; pages that do not link it
+    // themselves get it here (still in the <head>, so it is there before the body)
+    if (!document.querySelector('link[href^="mobile.css"]')) {
+        const l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = 'mobile.css?v=' + VERSION;
+        document.head.appendChild(l);
+    }
 
     function currentUser() {
         try {
@@ -108,7 +120,9 @@
         admin:     'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z',
         einstellungen: 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',
         board:     'M3 5h18v12H3zM8 21h8M12 17v4',
-        logout:    'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10'
+        logout:    'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+        mehr:      'M3.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M17.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
+        chev:      'M9 6l6 6-6 6'
     };
     const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -151,7 +165,7 @@
         const role = user.role === 'admin' ? 'Admin' : user.role === 'ipad' ? 'Vereins-iPad' : guest ? 'Gast' : user.membership === 'passive' ? 'Passives Mitglied' : 'Mitglied';
         const nav = entries().map(e => e === null
             ? '<div class="fc-nav-sep" role="separator"></div>'
-            : `<a href="${e[2]}" aria-label="${e[1]}"${e[0] === active ? ' aria-current="page"' : ''}>${icon(I[e[0]])}<span>${e[1]}</span></a>`
+            : `<a href="${e[2]}" aria-label="${e[1]}"${e[0] === active ? ' aria-current="page"' : ''}>${icon(I[e[0]])}<span>${e[1]}</span>${e[0] === 'termine' ? '<b class="fc-mbadge fc-mbadge--side" hidden></b>' : ''}</a>`
         ).join('');
 
         const aside = document.createElement('aside');
@@ -166,7 +180,7 @@
                 ${user.role === 'ipad' ? '' : `<a class="fc-board" href="anzeige.html" aria-label="Punkteanzeige am Board">${icon(I.board)}<span>Punkteanzeige</span></a>`}
                 <a href="settings.html" aria-label="Einstellungen"${active === 'einstellungen' ? ' aria-current="page"' : ''}>${icon(I.einstellungen)}<span>Einstellungen</span></a>
                 <div class="fc-user">
-                    <div class="fc-user-avatar" id="fc-user-avatar">${esc(initials)}</div>
+                    <div class="fc-user-avatar" id="fc-user-avatar" data-fc-avatar>${esc(initials)}</div>
                     <div class="fc-user-text"><strong>${esc(name)}</strong><span>${role}</span></div>
                     <button type="button" class="fc-logout" aria-label="Abmelden" title="Abmelden">${icon(I.logout)}</button>
                 </div>
@@ -177,31 +191,220 @@
             location.href = 'index.html';
         });
         document.body.insertBefore(aside, document.body.firstChild);
+        buildMobile(role);
         loadAvatar();
     }
+
+    // ── PHONE AND TABLET MENU (mobile.css, below 1024px) ──
+    // Phone: a bar at the bottom with the four places used most, the rest
+    // sits in "Mehr". Tablet upright: a narrow bar on the left with every
+    // entry in groups; on a screen too low for that it falls back to the
+    // four places and "Mehr". Tablets held sideways (1024px and up) keep the
+    // sidebar of the PC. The same markup serves all of it
+    // on tablets. Party games run full screen and show no menu.
+    const NO_MOBILE_MENU = ['party-golf', 'party-ships', 'party-meteor', 'party-vault'];
+    // on phones the games only show their rules and best list, so the menu stays
+    if (NO_MOBILE_MENU.includes(page) && !window.matchMedia('(max-width: 767px)').matches) html.classList.add('fc-nomnav');
+
+    function mobileTabs() {
+        if (user.role === 'ipad') return [['start', 'Start', 'index.html'], ['spielen', 'Spielen', 'game.html'], ['party', 'Party', 'party.html'], ['turniere', 'Turniere', 'tournaments.html']];
+        return [['start', 'Start', 'index.html'], ['termine', 'Termine', 'schedule.html'], ['spielen', 'Spielen', 'game.html'], ['turniere', 'Turniere', 'tournaments.html']];
+    }
+    // groups in "Mehr": the sidebar entries that are not in the bar
+    function moreGroups() {
+        const all = {};
+        entries().filter(Boolean).forEach(e => { all[e[0]] = e; });
+        const pick = keys => keys.filter(k => all[k]).map(k => all[k]);
+        if (user.role === 'ipad') return [['Konto', [['einstellungen', 'Einstellungen', 'settings.html']]]];
+        const groups = [
+            ['Training', pick(['training', 'party'])],
+            ['Verein', pick(['statistik', 'strafen', 'punkte', 'spieltage'])],
+            ['Konto', [['board', 'Punkteanzeige', 'anzeige.html'], ['einstellungen', 'Einstellungen', 'settings.html']].concat(pick(['admin']))]
+        ];
+        return groups.filter(g => g[1].length);
+    }
+    // every entry for the upright tablet, in groups; soft hyphens let the
+    // long words break inside the narrow bar
+    function railGroups() {
+        const all = {};
+        entries().filter(Boolean).forEach(e => { all[e[0]] = e; });
+        all.board = ['board', 'Punkteanzeige', 'anzeige.html'];
+        all.einstellungen = ['einstellungen', 'Einstellungen', 'settings.html'];
+        const pick = keys => keys.filter(k => all[k]).map(k => all[k]);
+        const groups = user.role === 'ipad'
+            ? [pick(['start', 'spielen', 'party', 'turniere']), pick(['einstellungen'])]
+            : [pick(['start', 'termine', 'spielen', 'turniere']), pick(['training', 'party']), pick(['statistik', 'strafen', 'punkte', 'spieltage']), pick(['board', 'einstellungen', 'admin'])];
+        return groups.filter(g => g.length);
+    }
+    const SOFT = { Vereinspunkte: 'Vereins\u00adpunkte', Strafenkasse: 'Strafen\u00adkasse', Punkteanzeige: 'Punkte\u00adanzeige', Einstellungen: 'Einstel\u00adlungen' };
+
+    function buildMobile(role) {
+        if (document.querySelector('.fc-mnav')) return;
+        const tabs = mobileTabs();
+        const groups = moreGroups();
+        const inMore = !tabs.some(t => t[0] === active) && !!active && active !== 'start';
+        const tab = (t, cls) => `<a href="${t[2]}" class="${cls}"${t[0] === active ? ' aria-current="page"' : ''}><span class="fc-mtab-ic">${icon(I[t[0]])}${t[0] === 'termine' ? '<b class="fc-mbadge" hidden></b>' : ''}</span><span>${SOFT[t[1]] || t[1]}</span></a>`;
+        const tabHtml = tabs.map(t => tab(t, 'fc-mtab')).join('');
+        const railHtml = railGroups().map(g => g.map(t => tab(t, 'fc-mtab fc-mtab--rail')).join('')).join('<span class="fc-mnav-sep" aria-hidden="true"></span>');
+        const name = user.username || 'Profil';
+
+        const nav = document.createElement('nav');
+        nav.className = 'fc-mnav';
+        nav.setAttribute('aria-label', 'Hauptmenü');
+        nav.innerHTML = `
+            <a class="fc-mnav-brand" href="index.html" aria-label="Flight Club 47, Start"><img src="img/crest.png" alt=""></a>
+            <div class="fc-mnav-short">
+                ${tabHtml}
+                <button type="button" class="fc-mtab fc-mtab--more" aria-haspopup="dialog" aria-expanded="false" aria-controls="fc-more"${inMore ? ' data-current="true"' : ''}><span class="fc-mtab-ic">${icon(I.mehr)}</span><span>Mehr</span></button>
+            </div>
+            <div class="fc-mnav-full">${railHtml}</div>
+            <a class="fc-mnav-me" href="settings.html" aria-label="Profil und Einstellungen von ${esc(name)}"><span class="fc-me-av" data-fc-avatar>${esc(name.slice(0, 2).toUpperCase())}</span></a>
+            <button type="button" class="fc-mnav-out" aria-label="Abmelden" title="Abmelden">${icon(I.logout)}</button>`;
+
+        const sheet = document.createElement('div');
+        sheet.className = 'fc-more';
+        sheet.id = 'fc-more';
+        sheet.hidden = true;
+        sheet.innerHTML = `
+            <div class="fc-more-scrim" data-close></div>
+            <section class="fc-more-panel" role="dialog" aria-modal="true" aria-labelledby="fc-more-h" tabindex="-1">
+                <span class="fc-more-grip" aria-hidden="true"></span>
+                <div class="fc-more-head">
+                    <h2 id="fc-more-h">Mehr</h2>
+                    <button type="button" class="fc-more-logout">${icon(I.logout)}<span>Abmelden</span></button>
+                </div>
+                <div class="fc-more-user"><span class="fc-me-av" data-fc-avatar>${esc(name.slice(0, 2).toUpperCase())}</span><span><strong>${esc(name)}</strong><small>${esc(role)}</small></span></div>
+                ${groups.map(g => `
+                <div class="fc-more-group">
+                    <h3>${g[0]}</h3>
+                    <div class="fc-more-list">${g[1].map(e => `<a href="${e[2]}"${e[0] === active ? ' aria-current="page"' : ''}><span class="fc-more-ic">${icon(I[e[0]])}</span><span class="fc-more-label">${e[1]}</span>${e[0] === 'admin' ? '<span class="fc-more-chip">Admin</span>' : ''}<span class="fc-more-chev">${icon(I.chev)}</span></a>`).join('')}</div>
+                </div>`).join('')}
+            </section>`;
+
+        document.body.appendChild(nav);
+        document.body.appendChild(sheet);
+        html.classList.add('fc-mnav-on');
+
+        const moreBtn = nav.querySelector('.fc-mtab--more');
+        let lastFocus = null;
+        const open = () => {
+            lastFocus = document.activeElement;
+            sheet.hidden = false;
+            moreBtn.setAttribute('aria-expanded', 'true');
+            html.classList.add('fc-more-open');
+            requestAnimationFrame(() => {
+                sheet.classList.add('is-open');
+                sheet.querySelector('.fc-more-panel').focus({ preventScroll: true });
+            });
+        };
+        const close = () => {
+            if (sheet.hidden) return;
+            sheet.classList.remove('is-open');
+            moreBtn.setAttribute('aria-expanded', 'false');
+            html.classList.remove('fc-more-open');
+            sheet.hidden = true;
+            if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+        };
+        moreBtn.addEventListener('click', () => (sheet.hidden ? open() : close()));
+        sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); });
+        document.addEventListener('keydown', e => {
+            if (sheet.hidden) return;
+            if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+            if (e.key === 'Tab') {
+                // keep the focus inside the open sheet
+                const f = Array.from(sheet.querySelectorAll('a, button'));
+                const i = f.indexOf(document.activeElement);
+                if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+                else if (!e.shiftKey && i === -1) { e.preventDefault(); f[0].focus(); }
+                else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+            }
+        });
+        // the page came back from the browser cache: show it with the sheet closed
+        window.addEventListener('pageshow', e => { if (e.persisted) close(); });
+        // from 1024px the sidebar takes over
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', close);
+        [sheet.querySelector('.fc-more-logout'), nav.querySelector('.fc-mnav-out')].forEach(b => b.addEventListener('click', () => {
+            if (typeof window.fcRemoveUser === 'function') window.fcRemoveUser();
+            else { localStorage.removeItem('fc47_user'); sessionStorage.removeItem('fc47_user'); }
+            location.href = 'index.html';
+        }));
+        termineBadge();
+    }
+
+    // Number on "Termine": the next three appointments that an active
+    // member has not answered yet (the same three as on the start page)
+    const BADGE_KEY = 'fc47_termine_badge';
+    function showBadge(n) {
+        const label = n > 0 ? `Termine, ${n} ${n === 1 ? 'Termin' : 'Termine'} ohne deine Antwort` : 'Termine';
+        document.querySelectorAll('.fc-mbadge').forEach(b => {
+            b.hidden = !(n > 0);
+            b.textContent = n > 9 ? '9+' : String(n || '');
+            const link = b.closest('a');
+            if (link) link.setAttribute('aria-label', label);
+        });
+    }
+    function termineBadge() {
+        const mem = user.membership || (user.role === 'guest' ? 'guest' : 'active');
+        if (user.role === 'ipad' || mem !== 'active' || !user.id) return;
+        try {
+            const c = JSON.parse(sessionStorage.getItem(BADGE_KEY) || 'null');
+            if (c && c.uid === user.id) showBadge(c.n);
+        } catch (e) { /* no cache */ }
+        if (!window.SUPABASE_URL || !window.SUPABASE_KEY || !window.fetch) return;
+        const headers = { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY };
+        const now = new Date();
+        const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
+        const base = window.SUPABASE_URL + '/rest/v1/';
+        fetch(`${base}appointments?select=id,date,start_time,end_time&date=gte.${encodeURIComponent(from)}&order=date.asc&limit=20`, { headers })
+            .then(r => r.ok ? r.json() : null)
+            .then(rows => {
+                if (!rows) return null;
+                const start = a => new Date(a.start_time || a.date);
+                const end = a => { if (a.end_time) return new Date(a.end_time); const d = start(a); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); };
+                const next = rows.filter(a => end(a) > now).sort((a, b) => start(a) - start(b)).slice(0, 3).filter(a => start(a) > now);
+                if (!next.length) return [[], []];
+                return fetch(`${base}appointment_votes?select=appointment_id&user_id=eq.${encodeURIComponent(user.id)}&appointment_id=in.(${next.map(a => encodeURIComponent(a.id)).join(',')})`, { headers })
+                    .then(r => r.ok ? r.json() : null).then(v => v ? [next, v] : null);
+            })
+            .then(res => {
+                if (!res) return;
+                const answered = new Set(res[1].map(v => String(v.appointment_id)));
+                const n = res[0].filter(a => !answered.has(String(a.id))).length;
+                try { sessionStorage.setItem(BADGE_KEY, JSON.stringify({ uid: user.id, n })); } catch (e) { /* full */ }
+                showBadge(n);
+            })
+            .catch(() => {});
+    }
+    // the start page calls this after a vote
+    window.fcRefreshTermineBadge = function () { if (user) termineBadge(); };
 
     // Profile picture in the menu: shown at once from the last visit, then
     // refreshed from the database (players.avatar_url of the logged-in player)
     const AVATAR_KEY = 'fc47_avatar';
+    // every place that shows the own picture carries data-fc-avatar: the
+    // sidebar, the phone and tablet menu and the header of the start page
     function setAvatar(url) {
-        const el = document.getElementById('fc-user-avatar');
-        if (!el) return;
-        if (url) {
-            let img = el.querySelector('img');
-            if (!img) { img = document.createElement('img'); img.alt = ''; img.onerror = () => setAvatar(null); }
-            if (img.getAttribute('src') !== url) img.src = url;
-            el.textContent = '';
-            el.appendChild(img);
-        } else if (user) {
-            el.textContent = (user.username || '?').slice(0, 2).toUpperCase();
-        }
+        document.querySelectorAll('[data-fc-avatar]').forEach(el => {
+            if (url) {
+                let img = el.querySelector('img');
+                if (!img) { img = document.createElement('img'); img.alt = ''; img.onerror = () => setAvatar(null); }
+                if (img.getAttribute('src') !== url) img.src = url;
+                el.textContent = '';
+                el.appendChild(img);
+            } else if (user) {
+                el.textContent = (user.username || '?').slice(0, 2).toUpperCase();
+            }
+        });
     }
-    function loadAvatar() {
-        if (!user || !user.player_id) return;
+    window.fcPaintAvatars = function () {
         try {
             const c = JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null');
-            if (c && String(c.pid) === String(user.player_id)) setAvatar(c.url);
-        } catch (e) { /* no cache */ }
+            setAvatar(c && user && String(c.pid) === String(user.player_id) ? c.url : null);
+        } catch (e) { setAvatar(null); }
+    };
+    function loadAvatar() {
+        if (!user || !user.player_id) return;
+        window.fcPaintAvatars();
         if (!window.SUPABASE_URL || !window.SUPABASE_KEY || !window.fetch) return;
         fetch(`${window.SUPABASE_URL}/rest/v1/players?select=avatar_url&id=eq.${encodeURIComponent(user.player_id)}`, {
             headers: { apikey: window.SUPABASE_KEY, Authorization: 'Bearer ' + window.SUPABASE_KEY }

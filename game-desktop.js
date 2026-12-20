@@ -1,9 +1,12 @@
-// ── GAME SETUP, DESKTOP ──
+// ── GAME SETUP (PC, TABLET AND PHONE) ──
 // From 1024px the setup screen of game.html becomes two columns: "Spielmodus"
 // and "Gegner" on the left, a summary with the start button on the right.
+// Below 1024px (mobile.css) the same controls stack in one column, "Gegner"
+// first, with a switch between members and guests and a bar with the start
+// button above the menu.
 // The original controls (selects, opponent buttons, start button) stay in the
-// page and keep doing the work; this file only draws the desktop controls
-// and passes every click on to them. Phones and tablets are not touched.
+// page and keep doing the work; this file only draws the new controls and
+// passes every click on to them.
 (function () {
     'use strict';
 
@@ -24,6 +27,7 @@
     let built = false;
     let activeSlot = 'p2-select';
     let search = '';
+    let ptab = 'members';       // phone and tablet: members or guests in the list
     let meDefaulted = false;
 
     function me() {
@@ -115,7 +119,13 @@
         picker.innerHTML = `
             <div class="gd-slots" id="gd-slots"></div>
             <label class="gd-search-label" for="gd-search">Spieler suchen</label>
-            <input id="gd-search" class="gd-search" type="search" placeholder="Name eingeben" autocomplete="off">
+            <div class="gd-find">
+                <div class="gd-ptab" role="group" aria-label="Spieler" id="gd-ptab">
+                    <button type="button" data-ptab="members" aria-pressed="true">Mitglieder <span id="gd-n-members"></span></button>
+                    <button type="button" data-ptab="guests" aria-pressed="false">Gäste <span id="gd-n-guests"></span></button>
+                </div>
+                <input id="gd-search" class="gd-search" type="search" placeholder="Name eingeben" autocomplete="off">
+            </div>
             <div class="gd-players" id="gd-players"></div>`;
         left.insertBefore(picker, $('training-config'));
 
@@ -127,6 +137,7 @@
                 <div class="gd-sum-kicker">Dein Spiel</div>
                 <div class="gd-sum-vs" id="gd-sum-vs"></div>
                 <dl class="gd-sum-rows" id="gd-sum-rows"></dl>
+                <div class="gd-bar"><strong id="gd-bar-vs"></strong><small id="gd-bar-sub"></small></div>
                 <button type="button" class="gd-start" id="gd-start">Spiel starten</button>
             </section>
             <p class="gd-hint">Im Spiel kannst du Punkte auch tippen: Zahl eingeben und mit Enter bestätigen.</p>`;
@@ -167,6 +178,12 @@
             if (b) pick(b.dataset.name);
         });
         $('gd-search').addEventListener('input', e => { search = e.target.value.trim().toLowerCase(); renderPlayers(); });
+        $('gd-ptab').addEventListener('click', e => {
+            const b = e.target.closest('[data-ptab]');
+            if (!b || b.dataset.ptab === ptab) return;
+            ptab = b.dataset.ptab;
+            renderPlayers();
+        });
         $('gd-search').addEventListener('keydown', e => {
             if (e.key !== 'Enter') return;
             const first = $('gd-players').querySelector('[data-name]');
@@ -239,11 +256,22 @@
         const ids = slots();
         const taken = {};
         ids.forEach((id, i) => { const v = $(id).value; if (v) taken[v] = id; });
-        const list = [...allPlayers()]
+        // phone and tablet: members or guests, as the switch says
+        const split = !mq.matches;
+        const all = allPlayers();
+        $('gd-n-members').textContent = all.filter(p => p.isMember).length;
+        $('gd-n-guests').textContent = all.filter(p => !p.isMember).length;
+        $('gd-ptab').querySelectorAll('[data-ptab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ptab === ptab)));
+        $('gd-search').placeholder = split ? (ptab === 'guests' ? 'Gast suchen' : 'Mitglied suchen') : 'Name eingeben';
+        const list = [...all]
+            .filter(p => !split || (ptab === 'guests' ? !p.isMember : p.isMember))
             .filter(p => !search || p.name.toLowerCase().includes(search))
             .sort((a, b) => (b.isMember - a.isMember) || a.name.localeCompare(b.name, 'de'));
         if (list.length === 0) {
-            $('gd-players').innerHTML = `<p class="gd-empty">${allPlayers().length ? 'Kein Spieler mit diesem Namen.' : 'Spieler werden geladen …'}</p>`;
+            const other = split && search ? all.filter(p => (ptab === 'guests' ? p.isMember : !p.isMember) && p.name.toLowerCase().includes(search)).length : 0;
+            $('gd-players').innerHTML = `<p class="gd-empty">${!all.length ? 'Spieler werden geladen …'
+                : other ? `Kein Treffer hier, ${other} bei den ${ptab === 'guests' ? 'Mitgliedern' : 'Gästen'}.`
+                : split && !search ? (ptab === 'guests' ? 'Keine Gäste angelegt.' : 'Keine Mitglieder.') : 'Kein Spieler mit diesem Namen.'}</p>`;
             return;
         }
         $('gd-players').innerHTML = list.map(p => {
@@ -299,13 +327,23 @@
         if (o === 'member') rows.push(['Wertung', isOfficial() ? 'Offiziell' : 'Spaßspiel']);
         $('gd-sum-rows').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
 
+        // phone and tablet: one line with who plays, one with how
+        const meName = mine ? mine.name : (user ? user.username : '');
+        let who;
+        if (o === 'member' && isDoubles()) who = `${$('t1p1-select').value} & ${$('t1p2-select').value} vs ${$('t2p1-select').value} & ${$('t2p2-select').value}`;
+        else if (o === 'member') who = `${$('p1-select').value || '–'} vs ${$('p2-select').value || '–'}`;
+        else if (o === 'bot') who = `${meName} vs Training`;
+        else who = `${meName} vs ${(typeof selectedOnlineInviteeName !== 'undefined' && selectedOnlineInviteeName) || 'Gegner wählen'}`;
+        $('gd-bar-vs').textContent = who;
+        $('gd-bar-sub').textContent = `${startTxt}, ${co}, First to ${legs} ${legs === 1 ? 'Leg' : 'Legs'}${o === 'member' ? (isOfficial() ? ', offiziell' : ', Spaßspiel') : o === 'bot' ? ', Training' : ', online'}`;
+
         const btn = $('gd-start');
         btn.textContent = $('start-game-btn').textContent.trim() || 'Spiel starten';
         btn.hidden = $('online-waiting-panel').style.display !== 'none' && o === 'online';
     }
 
     function render() {
-        if (!built || !mq.matches) return;
+        if (!built) return;
         // Default: you are player 1, once the player list is there
         if (!meDefaulted && allPlayers().length) {
             meDefaulted = true;
@@ -339,8 +377,9 @@
     }
 
     function apply() {
-        document.documentElement.classList.toggle('fc-gd', mq.matches);
-        if (mq.matches) { build(); render(); }
+        document.documentElement.classList.add('fc-gd');
+        build();
+        render();
     }
 
     function init() {
@@ -352,7 +391,10 @@
     else init();
 })();
 
-// ── RUNNING GAME, DESKTOP ──
+// ── RUNNING GAME (PC, TABLET AND PHONE) ──
+// Phones and tablets (mobile.css) show the same parts without the current
+// visit and the live board: typed in with the keypad, the visit is entered
+// as a whole. The phone shows the checkout as a strip above the keypad.
 // The running X01 game in the layout of the design: both players as large
 // cards (the player who is up in the dark hero colour), the current visit
 // from Autodarts, the history of the leg as a table and a keypad on the
@@ -399,9 +441,13 @@
         undo.type = 'button';
         undo.className = 'gd gd-hbtn';
         undo.id = 'gd-undo';
-        undo.textContent = 'Rückgängig';
+        undo.setAttribute('aria-label', 'Rückgängig');
+        undo.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Rückgängig</span>';
         undo.addEventListener('click', () => undoMove());
-        inner.insertBefore(undo, inner.querySelector('.btn-exit'));
+        const exit = inner.querySelector('.btn-exit');
+        exit.setAttribute('aria-label', 'Spiel beenden');
+        exit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Spiel beenden</span>';
+        inner.insertBefore(undo, exit);
 
         // left: cards, current visit, history
         const left = document.querySelector('#active-game-view .game-left');
@@ -409,6 +455,7 @@
         play.className = 'gd gd-play';
         play.innerHTML = `
             <div class="gd-cards" id="gd-cards"></div>
+            <div class="gd-costrip" id="gd-costrip" aria-live="polite"></div>
             <div class="gd-row2">
                 <section class="gd-lb" data-liveboard aria-label="Live-Dartscheibe"></section>
                 <div class="gd-col">
@@ -501,6 +548,19 @@
             </section>`;
     }
 
+    // phone: the checkout of the player who is up, always in the same place
+    function renderStrip() {
+        const score = gameState.scores[gameState.currentIdx];
+        let html = '';
+        if (gameState.mode !== 'double') html = '<span class="gd-cs-none">Single Out</span>';
+        else if (score <= 170 && typeof checkouts !== 'undefined' && checkouts[score]) {
+            const parts = checkouts[score].split(' ');
+            html = '<span class="gd-cs-l">Checkout</span>' + parts.map((d, k) => `<span class="gd-cs-chip${k === parts.length - 1 ? ' is-finish' : ''}">${esc(d)}</span>`).join('');
+        } else html = `<span class="gd-cs-none">${score > 170 ? 'Noch kein Checkout möglich' : 'Kein Checkout mit drei Darts'}</span>`;
+        $('gd-costrip').innerHTML = html;
+        $('gd-costrip').classList.toggle('is-on', html.includes('gd-cs-chip'));
+    }
+
     function renderHist() {
         const h0 = gameState.history[0] || [], h1 = gameState.history[1] || [];
         const n = Math.max(h0.length, h1.length);
@@ -556,7 +616,7 @@
     }
 
     function render() {
-        if (!built || !mq.matches || typeof gameState === 'undefined' || !gameState.pNames) return;
+        if (!built || typeof gameState === 'undefined' || !gameState.pNames) return;
         const co = gameState.mode === 'double' ? 'Double Out' : 'Single Out';
         $('gd-gtitle').textContent = `${gameState.startScore} ${co}`;
         const legs = gameState.targetLegs;
@@ -565,6 +625,7 @@
             : (gameState.isOfficial === false ? 'Spaßspiel' : 'offizielles Spiel');
         $('gd-gsub').textContent = `First to ${legs} ${legs === 1 ? 'Leg' : 'Legs'}, Leg ${leg}, ${kind}`;
         $('gd-cards').innerHTML = card(0) + card(1);
+        renderStrip();
         renderVisit();
         renderHist();
         renderInput();
@@ -579,8 +640,9 @@
     }
 
     function apply() {
-        document.documentElement.classList.toggle('fc-gp', mq.matches);
-        if (mq.matches) { build(); render(); }
+        document.documentElement.classList.add('fc-gp');
+        build();
+        render();
     }
 
     function init() {

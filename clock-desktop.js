@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('all');   // PC, tablet and phone alike (mobile.css adapts it below 1024px)
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const NUMS = [...Array.from({ length: 20 }, (_, i) => String(i + 1)), 'bull'];

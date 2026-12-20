@@ -3,11 +3,31 @@
 // last session, start button) and, on the right, a first look at the
 // statistics of the selected form: key figures, the trend of the last
 // sessions and, where the data allows it, a dartboard with the hit rate per
-// double or per number. Phones and tablets keep the tile menu.
+// double or per number. Phones and tablets (mobile.css) get on top what the
+// training plan holds for today and the way to the plan and the statistics;
+// phones list the forms as rows that open them, tablets keep the list with
+// the statistics of the selected form below it.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const ICON = {
+        bot: 'M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6',
+        clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',
+        bobs27: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3a9 9 0 0 1 9 9M12 6.5a5.5 5.5 0 1 0 0 11',
+        checkout: 'M5 12.5l4.5 4.5L19 7M3 4h18v16H3z',
+        jdc: 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 21h8',
+        aim: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 11.5v1',
+        calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+        plan: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6',
+        stats: 'M3 3v18h18M7 15l4-5 3 3 5-6',
+        chev: 'M9 6l6 6-6 6',
+        check: 'M5 12.5l4.5 4.5L19 7'
+    };
+    const ic = k => `<span class="td-ic">${SVG(ICON[k] || ICON.stats)}</span>`;
+    let user = null, todayItems = [], weekCount = 0;
     const $ = id => document.getElementById(id);
     const K = window.FcTraining;
     const { FORMS, since, esc, de, pct, avgOf } = K;
@@ -25,6 +45,8 @@
         const td = document.createElement('div');
         td.className = 'td';
         td.innerHTML = `
+            <div class="td-mtop" id="td-mtop"></div>
+            <h2 class="td-mh">Trainingsformen</h2>
             <section class="td-list" aria-label="Trainingsformen">
                 <div class="td-row td-head"><span>Training</span><span>Bestwert</span><span>Zuletzt</span><span></span></div>
                 <div id="td-rows"></div>
@@ -55,6 +77,17 @@
     }
 
     function renderList() {
+        if (mqPhone.matches) {
+            // phone: a row opens the form, best value and last time below the text
+            $('td-rows').innerHTML = FORMS.map(f => {
+                const s = of(f);
+                return `<a class="td-mrow" href="${f.href}">${ic(f.key)}
+                    <span class="td-mrow-text"><strong>${esc(f.name)}</strong><small>${esc(f.desc)}</small>
+                        <span class="td-mrow-meta"><span>Bestwert <b>${s.best == null ? '–' : esc(f.fmt(s.best))}</b></span><span>${s.last ? `zuletzt <b>${since(s.last)}</b>` : 'noch nie'}</span></span></span>
+                    <span class="td-chev">${SVG(ICON.chev)}</span></a>`;
+            }).join('');
+            return;
+        }
         $('td-rows').innerHTML = FORMS.map(f => {
             const s = of(f);
             return `
@@ -159,6 +192,46 @@
             ${link}`;
     }
 
+    // ── PHONES AND TABLETS: today in the plan, plan and statistics ──
+    const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    async function loadToday() {
+        const now = new Date();
+        const monday = new Date(now); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+        const day = (now.getDay() + 6) % 7;
+        let plan = null;
+        try {
+            const { data, error } = await supa.from('training_plans').select('items').eq('player_id', user.player_id).eq('week_start', isoDay(monday)).maybeSingle();
+            if (!error && data) plan = data;
+        } catch (e) { /* no plan table yet */ }
+        if (!plan) { try { plan = JSON.parse(localStorage.getItem(`fc47_plan_${user.player_id}_${isoDay(monday)}`) || 'null'); } catch (e) {} }
+        const items = (plan && plan.items) || [];
+        weekCount = items.length;
+        // results of today tick off the items of that form in order, like on the plan page
+        const today = rows.filter(r => isoDay(new Date(r.created_at)) === isoDay(now));
+        const used = {};
+        todayItems = items.filter(it => it.day === day).map(it => {
+            const list = today.filter(r => r.game === it.game);
+            const n = used[it.game] || 0;
+            const done = !!list[n];
+            if (done) used[it.game] = n + 1;
+            return { it, f: FORMS.find(f => f.key === it.game), done };
+        }).filter(x => x.f);
+        renderTop();
+    }
+
+    function renderTop() {
+        const el = $('td-mtop');
+        if (!el) return;
+        const open = todayItems.filter(x => !x.done);
+        const rowsHtml = todayItems.map(x => `<div class="td-today-row${x.done ? ' is-done' : ''}">${ic(x.f.key)}
+            <span><strong>${esc(x.f.name)}</strong><small>${esc(x.it.focus || x.it.reason || x.f.desc)}</small></span>
+            ${x.done ? `<span class="td-today-done">${SVG(ICON.check)}Erledigt</span>` : `<a class="td-today-go${x === open[0] ? ' is-first' : ''}" href="${x.f.href}">Starten</a>`}</div>`).join('');
+        const today = todayItems.length ? `<section class="td-today" aria-label="Heute laut Trainingsplan">
+                <div class="td-today-head"><span>Heute laut Trainingsplan</span><a href="training-plan.html">Plan öffnen</a></div>${rowsHtml}</section>` : '';
+        const tile = (k, href, t, sub) => `<a class="td-tile" href="${href}">${ic(k)}<span><strong>${t}</strong><small>${sub}</small></span></a>`;
+        el.innerHTML = today + `<div class="td-tiles">${tile('plan', 'training-plan.html', 'Trainingsplan', weekCount ? `${weekCount} diese Woche geplant` : 'Woche planen')}${tile('stats', 'training-stats.html', 'Statistiken', 'Verlauf und Heatmaps')}</div>`;
+    }
+
     function subtitle() {
         const p = document.querySelector('.fc-page-head-text p');
         if (!p) return;
@@ -181,7 +254,6 @@
     }
 
     async function start() {
-        let user = null;
         try { user = JSON.parse(sessionStorage.getItem('fc47_user') || localStorage.getItem('fc47_user')); } catch (e) {}
         if (!user || !user.player_id || typeof supa === 'undefined') return;
         build();
@@ -193,15 +265,14 @@
         renderList();
         renderPanel();
         subtitle();
+        renderTop();
+        loadToday();
     }
 
-    function apply() {
-        document.documentElement.classList.toggle('fc-td', mq.matches);
-        if (mq.matches && !built) start();
-    }
     function init() {
-        mq.addEventListener('change', apply);
-        apply();
+        document.documentElement.classList.add('fc-td');
+        start();
+        mqPhone.addEventListener('change', () => { if (built && rows) renderList(); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

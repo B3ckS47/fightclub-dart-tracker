@@ -4,13 +4,17 @@
 //    (wins, losses, the run of results, pool) and the latest results
 //  - K.O.: the bracket with avatars and lines, the game that is up as a
 //    dark card with "Spiel starten", and every player with their state
-// Bounty Hunter and phones keep the page's own layout. The page loads and
+// Phones and tablets (mobile.css) get the same parts one below the other;
+// on a phone the bracket shows one round at a time with a round switch and
+// the Swiss table becomes a list. Bounty Hunter keeps the page's own layout. The page loads and
 // pairs as before; this file only draws its state (tournament, participants,
 // matches) after every render() of the page.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqPhone = window.matchMedia('(max-width: 767px)');
+    let koRound = null, koFor = null;   // the round shown on a phone
     const $ = id => document.getElementById(id);
     const esc = FcTn.esc;
 
@@ -95,6 +99,7 @@
                 if (act === 'close' && typeof closeTournament === 'function') closeTournament();
                 else if (act === 'delete' && typeof removeTournament === 'function') removeTournament();
                 else if (act === 'results') { showAllResults = !showAllResults; draw(); }
+                else if (act === 'round') { koRound = Number(a.dataset.r); draw(); const b = document.querySelector(`.tn-rounds [data-r="${koRound}"]`); if (b) b.focus(); }
             });
             document.querySelector('.app-wrapper').appendChild(el);
         }
@@ -179,6 +184,11 @@
                 <td><span class="tn-form">${form(p.id)}</span></td>
                 <td style="text-align:right">${pool(p)}</td></tr>`).join('')}</tbody></table>`;
 
+        const list = `<ul class="tn-rank-list">${sorted.map((p, i) => `<li class="${(p.losses || 0) >= 2 && t.winner_id !== p.id ? 'is-out' : ''}">
+                <span class="tn-pl">${i + 1}</span>${avatar(p.id)}
+                <span class="tn-rl-name"><b>${esc(p.name)}</b><span class="tn-form">${form(p.id)}</span></span>
+                <span class="tn-rl-right"><b>${p.wins || 0} : ${p.losses || 0}</b>${pool(p)}</span></li>`).join('')}</ul>`;
+
         const newest = done.slice().sort((a, b) => (Date.parse(b.finished_at) || 0) - (Date.parse(a.finished_at) || 0) || b.round - a.round || b.match_number - a.match_number);
         const shown = showAllResults ? newest : newest.slice(0, 5);
         const feed = shown.map(m => {
@@ -199,8 +209,8 @@
             </section>`;
         return header(t, right) + upper + `<div class="tn-grid">
             <section class="tn-card" aria-labelledby="tn-table-h" style="padding:20px 12px 10px">
-                <div class="tn-card-head" style="padding:0 12px"><h2 id="tn-table-h">Tabelle</h2><span>S = Sieg, N = Niederlage, F = Freilos</span></div>
-                <div style="overflow-x:auto">${table}</div>
+                <div class="tn-card-head" style="padding:0 12px"><h2 id="tn-table-h">Tabelle</h2><span>${mqPhone.matches ? 'Siege : Niederlagen' : 'S = Sieg, N = Niederlage, F = Freilos'}</span></div>
+                ${mqPhone.matches ? list : `<div style="overflow-x:auto">${table}</div>`}
             </section>
             <aside class="tn-side">
                 ${t.status === 'finished' ? winnerCard(t) : ''}
@@ -235,10 +245,13 @@
         };
 
         const regular = byRound.every((ms, k) => k === 0 || ms.length === Math.ceil(byRound[k - 1].length / 2));
-        const unit = 108, colW = 248;
+        const small = !mq.matches;       // tablets: narrower boxes so three rounds fit
+        const bmW = small ? 180 : 200, gap = small ? 32 : 48;
+        const unit = 108, colW = bmW + gap;
         const center = (ri, i) => regular ? (i + 0.5) * unit * Math.pow(2, ri) : (i + 0.5) * unit;
         let height = 84;
         let html = '';
+        const boxes = [];
         byRound.forEach((ms, ri) => ms.forEach((m, i) => {
             const top = center(ri, i) - 42, left = ri * colW;
             height = Math.max(height, top + 84);
@@ -255,17 +268,19 @@
                 return `<div class="tn-bm-row${done ? (win ? ' is-win' : ' is-lose') : ''}">${avatar(id, 'tn-av--sm', nameOf(m, id))}<span>${esc(nameOf(m, id))}</span><b>${score}</b></div>`;
             };
             const isNow = now && m.id === now.id && t.status === 'active';
-            html += `<div class="tn-bm${isNow ? ' is-now' : ''}${m.bracket === 'final' ? ' is-final' : ''}" style="top:${top}px;left:${left}px">${isNow ? '<span class="tn-bm-tag">Jetzt dran</span>' : ''}${row(1)}${row(2)}</div>`;
+            const box = `<div class="tn-bm${isNow ? ' is-now' : ''}${m.bracket === 'final' ? ' is-final' : ''}" style="top:${top}px;left:${left}px;width:${bmW}px">${isNow ? '<span class="tn-bm-tag">Jetzt dran</span>' : ''}${row(1)}${row(2)}</div>`;
+            html += box;
+            (boxes[ri] = boxes[ri] || []).push(box);
         }));
         if (regular) byRound.forEach((ms, ri) => {
             if (ri === byRound.length - 1) return;
             for (let k = 0; k * 2 + 1 < ms.length; k++) {
-                const a = center(ri, k * 2), b = center(ri, k * 2 + 1), x = ri * colW + 200;
-                html += `<span class="tn-link-v" style="top:${a}px;left:${x}px;height:${b - a}px"></span><span class="tn-link-h" style="top:${(a + b) / 2 - 1}px;left:${x + 24}px"></span>`;
+                const a = center(ri, k * 2), b = center(ri, k * 2 + 1), x = ri * colW + bmW;
+                html += `<span class="tn-link-v" style="top:${a}px;left:${x}px;height:${b - a}px;width:${gap / 2}px"></span><span class="tn-link-h" style="top:${(a + b) / 2 - 1}px;left:${x + gap / 2}px;width:${gap / 2}px"></span>`;
             }
         });
-        const width = Math.max(1, byRound.length) * colW - 48;
-        const labels = `<div class="tn-bracket-labels" style="width:${width}px;grid-template-columns:repeat(${byRound.length}, 200px)">${rounds.map(r => `<span class="${r === maxR ? 'is-final' : ''}">${rName(r)}</span>`).join('')}</div>`;
+        const width = Math.max(1, byRound.length) * colW - gap;
+        const labels = `<div class="tn-bracket-labels" style="width:${width}px;gap:${gap}px;grid-template-columns:repeat(${byRound.length}, ${bmW}px)">${rounds.map(r => `<span class="${r === maxR ? 'is-final' : ''}">${rName(r)}</span>`).join('')}</div>`;
 
         // the game that is up, and what comes after it
         let hero = '';
@@ -316,12 +331,23 @@
             <ul class="tn-people">${people.map(p => { const [s, c] = state(p); return `<li>${avatar(p.id)}<span>${esc(p.name)}</span><small class="${c}">${esc(s)}</small></li>`; }).join('')}</ul>
         </section>`;
 
+        // phone: one round at a time; the running round is chosen first
+        let plan = `<div class="tn-bracket-wrap">${labels}<div class="tn-bracket" style="width:${width}px;height:${height}px">${html}</div></div>`;
+        if (mqPhone.matches && rounds.length) {
+            const stateOf = ms => ms.every(m => m.status === 'done') ? 'done' : ms.some(m => m.p1_id && m.p2_id && m.status !== 'done') ? 'now' : 'open';
+            const auto = now ? now.round : (rounds.find((r, k) => stateOf(byRound[k]) !== 'done') || rounds[rounds.length - 1]);
+            if (koFor !== t.id || !rounds.includes(koRound)) { koFor = t.id; koRound = auto; }
+            const k = rounds.indexOf(koRound);
+            const seg = `<div class="tn-rounds" role="group" aria-label="Runde">${rounds.map((r, j) => `<button type="button" data-act="round" data-r="${r}" aria-pressed="${r === koRound}"><i class="is-${stateOf(byRound[j])}" aria-hidden="true"></i>${esc(rName(r))}</button>`).join('')}</div>`;
+            plan = seg + `<div class="tn-round-list">${(boxes[k] || []).join('')}</div>`;
+        }
+
         const total = Math.max(list.filter(m => m.p1_id && m.p2_id || m.status !== 'done').length, doneM.length);
         const right = `<div class="tn-progress"><div><span>Fortschritt</span><b>${doneM.length} von ${total} Partien</b></div><span class="tn-bar"><i style="width:${total ? Math.round(doneM.length / total * 100) : 0}%"></i></span></div>`;
         return header(t, right) + `<div class="tn-grid">
             <section class="tn-card" aria-labelledby="tn-plan-h">
-                <div class="tn-card-head"><h2 id="tn-plan-h">Turnierplan</h2><span>${legs.size ? 'Sieger rücken nach rechts, Ergebnis in Legs' : 'Sieger rücken nach rechts'}</span></div>
-                <div class="tn-bracket-wrap">${labels}<div class="tn-bracket" style="width:${width}px;height:${height}px">${html}</div></div>
+                <div class="tn-card-head"><h2 id="tn-plan-h">Turnierplan</h2><span>${mqPhone.matches ? (legs.size ? 'Ergebnis in Legs' : '') : legs.size ? 'Sieger rücken nach rechts, Ergebnis in Legs' : 'Sieger rücken nach rechts'}</span></div>
+                ${plan}
             </section>
             <aside class="tn-side">${hero}${moreCard}${peopleCard}${actions(t)}</aside>
         </div>`;
@@ -338,7 +364,7 @@
         // Bounty Hunter keeps the page's own layout
         const legacy = !!t && t.mode !== 'swiss' && t.mode !== 'ko';
         document.documentElement.classList.toggle('fc-tv-legacy', legacy);
-        const on = mq.matches && !legacy;
+        const on = !legacy;
         document.documentElement.classList.toggle('fc-tv', on);
         if (!on) { const v = document.querySelector('.tn-view'); if (v) v.remove(); return; }
         if (!t) { skeleton(ensure()); return; }
@@ -361,6 +387,7 @@
     function init() {
         hook();
         mq.addEventListener('change', () => draw());
+        mqPhone.addEventListener('change', () => draw());
         draw();
         if (T()) loadExtra();
     }

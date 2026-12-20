@@ -5,11 +5,11 @@
 // The page's own controls and functions keep doing the work (setMode,
 // setPairing, setType, participants, teams, createTournament …); this file
 // only draws the desktop controls and passes every click on to them.
-// Phones and tablets are not touched.
+// Phones and tablets (mobile.css) get the cards one below the other and the
+// summary as a bar with "Turnier starten" above the menu, like "Neues Spiel".
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const initials = name => esc(String(name || '?').replace(/^[^A-Za-zÄÖÜäöü0-9]+/, '').slice(0, 2).toUpperCase() || '?');
@@ -39,7 +39,6 @@
     let built = false, root = null, search = '', ptab = 'members';
     const info = {};          // player_id → { avatar, avg, member }
     let trainings = [];       // the next five trainings
-    const home = {};          // where the moved page elements came from
 
     // ── page state (the page's own top-level variables) ──
     const st = () => ({
@@ -243,7 +242,9 @@
             const n = s.parts.length, byes = n > 1 ? Math.pow(2, Math.ceil(Math.log2(n))) - n : 0;
             hint = byes ? `${byes} Freilos${byes > 1 ? 'e' : ''} in der ersten Runde.` : 'Mindestens 2 Spieler.';
         } else hint = 'Mindestens 2 Spieler. Das Kopfgeld wird beim Start als Strafe gebucht und am Ende ausgezahlt.';
+        const barSub = [s.type === 'doubles' ? people : `${s.parts.length} Spieler`, modeLine, `${sc} ${co}`].join(', ');
         return `<div class="gd-summary">
+                <span class="tc-bar"><strong>${name ? esc(name) : 'Noch ohne Namen'}</strong><small>${esc(barSub)}</small></span>
                 <span class="gd-sum-kicker">Dein Turnier</span>
                 <strong class="tc-sum-name">${name ? esc(name) : 'Noch ohne Namen'}</strong>
                 <div class="tc-sum-people"><span class="tc-stack">${stack}</span><span>${people}</span></div>
@@ -262,7 +263,7 @@
 
     // ── drawing ──
     function render() {
-        if (!built || !mq.matches) return;
+        if (!built) return;
         const s = st();
         const act = document.activeElement;
         const focus = act && act.id;
@@ -376,27 +377,14 @@
     }
 
     function apply() {
-        const btn = $('create-tourn-btn'), err = $('create-error');
-        if (mq.matches) {
-            if (!built) {
-                home.btn = { parent: btn.parentNode, next: btn.nextSibling };
-                home.err = { parent: err.parentNode, next: err.nextSibling };
-                build();
-            }
-            document.documentElement.classList.add('fc-tc');
-            btn.textContent = 'Turnier starten';
-            btn.className = 'gd-start';
-            render();
-        } else if (built) {
-            document.documentElement.classList.remove('fc-tc');
-            home.err.parent.insertBefore(err, home.err.next);
-            home.btn.parent.insertBefore(btn, home.btn.next);
-            btn.textContent = 'Turnier erstellen';
-            btn.className = 'btn btn-primary btn-full btn-lg';
-        }
+        const btn = $('create-tourn-btn');
+        if (!built) build();
+        document.documentElement.classList.add('fc-tc');
+        btn.textContent = 'Turnier starten';
+        btn.className = 'gd-start';
+        render();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
     else apply();
-    mq.addEventListener('change', apply);
 })();

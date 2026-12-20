@@ -10,7 +10,7 @@
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('all');   // PC, tablet and phone alike (mobile.css adapts it below 1024px)
     const $ = id => document.getElementById(id);
     const K = window.FcTraining;
     const { FORMS, esc, de, pct, avgOf } = K;

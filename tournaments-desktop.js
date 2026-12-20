@@ -3,11 +3,13 @@
 // (players still in, games played and running, top of the table or the
 // match on the board), the finished ones as a table with the first three
 // and a filter, and on the right the last winner and the most tournament
-// wins of the year. Phones keep the tile list of the page itself.
+// wins of the year. Phones and tablets (mobile.css) get the same parts one
+// below the other, the finished ones as a list instead of the table, and a
+// plus button for a new tournament next to the title.
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('(min-width: 1024px)');   // PC: the table of finished tournaments
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const initials = n => esc(String(n || '?').replace(/^[^A-Za-zÄÖÜäöü0-9]+/, '').slice(0, 2).toUpperCase() || '?');
@@ -147,7 +149,8 @@
     function renderDone() {
         const list = finished.filter(t => filter === 'all' || (filter === 'official' ? t.is_official !== false : t.mode === filter));
         const rows = showAll ? list : list.slice(0, SHOW);
-        $('tn-done').innerHTML = rows.length ? `<table class="tn-table">
+        if (!mq.matches) { $('tn-done').innerHTML = rows.length ? doneList(rows) : `<p class="tn-empty" style="padding:4px 12px 8px">${finished.length ? 'Keine Turniere für diesen Filter.' : 'Noch keine abgeschlossenen Turniere.'}</p>`; }
+        else $('tn-done').innerHTML = rows.length ? `<table class="tn-table">
             <thead><tr><th scope="col" style="width:23%">Turnier</th><th scope="col" style="width:19%">Art</th><th scope="col" style="width:20%">Sieger</th><th scope="col" style="width:20%">Zweiter</th><th scope="col" style="width:18%">Dritter</th></tr></thead>
             <tbody>${rows.map(t => {
                 const n = parts.filter(p => p.tournament_id === t.id && !p.is_bye).length;
@@ -159,6 +162,22 @@
             }).join('')}</tbody></table>`
             : `<p class="tn-empty" style="padding:4px 12px 8px">${finished.length ? 'Keine Turniere für diesen Filter.' : 'Noch keine abgeschlossenen Turniere.'}</p>`;
         $('tn-more').innerHTML = list.length > SHOW ? `<button type="button" class="tn-link" data-more style="border:0;background:none;padding:0;cursor:pointer">${showAll ? 'Weniger anzeigen' : `Alle ${list.length} Turniere anzeigen`}</button>` : '';
+    }
+
+    // phones and tablets: one row per tournament with all three places
+    function doneList(rows) {
+        const place = (p, n) => p ? `<span class="tn-dl-who"><span class="tn-medal tn-medal--${n}"></span>${avatar(p, 'tn-av--sm')}<span>${esc(p.name)}</span></span>` : '';
+        return `<ul class="tn-dl">${rows.map(t => {
+            const n = parts.filter(p => p.tournament_id === t.id && !p.is_bye).length;
+            const podium = t.closed_by
+                ? `<span class="tn-mute">Vorzeitig geschlossen von ${esc(t.closed_by)}</span>`
+                : place(partOf(t, t.winner_id), 1) + place(partOf(t, t.runner_up_id), 2) + place(partOf(t, t.third_id), 3);
+            return `<li><a href="tournament-summary.html?id=${esc(t.id)}">
+                <span class="tn-dl-name"><b>${esc(t.name)}</b><small>${dateDe(t.finished_at || t.created_at)}${n ? `, ${n} ${t.game_type === 'doubles' ? 'Teams' : 'Spieler'}` : ''}</small><span class="tn-art">${modeChip(t)}${kindChip(t)}</span></span>
+                <span class="tn-dl-pod">${podium}</span>
+                <svg class="tn-dl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a></li>`;
+        }).join('')}</ul>`;
     }
 
     function renderSide() {
@@ -217,6 +236,18 @@
         p.textContent = doneYear == null ? a : `${a}, ${doneYear} abgeschlossen in diesem Jahr`;
     }
 
+    // phones and tablets: "Neues Turnier" as a plus next to the title (mobile.css shows it)
+    function plusButton() {
+        const actions = document.querySelector('.fc-page-head-actions');
+        if (!actions || actions.querySelector('.tn-plus')) return;
+        const a = document.createElement('a');
+        a.className = 'tn-plus';
+        a.href = 'tournament-create.html';
+        a.setAttribute('aria-label', 'Neues Turnier');
+        a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+        actions.appendChild(a);
+    }
+
     // the page itself closes finished tournaments while it loads: start after that
     function whenPageLoaded(cb) {
         const el = $('ongoing-list');
@@ -235,6 +266,7 @@
         build();
         const ipad = me.role === 'ipad';
         if (ipad) $('tn-past-grid').style.display = 'none';
+        else plusButton();
         // the player list and the finished tournaments don't depend on the page's own
         // loading, so they start at once; the running ones wait for it (it may close some)
         const pl = FcTn.load(supa).then(m => { players = m; });
@@ -246,13 +278,10 @@
         });
     }
 
-    function apply() {
-        document.documentElement.classList.toggle('fc-tl', mq.matches);
-        if (mq.matches) start();
-    }
     function init() {
-        mq.addEventListener('change', apply);
-        apply();
+        document.documentElement.classList.add('fc-tl');
+        start();
+        mq.addEventListener('change', () => { if (built && finished) renderDone(); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();

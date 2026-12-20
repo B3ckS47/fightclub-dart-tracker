@@ -1,12 +1,18 @@
-// ── START PAGE, DESKTOP ──
-// Fills the desktop start page (.dh in index.html, styled in desktop.css):
-// quick start, your form, club ranking and what's next. Phones and tablets
-// keep the tile menu; from 1024px the tiles are hidden and the sidebar
-// (shell.js) takes over the navigation.
+// ── START PAGE ──
+// Fills the start page (.dh in index.html): quick start, your form, club
+// ranking and what's next. From 1024px it is styled by desktop.css next to
+// the sidebar; below that mobile.css shows the same page for phones and
+// tablets, with the menu bar of shell.js. Phones and tablets also get a
+// league card, the fines as a card of their own and answer buttons for the
+// next appointment.
 (function () {
     'use strict';
 
     const mq = window.matchMedia('(min-width: 1024px)');
+    const mqTab = window.matchMedia('(min-width: 768px)');
+    // no hover means touch: a tablet, also when held sideways (1024px and up)
+    const mqTouch = window.matchMedia('(hover: none)');
+    const isPc = () => mq.matches && !mqTouch.matches;
     let started = false;
     let currentUser = null;
 
@@ -27,7 +33,7 @@
         const wrapper = document.querySelector('#menu-page .menu-wrapper');
         const slot = $('dh-next-slot');
         if (!wrapper || !slot) return;
-        if (mq.matches && currentUser) {
+        if (currentUser) {
             document.documentElement.classList.add('fc-home');
             if (wrapper.parentElement !== slot) slot.appendChild(wrapper);
         } else {
@@ -37,12 +43,38 @@
         }
     }
 
+    // Order of the cards. PC: form, ranking, next (as before), the fines at
+    // the bottom of "Als Nächstes". Phone: one column, the order comes from
+    // mobile.css. Tablet, upright or sideways: two columns, next + league +
+    // fines on the left, form + ranking on the right (the club iPad: next on
+    // the left, its quick starts on the right).
+    function arrange() {
+        const grid = document.querySelector('.dh-grid');
+        const c = id => $('dh-card-' + id);
+        const fines = $('dh-fines');
+        if (!grid || !c('next')) return;
+        const mode = isPc() ? 'desk' : mqTab.matches ? 'tab' : 'phone';
+        grid.querySelectorAll('.dh-col').forEach(col => { while (col.firstChild) grid.appendChild(col.firstChild); col.remove(); });
+        if (mode === 'tab') {
+            const a = document.createElement('div'); a.className = 'dh-col';
+            const b = document.createElement('div'); b.className = 'dh-col';
+            ['next', 'liga', 'fines'].forEach(k => a.appendChild(c(k)));
+            ['form', 'rank', 'ipad'].forEach(k => b.appendChild(c(k)));
+            grid.append(a, b);
+        } else {
+            ['form', 'rank', 'next', 'liga', 'fines', 'ipad'].forEach(k => grid.appendChild(c(k)));
+        }
+        grid.classList.toggle('is-cols', mode === 'tab');
+        if (fines) (mode === 'desk' ? c('next') : c('fines')).appendChild(fines);
+    }
+
     function greet(user) {
         const now = new Date();
         const h = now.getHours();
         const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
         $('dh-date').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-        $('dh-title').textContent = `${hello}, ${user.username}`;
+        // the club iPad greets the room, not its account (not on a PC)
+        $('dh-title').textContent = user.role === 'ipad' && !isPc() ? `${hello} im Vereinsheim` : `${hello}, ${user.username}`;
     }
 
     // Quick start: preselects the opponent on game.html
@@ -192,12 +224,14 @@
         const list = (data || []).filter(a => endOf(a) > now && (mem !== 'guest' || a.guest_visible === true))
             .sort((a, b) => startOf(a) - startOf(b)).slice(0, 3);
         if (list.length === 0) {
+            hero(user, null);
             box.innerHTML = '<p class="dh-empty">Keine Termine geplant. Neue Termine siehst du hier, sobald sie angelegt sind.</p>';
             return;
         }
         const { data: votes } = await supa.from('appointment_votes')
             .select('appointment_id, user_id, vote, is_guest').in('appointment_id', list.map(a => a.id));
         const canVote = user.role !== 'ipad';
+        hero(user, list[0], votes || [], mem, canVote);
         box.innerHTML = list.map(a => {
             const t = TYPES[a.type] || TYPES.Event;
             const start = startOf(a);
@@ -224,6 +258,98 @@
                     ${state}
                 </a>`;
         }).join('');
+    }
+
+    // Phones and tablets: the first appointment large, with buttons to
+    // answer right here (same rules as on the appointment page: not once it
+    // has started, guests answer as guests). The desktop keeps the row.
+    function hero(user, a, votes, mem, canVote) {
+        const el = $('dh-appt-hero');
+        const rows = $('dh-appts');
+        if (!el) return;
+        if (!a) { el.hidden = true; el.innerHTML = ''; rows.classList.remove('has-hero'); return; }
+        const t = TYPES[a.type] || TYPES.Event;
+        const start = startOf(a);
+        const now = new Date();
+        const v = votes.filter(x => String(x.appointment_id) === String(a.id));
+        const yes = v.filter(x => x.vote === 'yes').length;
+        const no = v.filter(x => x.vote === 'no').length;
+        const guest = mem === 'guest';
+        const mine = guest
+            ? v.find(x => x.is_guest && String(x.user_id) === String(user.player_id))
+            : v.find(x => x.user_id === user.id);
+        const running = start <= now;
+        const clock = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+        let time = 'ganztägig';
+        if (a.start_time) {
+            const end = a.end_time ? new Date(a.end_time) : null;
+            time = end && sameDay(start, end) ? `${clock(start)} bis ${clock(end)} Uhr` : `${clock(start)} Uhr`;
+        }
+        if (running) time = 'Läuft gerade';
+        const weekday = start.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+        const month = start.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '');
+        const counts = `${yes} dabei${no ? `, ${no} abgesagt` : ''}`;
+        const vote = canVote && !running && (guest ? !!user.player_id : !!user.id);
+        const open = vote && !mine && mem === 'active';
+        const dayLong = start.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+        const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        el.innerHTML = `
+            <a class="dh-ah-main" href="schedule.html">
+                <span class="dh-ah-cal dh-cal--${t.tone}"><small>${esc(weekday)}</small><strong>${start.getDate()}</strong><small>${esc(month)}</small></span>
+                <span class="dh-ah-text">
+                    <strong>${esc(a.title)}</strong>
+                    <small>${[time, a.place].filter(Boolean).map(esc).join(', ')}</small>
+                    <small>${esc(counts)}${open ? ' <span class="dh-pill dh-pill--signal">Abstimmen</span>' : ''}</small>
+                </span>
+            </a>
+            ${vote ? `<div class="dh-ah-vote" role="group" aria-label="Deine Antwort für ${esc(a.title)} am ${esc(dayLong)}">
+                <button type="button" class="dh-ah-yes${mine && mine.vote === 'yes' ? ' is-on' : !mine ? ' is-lead' : ''}" data-vote="yes" aria-pressed="${!!(mine && mine.vote === 'yes')}">${mine && mine.vote === 'yes' ? tick : ''}Dabei</button>
+                <button type="button" class="dh-ah-no${mine && mine.vote === 'no' ? ' is-on' : ''}" data-vote="no" aria-pressed="${!!(mine && mine.vote === 'no')}">${mine && mine.vote === 'no' ? tick : ''}Absagen</button>
+            </div>` : ''}`;
+        el.hidden = false;
+        rows.classList.add('has-hero');
+        el.querySelectorAll('[data-vote]').forEach(b => b.addEventListener('click', () => castVote(user, a, b.dataset.vote, guest)));
+    }
+
+    async function castVote(user, a, vote, guest) {
+        const btns = document.querySelectorAll('#dh-appt-hero [data-vote]');
+        btns.forEach(b => { b.disabled = true; });
+        // the database answers for the login (as a guest for guest logins)
+        const { error } = await fcAppts.vote(a.id, vote);
+        if (error) {
+            btns.forEach(b => { b.disabled = false; });
+            if (window.showToast) showToast('Antwort nicht gespeichert: ' + error.message, 'error');
+            return;
+        }
+        if (window.showToast) showToast(vote === 'yes' ? 'Du bist dabei.' : 'Abgesagt.', 'success');
+        await upcoming(user);
+        if (window.fcRefreshTermineBadge) fcRefreshTermineBadge();
+    }
+
+    // Phones and tablets: place in the league and the teams around it
+    async function league() {
+        const card = $('dh-card-liga');
+        if (!card || !currentUser || currentUser.role === 'ipad' || !currentUser.player_id) return;
+        try {
+            const [cfg, tab] = await Promise.all([
+                supa.from('threek_config').select('*').maybeSingle(),
+                supa.from('league_table').select('*').order('position')
+            ]);
+            const table = (tab && tab.data) || [];
+            const me = cfg && cfg.data && cfg.data.participant_id;
+            const us = table.find(t => String(t.team_id) === String(me));
+            if (!us) return;
+            const pts = t => `${Number(t.points_for)}:${Number(t.points_against)}`;
+            const i = table.indexOf(us);
+            const from = Math.max(0, Math.min(i - 2, table.length - 4));
+            const shown = table.slice(from, from + 4);
+            $('dh-liga-body').innerHTML = `
+                <div class="dh-lg-place"><strong>Platz ${esc(us.position)}</strong><span>${esc(cfg.data.league_name || 'Liga')}, ${pts(us)} Punkte</span></div>
+                <ol class="dh-lg-table" aria-label="Ausschnitt der Tabelle">${shown.map(t => `
+                    <li${t === us ? ' class="is-us" aria-current="true"' : ''}><b>${esc(t.position)}</b><span>${esc(t.name)}</span><em>${pts(t)}</em></li>`).join('')}
+                </ol>`;
+            card.hidden = false;
+        } catch (e) { /* league tables are optional */ }
     }
 
     async function tournamentNext(user) {
@@ -254,9 +380,10 @@
         const { data } = await supa.from('fines_ledger').select('amount').eq('player_id', user.player_id);
         const balance = (data || []).reduce((s, r) => s + parseFloat(r.amount), 0);
         const val = balance.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        // the <em> is only shown on phones and tablets (mobile.css)
         el.innerHTML = balance > 0
-            ? `<span>Offen in der Strafenkasse</span><strong style="color:var(--red)">${val}</strong>`
-            : `<span>Strafenkasse</span><strong style="color:var(--green)">Alles bezahlt</strong>`;
+            ? `<span>Offen in der Strafenkasse</span><strong style="color:var(--red)">${val}</strong><em class="dh-fines-amt is-open">${val}</em>`
+            : `<span>Strafenkasse</span><strong style="color:var(--green)">Alles bezahlt</strong><em class="dh-fines-amt">${balance < 0 ? 'Guthaben ' + (-balance).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : val}</em>`;
     }
 
     async function autodarts(user) {
@@ -268,14 +395,16 @@
     }
 
     function load() {
-        if (started || !mq.matches || !currentUser) return;
+        if (started || !currentUser) return;
         started = true;
         const user = currentUser;
         greet(user);
         quickStart();
         const isIpad = user.role === 'ipad';
         document.querySelectorAll('.dh-member-only').forEach(el => { el.hidden = isIpad || !user.player_id; });
+        $('dh-card-ipad').hidden = !isIpad;
         upcoming(user);
+        league();
         if (!isIpad && user.player_id) {
             form(user); ranking(user); fines(user); autodarts(user); tournamentNext(user);
         }
@@ -287,7 +416,12 @@
             const first = !currentUser;
             currentUser = user;
             placeMenu();
-            if (first) mq.addEventListener('change', () => { placeMenu(); load(); });
+            arrange();
+            if (first) {
+                mq.addEventListener('change', () => { placeMenu(); arrange(); load(); if (currentUser) greet(currentUser); });
+                mqTab.addEventListener('change', arrange);
+                mqTouch.addEventListener('change', arrange);
+            }
             load();
         }
     };

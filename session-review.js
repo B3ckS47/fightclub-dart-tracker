@@ -7,7 +7,7 @@
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
+    const mq = window.matchMedia('all');   // PC, tablet and phone alike (mobile.css adapts it below 1024px)
     const $ = id => document.getElementById(id);
     const PAGE = (location.pathname.split('/').pop() || '').replace('.html', '');
     const KEY = { 'training-clock': 'clock', 'training-bobs27': 'bobs27', 'training-checkout': 'checkout', 'training-jdc': 'jdc', 'training-aim': 'aim', 'training-calc': 'calc' }[PAGE];

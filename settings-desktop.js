@@ -5,14 +5,11 @@
 // next to it. The page's own inputs and buttons (picture upload, push
 // reminder, Autodarts link, password form) are moved into the rows, so every
 // handler of settings.html keeps working; the two switches call the page's
-// toggle functions. Going below 1024px reloads the page, which brings back
-// the phone layout.
+// toggle functions. Below 1024px the same page without the section list; on
+// phones without Autodarts, and the password form opens as a sheet.
 (function () {
     'use strict';
 
-    const mq = window.matchMedia('(min-width: 1024px)');
-    if (!mq.matches) return;
-    mq.addEventListener('change', e => { if (!e.matches) location.reload(); });
 
     const $ = id => document.getElementById(id);
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,7 +59,11 @@
                     ${row('Punkteanzeige am Board', 'Großer Punktestand für einen Bildschirm am Board. Dort anmelden und die Anzeige öffnen, sie folgt deinem Spiel automatisch.', '<span class="sx-inline" id="sx-ad-board"></span>')}
                     ${row('Einrichtung', 'Einmalig am Rechner mit Autodarts.', '<span class="sx-stack" id="sx-ad-steps"></span>')}
                 </section>
-                <section class="st-card sx-sec" id="sx-passwort" aria-labelledby="sx-passwort-h"><h2 id="sx-passwort-h">Passwort</h2>
+                <section class="st-card sx-sec sx-pw-card"><h2>Passwort</h2>
+                    <button type="button" class="sx-row sx-pw-open" aria-haspopup="dialog" aria-controls="sx-passwort"><span class="sx-row-text"><b>Passwort ändern</b><small>Mit deinem aktuellen und einem neuen Passwort.</small></span><span class="sx-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
+                </section>
+                <div class="sx-scrim" data-pw-close hidden></div>
+                <section class="st-card sx-sec" id="sx-passwort" aria-labelledby="sx-passwort-h"><h2 id="sx-passwort-h">Passwort<span class="sx-pw-title"> ändern</span></h2><button type="button" class="sx-pw-x" data-pw-close aria-label="Schließen">×</button>
                     ${row('Aktuelles Passwort', '', '<span id="sx-pw-cur"></span>')}
                     ${row('Neues Passwort', '', '<span id="sx-pw-new"></span>')}
                     ${row('Neues Passwort bestätigen', '', '<span id="sx-pw-rep"></span>')}
@@ -149,6 +150,20 @@
     if (pwb) { pwb.className = 'st-btn st-btn--solid'; move(pwb, $('sx-pw-btn')); }
     move($('settings-msg'), $('sx-pw-btn'));
     root.querySelectorAll('.sx-content .input-field').forEach(i => i.classList.add('st-input', 'sx-input'));
+
+    // below 1024px the password form opens as a sheet
+    const pwSec = $('sx-passwort'), scrim = root.querySelector('.sx-scrim'), opener = root.querySelector('.sx-pw-open');
+    const narrow = window.matchMedia('(max-width: 1023px)');
+    const pwSheet = open => {
+        document.documentElement.classList.toggle('sx-pw-sheet', open);
+        scrim.hidden = !open;
+        if (open) { pwSec.setAttribute('role', 'dialog'); pwSec.setAttribute('aria-modal', 'true'); const f = $('current-password'); if (f) f.focus(); }
+        else { pwSec.removeAttribute('role'); pwSec.removeAttribute('aria-modal'); }
+    };
+    opener.addEventListener('click', () => pwSheet(true));
+    root.querySelectorAll('[data-pw-close]').forEach(b => b.addEventListener('click', () => { pwSheet(false); opener.focus(); }));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('sx-pw-sheet')) { pwSheet(false); opener.focus(); } });
+    narrow.addEventListener('change', e => { if (!e.matches) pwSheet(false); });
 
     // colour scheme through the page's selectTheme()
     const mark = () => {
