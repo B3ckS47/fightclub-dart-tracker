@@ -369,8 +369,9 @@
         </svg>`;
     }
 
-    function shipIcon(kind) {
-        return `<svg class="ps-icon ps-icon--${kind}" viewBox="-10 -4 20 8" aria-hidden="true">${shipShape(kind, '#3FB6F5')}</svg>`;
+    // small ship for the lists; in a fleet it carries the owner's colour
+    function shipIcon(kind, color) {
+        return `<svg class="ps-icon ps-icon--${kind}" viewBox="-10 -4 20 8" aria-hidden="true">${shipShape(kind, color || '#3FB6F5')}</svg>`;
     }
 
     function drawRadar() {
@@ -390,12 +391,12 @@
         let late = 0;
         svg.querySelector('[data-layer="ships"]').innerHTML = g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s =>
             (s.late ? `<g class="ps-late" style="animation-delay:${(0.5 + 0.35 * late++ - since).toFixed(2)}s">` : '')
-            + `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot.toFixed(0)}) scale(1.5)">${shipShape(s.kind, f.color, { sunk: s.sunk })}${Array.from({ length: KIND[s.kind].hits }, (_, i) => `<circle cx="${(i - (KIND[s.kind].hits - 1) / 2) * 4.2}" cy="0" r="1.3" fill="${i < s.hits ? '#FF5A6A' : 'rgba(255,255,255,.85)'}"/>`).join('')}</g>`
+            + `<g transform="translate(${X(s.x)} ${Y(s.y)}) rotate(${s.rot.toFixed(0)}) scale(1.5)">${shipShape(s.kind, f.color, { sunk: s.sunk })}${Array.from({ length: KIND[s.kind].hits }, (_, i) => `<circle cx="${(i - (KIND[s.kind].hits - 1) / 2) * 4.2}" cy="0" r="${i < s.hits ? 1.5 : 1.3}" fill="${i < s.hits ? f.color : 'rgba(255,255,255,.85)'}"${i < s.hits ? ' stroke="#FFFFFF" stroke-width=".7"' : ''}/>`).join('')}</g>`
             + (s.sunk ? '' : `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${(s.r * 100).toFixed(1)}" fill="none" stroke="${s.late ? '#FFFFFF' : f.color}" stroke-width="${s.late ? 1.1 : 0.8}" stroke-dasharray="3 2" opacity="${s.late ? 0.9 : 0.75}"/>`)
             + (s.late ? '</g>' : '')
         )).join('');
         svg.querySelector('[data-layer="now"]').innerHTML = g.turn.darts.map((d, i) => d.x == null ? '' :
-            `<g transform="translate(${X(d.x)} ${Y(d.y)})">${d.owner != null ? `<circle r="6.6" fill="none" stroke="${g.players[d.owner].color}" stroke-width="2.2"/>` : ''}<circle r="4.4" fill="${d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
+            `<g transform="translate(${X(d.x)} ${Y(d.y)})">${d.owner != null ? `<circle r="6.6" fill="none" stroke="${g.players[d.owner].color}" stroke-width="2.2"/>` : ''}<circle r="4.4" fill="${d.color && (d.res === 'hit' || d.res === 'sunk' || d.res === 'own') ? d.color : d.res === 'hit' || d.res === 'sunk' ? '#FF5A6A' : d.res === 'own' ? '#F2B34B' : '#E6F6FF'}" stroke="#05172A" stroke-width="1"/><text class="ps-dart-no">${i + 1}</text></g>`).join('');
     }
 
     // dart box: the field small, one word big (a sonar ping says how close)
@@ -420,7 +421,7 @@
             : g.players.map((pl, i) => {
                 const f = g.fleets[i];
                 const now = i === g.cur && g.phase !== 'over';
-                return `<li class="${now ? 'is-now' : ''}${pl.out ? ' is-done' : ''}"><span class="pg-dot" style="background:${pl.color}"></span>${avatar(pl.avatar, pl.name)}<div><strong>${esc(pl.name)}</strong><small>${pl.out ? 'Flotte versenkt' : now ? (g.phase === 'takeout' ? 'Darts ziehen' : 'am Board') : `${f.ships.filter(s => !s.sunk).length} Schiffe übrig`}</small></div><span class="pv-crew-meta"><b>${pl.points}</b> Pkt.</span><span class="ps-hulls">${f.ships.map(s => shipIcon(s.kind).replace('class="ps-icon', `class="ps-icon${s.sunk ? ' is-sunk' : s.hits ? ' is-hit' : ''}`)).join('')}</span></li>`;
+                return `<li class="${now ? 'is-now' : ''}${pl.out ? ' is-done' : ''}"><span class="pg-dot" style="background:${pl.color}"></span>${avatar(pl.avatar, pl.name)}<div><strong>${esc(pl.name)}</strong><small>${pl.out ? 'Flotte versenkt' : now ? (g.phase === 'takeout' ? 'Darts ziehen' : 'am Board') : `${f.ships.filter(s => !s.sunk).length} Schiffe übrig`}</small></div><span class="pv-crew-meta"><b>${pl.points}</b> Pkt.</span><span class="ps-hulls">${f.ships.map(s => shipIcon(s.kind, pl.color).replace('class="ps-icon', `class="ps-icon${s.sunk ? ' is-sunk' : s.hits ? ' is-hit' : ''}`)).join('')}</span></li>`;
             }).join('');
         $('ps-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'over' ? 'Spiel vorbei' : g.phase === 'takeout' ? 'Aufnahme vorbei' : `Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
         $('ps-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
@@ -498,6 +499,7 @@
                 best.hits++; best.seen = true;
                 const own = bestF.owner === g.cur;
                 entry.ship = KIND[best.kind].name;
+                entry.color = bestF.color; // the dart dot takes the colour of the fleet it hit
                 if (best.hits >= KIND[best.kind].hits) best.sunk = true;
                 clip = [`ships-${best.kind}-${best.sunk ? 'sunk' : 'hit'}`, own ? (best.sunk ? 'Eigenes Schiff versenkt!' : 'Eigenes Schiff getroffen!') : `${KIND[best.kind].name} ${best.sunk ? 'versenkt' : 'getroffen'}!`];
                 if (own) {
@@ -663,7 +665,7 @@
             party: {
                 game: 'ships', solo: g.solo, round: g.round, level: LEVELS[g.level].label, phase: g.phase, note: g.note,
                 player: { name: p.name, color: p.color },
-                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ping: d.ping || null, ship: d.ship || null, x: d.x, y: d.y, ...slotOf(d) })),
+                darts: g.turn.darts.map(d => ({ label: d.label, res: d.res, ping: d.ping || null, ship: d.ship || null, color: d.color || null, x: d.x, y: d.y, ...slotOf(d) })),
                 marks: g.marks.map(m => ({ x: +m.x.toFixed(3), y: +m.y.toFixed(3), res: m.res, ping: m.ping || null, owner: m.owner != null ? g.players[m.owner].color : null, old: m.round < g.round - 1 && g.phase !== 'over' })),
                 ships: g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s => ({ kind: s.kind, x: +s.x.toFixed(3), y: +s.y.toFixed(3), r: s.r, rot: Math.round(s.rot), hits: s.hits, sunk: s.sunk, late: !!s.late, color: f.color }))),
                 players: g.players.map((pl, i) => ({ name: pl.name, color: pl.color, points: pl.points, darts: pl.darts, out: pl.out, active: i === g.cur, left: g.solo ? null : g.fleets[i].ships.filter(s => !s.sunk).length })),
