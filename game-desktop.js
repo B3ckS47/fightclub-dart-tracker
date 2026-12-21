@@ -307,7 +307,7 @@
             const memberName = typeof selectedBotMemberName !== 'undefined' ? selectedBotMemberName : null;
             const sub = likeMember ? (memberName ? 'spielt wie ' + memberName : 'Mitglied wählen') : 'Ø ' + ($('bot-target-avg-input').value || '–');
             vs = side(mine, mine ? mine.name : (user ? user.username : ''), mine ? 'Ø ' + fmtAvg(mine.stats.avgGame) : '') + '<span class="gd-sum-x">vs</span>' +
-                 `<div class="gd-sum-side"><span class="gd-av gd-av--lg gd-av--bot">App</span><strong>Training</strong><small>${esc(sub)}</small></div>`;
+                 `<div class="gd-sum-side"><span class="gd-av gd-av--lg gd-av--bot">${typeof botImgHtml === 'function' ? botImgHtml('App') : 'App'}</span><strong>Training</strong><small>${esc(sub)}</small></div>`;
         } else {
             const inv = typeof selectedOnlineInviteeName !== 'undefined' ? selectedOnlineInviteeName : null;
             const pi = inv ? byName(inv) : null;
@@ -411,11 +411,11 @@
     const QUICK = [26, 41, 45, 60, 81, 85, 100, 140];
 
     // Profile picture next to the name: initials when there is none, both
-    // players of a team in doubles, a small "App" badge for the training bot
+    // players of a team in doubles, the bot's own picture for the training bot
     function face(nm) {
         const list = (typeof players !== 'undefined' && Array.isArray(players)) ? players : [];
         const p = list.find(x => x.name === nm);
-        if (!p && gameState.opponentType === 'bot' && nm !== gameState.pNames[0]) return '<span class="gd-face gd-face--bot">App</span>';
+        if (!p && gameState.opponentType === 'bot' && nm !== gameState.pNames[0]) return `<span class="gd-face gd-face--bot">${typeof botImgHtml === 'function' ? botImgHtml('App') : 'App'}</span>`;
         const ini = esc(String(nm || '?').replace(/^[^A-Za-zÄÖÜäöü0-9]+/, '').slice(0, 2).toUpperCase() || '?');
         return `<span class="gd-face">${p && p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" loading="lazy">` : ini}</span>`;
     }

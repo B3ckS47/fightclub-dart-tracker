@@ -14,6 +14,9 @@
 // Does nothing when the player has not linked Autodarts. A small chip at the
 // bottom right shows the status; tapping it pauses/resumes the input (e.g.
 // when a guest throws on the same board).
+// The bridge also reports when Autodarts stops the detection after a while
+// without darts (rows with kind 'status', see sql/autodarts-status.sql): then
+// a warning stands at the top until the board runs again.
 
 (function () {
     'use strict';
@@ -23,6 +26,9 @@
     let paused      = false;
     let lastText    = '';
     let chipTimer   = null;
+    let boardState  = 'running';   // 'running' | 'stopped' | 'offline', from the bridge
+    let warnEl      = null;
+    let warnClosed  = false;
 
     function renderChip(text, state) {
         if (!chipEl) return;
@@ -36,6 +42,39 @@
         chipEl.style.borderColor = colors[state] || colors.wait;
         chipEl.querySelector('.ad-chip-dot').style.background = colors[state] || colors.wait;
         chipEl.querySelector('.ad-chip-text').textContent = paused ? 'Autodarts pausiert' : lastText;
+    }
+
+    // ── BOARD STOPPED: warning at the top ──
+    function renderWarn() {
+        const show = boardState !== 'running' && !warnClosed;
+        if (!show) { if (warnEl) warnEl.remove(); warnEl = null; return; }
+        if (!warnEl) {
+            warnEl = document.createElement('div');
+            warnEl.className = 'ad-warn';
+            warnEl.setAttribute('role', 'alert');
+            Object.assign(warnEl.style, {
+                position: 'fixed', top: '14px', left: '50%', transform: 'translateX(-50%)', zIndex: 2000,
+                display: 'flex', alignItems: 'center', gap: '14px', maxWidth: 'min(680px, calc(100vw - 24px))',
+                padding: '12px 14px 12px 18px', borderRadius: '14px',
+                background: '#3A0E10', border: '2px solid #FF5A5F', color: '#FFE3E3',
+                font: '500 0.95rem/1.35 var(--font-body, system-ui)', boxShadow: '0 12px 40px rgba(0,0,0,.45)'
+            });
+            document.body.appendChild(warnEl);
+        }
+        const offline = boardState === 'offline';
+        warnEl.innerHTML = `<span style="font-size:1.6rem;line-height:1" aria-hidden="true">⚠️</span>
+            <span style="flex:1"><strong style="display:block;font-size:1.05rem;color:#FF8A8D">${offline ? 'Autodarts ist nicht verbunden' : 'Autodarts ist gestoppt'}</strong>
+            ${offline ? 'Das Board hat keine Verbindung. Prüfe den Autodarts-Rechner, bevor du wirfst.' : 'Die Erkennung wurde nach längerer Pause angehalten. Starte sie in Autodarts mit „Start“, bevor der erste Dart fliegt.'}</span>
+            <button type="button" style="flex:none;padding:8px 14px;border-radius:10px;border:1px solid #FF5A5F;background:transparent;color:#FFE3E3;font:600 0.9rem var(--font-body, system-ui);cursor:pointer">Verstanden</button>`;
+        warnEl.querySelector('button').addEventListener('click', () => { warnClosed = true; renderWarn(); });
+    }
+    function setBoardState(state) {
+        if (!state || state === boardState) return;
+        boardState = state;
+        warnClosed = false;
+        if (state === 'running') renderChip('Autodarts aktiv', 'live');
+        else renderChip(state === 'offline' ? 'Autodarts nicht verbunden' : 'Autodarts gestoppt', 'error');
+        renderWarn();
     }
 
     function mountChip() {
@@ -78,12 +117,15 @@
                 filter: 'player_id=eq.' + playerId
             }, payload => {
                 const row = payload.new || {};
+                if (row.kind === 'status') { setBoardState(row.ad_name); return; }
                 if (paused) return;
 
                 if (row.kind === 'takeout') {
                     if (typeof onTakeout === 'function') onTakeout();
                     return;
                 }
+                if (row.kind && row.kind !== 'dart') return;
+                setBoardState('running'); // a dart arrived, so the board is running
 
                 const dart = {
                     name:       row.segment_name || 'Miss',
@@ -103,9 +145,15 @@
                 onDart(dart);
             })
             .subscribe(status => {
-                if (status === 'SUBSCRIBED') renderChip('Autodarts aktiv', 'live');
+                if (status === 'SUBSCRIBED') renderChip(boardState === 'running' ? 'Autodarts aktiv' : 'Autodarts gestoppt', boardState === 'running' ? 'live' : 'error');
                 else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') renderChip('Autodarts getrennt', 'error');
             });
+
+        // the last known board state (the bridge only reports changes)
+        supa.from('autodarts_throws').select('ad_name')
+            .eq('player_id', playerId).eq('kind', 'status')
+            .order('id', { ascending: false }).limit(1)
+            .then(({ data: last }) => { if (last && last[0] && boardState === 'running') setBoardState(last[0].ad_name); }, () => {});
 
         return {
             stop() {
@@ -113,6 +161,8 @@
                 channel = null;
                 if (chipEl) chipEl.remove();
                 chipEl = null;
+                if (warnEl) warnEl.remove();
+                warnEl = null;
             },
             isPaused: () => paused
         };

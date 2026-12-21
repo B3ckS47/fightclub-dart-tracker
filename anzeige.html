@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="party-display.css?v=89">
+    <link rel="stylesheet" href="party-display.css?v=90">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <script src="config.js"></script>
@@ -75,8 +75,9 @@
         .bd-visit { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 1.6vw; }
         .bd-dart { min-width: 14vw; text-align: center; font-size: 8vh; font-weight: 800; background: var(--bg-element); border: 1px solid var(--border); border-radius: 1.6vh; padding: 0.4vh 1vw; }
         .bd-dart--empty { color: var(--text-muted); }
-        .bd-visit-total { font-size: 8vh; font-weight: 800; margin-left: 1vw; }
-        .bd-visit-extra { font-size: 5vh; font-weight: 700; color: var(--text-secondary); }
+        .bd-visit-total { min-width: 16vw; font-size: 8vh; font-weight: 800; margin-left: 1vw; }
+        .bd-visit-total--empty { color: var(--text-muted); }
+        .bd-visit-extra { min-width: 12vw; font-size: 5vh; font-weight: 700; color: var(--text-secondary); }
         .bd-bust { color: var(--red) !important; }
 
         [hidden] { display: none !important; }
@@ -114,10 +115,10 @@
 
     <div class="bd-visit" id="bd-visit" hidden></div>
 
-    <script src="party-golf-course.js?v=89"></script>
-    <script src="party-ships-shape.js?v=89"></script>
-    <script src="party-meteor-shape.js?v=89"></script>
-    <script src="party-display.js?v=89"></script>
+    <script src="party-golf-course.js?v=90"></script>
+    <script src="party-ships-shape.js?v=90"></script>
+    <script src="party-meteor-shape.js?v=90"></script>
+    <script src="party-display.js?v=90"></script>
     <script>
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -191,17 +192,21 @@
                 <div class="bd-stat-value">${esc(st.value)}</div>
                 <div class="bd-stat-label">${esc(st.label)}</div></div>`).join('');
 
-            // Current visit (Autodarts)
+            // Current visit (Autodarts). The three boxes and the total always
+            // stand there, empty until the first dart, so nothing jumps.
             const v = s.visit;
-            $('bd-visit').hidden = !v;
-            if (v) {
-                const darts = v.darts.slice(0, 3);
+            $('bd-visit').hidden = false;
+            {
+                const darts = v ? v.darts.slice(0, 3) : [];
                 const boxes = [0, 1, 2].map(i => darts[i] != null
                     ? `<div class="bd-dart">${esc(darts[i])}</div>`
                     : `<div class="bd-dart bd-dart--empty">–</div>`).join('');
-                const bust  = v.extra === 'BUST';
-                const total = darts.every(d => d === '✓' || d === '✗') ? '' : `<div class="bd-visit-total${bust ? ' bd-bust' : ''}">= ${esc(v.total)}</div>`;
-                $('bd-visit').innerHTML = boxes + total + (v.extra ? `<div class="bd-visit-extra${bust ? ' bd-bust' : ''}">${esc(v.extra)}</div>` : '');
+                const bust  = !!v && v.extra === 'BUST';
+                // trainings count hits (✓/✗), there is no total
+                const hits  = v ? darts.every(d => d === '✓' || d === '✗') : !!t;
+                const total = hits ? '' : `<div class="bd-visit-total${bust ? ' bd-bust' : ''}${v ? '' : ' bd-visit-total--empty'}">= ${v ? esc(v.total) : 0}</div>`;
+                const extra = `<div class="bd-visit-extra${bust ? ' bd-bust' : ''}"${v && v.extra ? '' : ' aria-hidden="true"'}>${v && v.extra ? esc(v.extra) : ''}</div>`;
+                $('bd-visit').innerHTML = boxes + total + extra;
             }
 
             layout();

@@ -248,6 +248,9 @@ async function deleteSavedMatchRows() {
 
 // ── TRAINING MODE (vs. bot) ──
 const BOT_ICON = '🤖'; // every bot display name starts with this — used to detect the bot side in vsAvatarHtml()
+// the bot's own profile picture; without the file the icon stands in
+const BOT_IMG = 'img/bot.jpg';
+const botImgHtml = fallback => `<img src="${BOT_IMG}" alt="" onerror="this.replaceWith(document.createTextNode('${fallback}'))">`;
 let pendingBotTurnTimer = null; // setTimeout handle — kept OUTSIDE gameState (not JSON-serializable, not part of undo)
 
 // Separate, isolated save path into training_results (game:'bot') — completely
@@ -333,7 +336,7 @@ function vsAvatarHtml(name) {
             ? players.find(pl => pl.name === gameState.botSourceMemberName)
             : null;
         if (!memberObj) {
-            return `<div class="vs-intro-avatar vs-intro-avatar--bot"><span>${BOT_ICON}</span></div>`;
+            return `<div class="vs-intro-avatar vs-intro-avatar--bot">${botImgHtml(BOT_ICON)}</div>`;
         }
         const inner = memberObj.avatar_url
             ? `<img src="${escHtml(memberObj.avatar_url)}" alt="">`
