@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v88';
+const CACHE_NAME = 'flightclub-v89';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -147,6 +147,9 @@ self.addEventListener('fetch', event => {
     const url = event.request.url;
     if (url.includes('supabase.co')) return;
     if (!url.startsWith('http')) return;
+    // films (party clips) stream straight from the network: range requests
+    // and the cache don't mix
+    if (/\.mp4(\?|$)/.test(url)) return;
 
     const isPage = event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html');
     if (isPage) {

@@ -28,12 +28,13 @@
         7: ['s', 's', 's', 'm', 'm', 'l', 'l']
     };
     const { KIND, shipShape } = window.FcShips;
+    const C = window.FcShips;
     const COLORS = ['#3FB6F5', '#FF5A6A', '#F2B34B', '#B48CFF', '#3FE0A0', '#FF8AD8'];
     const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
     const RING = { bull: 0.0374, outer: 0.0935, trpIn: 0.582, trpOut: 0.629, dblIn: 0.953 };
     const MAX_CREW = 6;
 
-    let cfg = { level: 'easy', ships: 5, owner: true, crew: [] };
+    let cfg = { level: 'easy', ships: 5, owner: true, clips: true, crew: [] };
     try { Object.assign(cfg, JSON.parse(localStorage.getItem('fc47_ships_cfg') || '{}'), { crew: [] }); } catch (e) {}
     let members = [];
     let guestNo = 0;
@@ -46,6 +47,7 @@
     // ── SETUP ──
     function renderSetup() {
         g = null;
+        C.stopClip();
         document.documentElement.classList.remove('pv-playing');
         if (window.BoardCast) BoardCast.poke();
         const lv = LEVELS[cfg.level];
@@ -142,7 +144,7 @@
     }
 
     function saveCfg() {
-        try { localStorage.setItem('fc47_ships_cfg', JSON.stringify({ level: cfg.level, ships: cfg.ships, owner: cfg.owner })); } catch (e) {}
+        try { localStorage.setItem('fc47_ships_cfg', JSON.stringify({ level: cfg.level, ships: cfg.ships, owner: cfg.owner, clips: cfg.clips })); } catch (e) {}
     }
 
     function renderCrew() {
@@ -248,6 +250,8 @@
     // ── GAME ──
     function start() {
         if (!cfg.crew.length) return;
+        C.stopClip();
+        if (cfg.clips) C.preloadClips();
         const lv = LEVELS[cfg.level];
         const solo = cfg.crew.length === 1;
         const players = cfg.crew.map((c, i) => ({ ...c, color: COLORS[i % COLORS.length], points: 0, darts: 0, hits: 0, own: 0, out: false }));
@@ -279,6 +283,7 @@
                     <span class="pv-word pv-word--small ps-word">Schiffe versenken</span>
                     <span class="pv-tag" id="ps-tag"></span>
                     <div class="pv-top-actions">
+                        <button type="button" id="ps-clips" aria-pressed="${cfg.clips}">Filme</button>
                         <button type="button" id="ps-sound" aria-pressed="${P.soundOn()}">Ton</button>
                         <button type="button" id="ps-full">Vollbild</button>
                         <button type="button" id="ps-quit">Beenden</button>
@@ -328,6 +333,7 @@
         $('ps-quit').addEventListener('click', quit);
         $('ps-full').addEventListener('click', () => P.fullscreen());
         $('ps-sound').addEventListener('click', e => { P.setSound(!P.soundOn()); e.currentTarget.setAttribute('aria-pressed', String(P.soundOn())); });
+        $('ps-clips').addEventListener('click', e => { cfg.clips = !cfg.clips; saveCfg(); if (!cfg.clips) C.stopClip(); e.currentTarget.setAttribute('aria-pressed', String(cfg.clips)); });
         $('ps-status').addEventListener('click', e => {
             if (e.target.closest('[data-next]')) next();
             else if (e.target.closest('[data-result]')) showResult();
@@ -458,8 +464,16 @@
     }
 
     // ── DARTS ──
+    // a short film over the radar; the board display plays the same one (castState)
+    function showClip(name, label) {
+        g.clip = { name, label, at: Date.now(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+        if (!cfg.clips) return;
+        C.playClip(root.querySelector('.ps-center'), name, label, { sound: P.soundOn(), hint: 'Tippen oder Leertaste: weiter', onSkip: () => C.stopClip() });
+    }
+
     function dart(d) {
         if (!g) return;
+        C.stopClip();
         if (g.phase === 'takeout') next();
         if (g.phase !== 'throw') return;
         snapshot();
@@ -468,8 +482,10 @@
         const pos = d.number || d.rx != null ? where(d) : null;
         const label = !d.number ? 'Daneben' : d.number === 25 ? (d.multiplier === 2 ? 'Bull' : '25') : (d.multiplier === 3 ? 'T' : d.multiplier === 2 ? 'D' : '') + d.number;
         const entry = { label, res: 'out', x: pos ? pos.x : null, y: pos ? pos.y : null };
+        let clip = null;
         p.darts++;
         g.note = null;
+        g.clip = null;
         if (pos && Math.hypot(pos.x, pos.y) <= 1.0) {
             // the closest ship within reach
             let best = null, bestD = Infinity, bestF = null;
@@ -483,6 +499,7 @@
                 const own = bestF.owner === g.cur;
                 entry.ship = KIND[best.kind].name;
                 if (best.hits >= KIND[best.kind].hits) best.sunk = true;
+                clip = [`ships-${best.kind}-${best.sunk ? 'sunk' : 'hit'}`, own ? (best.sunk ? 'Eigenes Schiff versenkt!' : 'Eigenes Schiff getroffen!') : `${KIND[best.kind].name} ${best.sunk ? 'versenkt' : 'getroffen'}!`];
                 if (own) {
                     entry.res = 'own';
                     p.own++;
@@ -515,6 +532,9 @@
             }
         } else P.sound('bust');
         g.turn.darts.push(entry);
+        // three darts and not one ship touched
+        if (!clip && g.turn.darts.length >= 3 && g.turn.darts.every(t => t.res !== 'hit' && t.res !== 'sunk' && t.res !== 'own')) clip = ['ships-miss', 'Alle drei daneben!'];
+        if (clip) showClip(clip[0], clip[1]);
 
         // fleets gone?
         if (g.solo) {
@@ -550,6 +570,7 @@
 
     function undoDart() {
         if (!undo.length || !g || g.phase === 'over') return;
+        C.stopClip();
         g = undo.pop();
         render();
     }
@@ -611,7 +632,8 @@
         // first the radar with every ship, then the result
         const mine = g;
         const hidden = g.fleets.some(f => f.ships.some(s => s.late));
-        setTimeout(() => { if (g === mine && g.peek) showResult(); }, hidden ? 3800 : 900);
+        // the last sinking film plays out first
+        setTimeout(() => { if (g === mine && g.peek) showResult(); }, (hidden ? 3800 : 900) + (C.clipShowing() ? 2600 : 0));
     }
 
     function showResult() {
@@ -646,7 +668,8 @@
                 ships: g.fleets.flatMap(f => f.ships.filter(s => s.seen).map(s => ({ kind: s.kind, x: +s.x.toFixed(3), y: +s.y.toFixed(3), r: s.r, rot: Math.round(s.rot), hits: s.hits, sunk: s.sunk, late: !!s.late, color: f.color }))),
                 players: g.players.map((pl, i) => ({ name: pl.name, color: pl.color, points: pl.points, darts: pl.darts, out: pl.out, active: i === g.cur, left: g.solo ? null : g.fleets[i].ships.filter(s => !s.sunk).length })),
                 enemyLeft: g.solo ? g.fleets[0].ships.filter(s => !s.sunk).length : null,
-                result: g.phase === 'over' && !g.peek ? g.result : null, aborted: !!g.aborted
+                result: g.phase === 'over' && !g.peek ? g.result : null, aborted: !!g.aborted,
+                clip: g.clip || null
             }
         };
     }
@@ -669,6 +692,8 @@
     // ── KEYS ──
     document.addEventListener('keydown', e => {
         if (!g || e.target.closest('input, textarea')) return;
+        // first key press only ends a running film
+        if (C.clipShowing() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); C.stopClip(); return; }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoDart(); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if ((e.key === ' ' || e.key === 'Enter') && g.phase === 'takeout') { e.preventDefault(); next(); }

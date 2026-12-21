@@ -164,3 +164,11 @@ body.bd-is-party:has(.bdp--meteor) .bd-title { color: #FFD98A; }
 .bdp-result.is-lose small, .bdp-result.is-lose > b { color: #FF5A6A; }
 .bdp-result.is-meteor { background: linear-gradient(rgba(7, 5, 26, .6), rgba(7, 5, 26, .88)), url("img/party/meteor-saved.jpg") center / cover, rgba(7, 5, 26, .96); }
 .bdp-result.is-lose { background: linear-gradient(rgba(20, 4, 10, .6), rgba(20, 4, 10, .88)), url("img/party/meteor-lost.jpg") center / cover, rgba(20, 4, 10, .96); }
+
+/* Schiffe versenken: film of a hit, a sinking or three misses, over the whole display */
+.ps-clip.is-tv { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(2, 10, 20, .7); opacity: 0; transition: opacity .25s; }
+.ps-clip.is-tv.is-on { opacity: 1; }
+.ps-clip.is-tv figure { position: relative; margin: 0; width: 86vw; max-height: 86vh; aspect-ratio: 16 / 9; border-radius: 2.4vh; overflow: hidden; border: 0.5vh solid #3FB6E8; box-shadow: 0 4vh 10vh rgba(0, 0, 0, .7); }
+.ps-clip.is-tv video { display: block; width: 100%; height: 100%; object-fit: cover; background: #020A14; }
+.ps-clip.is-tv figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 6vh 3vw 3vh; background: linear-gradient(transparent, rgba(2, 10, 20, .85)); }
+.ps-clip.is-tv figcaption b { font-size: 8vh; font-weight: 900; font-stretch: 118%; color: #E9FBFF; text-shadow: 0 1vh 3vh rgba(0, 0, 0, .7); }

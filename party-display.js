@@ -93,8 +93,22 @@
     }
 
     // Schiffe versenken: the radar with every dart and revealed ship, fleets on the right
+    // the film of the last hit (or of three misses) runs once over the whole display
+    let shipClip = null;
+    function shipsClip(v) {
+        const S = window.FcShips;
+        if (!S || !S.playClip) return;
+        S.preloadClips();
+        if (!v.clip || v.clip.id === shipClip) return;
+        shipClip = v.clip.id;
+        // opened the display later: an old film is not played again
+        if (v.clip.at && Math.abs(Date.now() - v.clip.at) > 8000) return;
+        S.playClip(document.body, v.clip.name, v.clip.label, { cls: 'is-tv' });
+    }
+
     function ships(el, v) {
         const S = window.FcShips;
+        shipsClip(v);
         const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
         const X = n => (n * 100).toFixed(2), Y = n => (-n * 100).toFixed(2);
         let grid = '';
