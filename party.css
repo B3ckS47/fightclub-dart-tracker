@@ -547,6 +547,14 @@ html.pv-playing body.pv-body { padding-left: 0 !important; }
 .pm .pv-over-card { border-color: #8C7BFF; }
 .pm .pv-over-card.is-win { border-color: #7DF9E4; box-shadow: 0 0 0 6px rgba(125, 249, 228, .14), 0 0 80px rgba(125, 249, 228, .25); }
 .pm .pv-over-card.is-lose { border-color: #FF5A6A; box-shadow: 0 0 0 6px rgba(255, 90, 106, .14), 0 0 80px rgba(255, 90, 106, .25); }
+/* end pictures (img/party/meteor-saved.jpg, meteor-lost.jpg); without them only the dark veil shows */
+.pv-over.is-saved { background: linear-gradient(rgba(5, 4, 20, .25), rgba(5, 4, 20, .7)), url("img/party/meteor-saved.jpg") center / cover, rgba(5, 4, 20, .6); }
+.pv-over.is-lost { background: linear-gradient(rgba(22, 4, 10, .3), rgba(22, 4, 10, .72)), url("img/party/meteor-lost.jpg") center / cover, rgba(5, 4, 20, .6); }
+.pv-over.is-saved .pv-over-card, .pv-over.is-lost .pv-over-card { background: rgba(10, 8, 30, .86); backdrop-filter: blur(6px); }
+/* shield visit: the fields that charge a shield pulse around the Earth */
+.pm-charge { fill: #7DF9E4; stroke: #7DF9E4; filter: drop-shadow(0 0 3px #7DF9E4); animation: pm-charge 1.2s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes pm-charge { from { opacity: .6; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pm-charge { animation: none; } }
 .pm-solo-sum { font-weight: 600; color: var(--pv-gold-2); }
 .pm-grow { display: block; color: var(--pv-dim); }
 .pm-grow svg { width: 100%; max-width: 150px; height: auto; display: block; }

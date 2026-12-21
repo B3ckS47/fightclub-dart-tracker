@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '87';
+    const VERSION = '88';
 
     // mobile.css carries the phone and tablet menu; pages that do not link it
     // themselves get it here (still in the <head>, so it is there before the body)

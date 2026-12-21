@@ -135,21 +135,24 @@
         if (!M) { el.innerHTML = ''; return; }
         const X = n => (n * 100).toFixed(2), Y = n => (-n * 100).toFixed(2);
         const foes = v.enemies.map(e => {
-            const s = e.r * 100 * (e.type === 'boss' ? 0.78 : 0.72);
+            const s = e.r * 100 * 0.72;
             const arrow = e.type === 'ufo' ? `<path d="M${(e.dir * e.r * 95).toFixed(1)} ${(-e.r * 15).toFixed(1)} l${(e.dir * 3.5).toFixed(1)} ${(e.r * 15).toFixed(1)} l${(-e.dir * 3.5).toFixed(1)} ${(e.r * 15).toFixed(1)}" fill="none" stroke="#7DF9E4" stroke-width="1.1" stroke-linecap="round"/>` : '';
             return `<g transform="translate(${X(e.x)} ${Y(e.y)})"><circle r="${(e.r * 100).toFixed(1)}" class="pm-reach pm-reach--${e.type}"/>${M.sprite(e.type, s, e.seg * 18, e.type === 'boss' ? e.hp : null)}${arrow}</g>`;
         }).join('');
         const booms = v.booms.map(b => { const w = Math.max(12, b.s * 2.4); return `<image href="img/party/meteor-boom.jpg" x="${(b.x * 100 - w / 2).toFixed(1)}" y="${(-b.y * 100 - w / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" style="mix-blend-mode:screen"/>`; }).join('');
-        const hitRes = r => r === 'kill' || r === 'hit' || r === 'shot';
+        const hitRes = r => r === 'kill' || r === 'hit' || r === 'shot' || r === 'charge';
         const now = v.turn.map((d, i) => d.x == null ? '' : `<g transform="translate(${X(d.x)} ${Y(d.y)})"><circle r="4.2" fill="${hitRes(d.res) ? '#FFB547' : '#E9E4FF'}" stroke="#0D0A26" stroke-width="1"/><text class="pm-dart-no">${i + 1}</text></g>`).join('');
         const slot = dartBox;
-        const near = v.enemies.some(e => e.step >= 3);
-        const banner = v.phase === 'takeout' ? (v.note === 'wave' ? [`Welle ${v.wave} geschafft! Darts ziehen`, 'is-ok'] : ['Darts ziehen', 'is-wait'])
+        const near = v.enemies.some(e => e.type !== 'boss' && e.step >= 3);
+        const banner = v.phase === 'takeout' ? (v.note === 'wave' ? [`Welle ${v.wave} geschafft! Darts ziehen`, 'is-ok'] : v.note === 'bonus' ? ['Schild-Aufnahme vorbei. Darts ziehen', 'is-ok'] : ['Darts ziehen', 'is-wait'])
+            : v.bonus && v.phase === 'throw' ? [`Schild-Aufnahme: ${v.bonusText} lädt ein Schild auf`, 'is-ok']
             : near && v.phase === 'throw' ? ['Ein Gegner ist kurz vor der Erde!', 'is-bad'] : null;
+        const charge = v.bonus && v.phase === 'throw' ? M.chargeRing(v.bonusText !== 'das Bullseye') : '';
+        const left = v.bonus ? 'Treffer aufs Bull laden auf' : v.final ? (v.bossHp ? `Mutterschiff noch ${v.bossHp} Treffer` : v.left ? `noch ${v.left} Gegner` : 'Himmel frei') : v.left ? `noch ${v.left} Gegner` : 'Welle geschafft';
         el.innerHTML = `<div class="bdp-meteor">
-                <section class="bdp-space"><svg class="pm-svg" viewBox="-122 -122 244 244">${M.board('bd')}${foes}${M.earth(9.35, v.shields)}${booms}${now}</svg></section>
+                <section class="bdp-space"><svg class="pm-svg" viewBox="-122 -122 244 244">${M.board('bd')}${foes}${M.earth(9.35, v.shields)}${charge}${booms}${now}</svg></section>
                 <section class="bdp-gside">
-                    <div class="bdp-hole"><small>Welle ${v.wave} von ${v.waves}</small><b>${esc(v.waveName)}</b><span>${v.left ? `noch ${v.left} Gegner` : 'Welle geschafft'}</span></div>
+                    <div class="bdp-hole"><small>${v.final ? 'Finale, ' : ''}Welle ${v.wave} von ${v.waves}</small><b>${esc(v.waveName)}</b><span>${esc(left)}</span></div>
                     <div class="bdp-shields"><small>Schilde der Erde</small><div>${Array.from({ length: v.maxShields }, (_, i) => `<i class="${i < v.shields ? 'is-on' : ''}"></i>`).join('')}</div></div>
                     <div class="bdp-who"><small>${v.solo ? 'Allein, ' + v.darts + ' Darts' : 'Am Board, ' + v.darts + ' Darts zusammen'}</small><b style="color:${esc(v.player.color)}">${esc(v.player.name)}</b></div>
                     <div class="bdp-darts">${[0, 1, 2].map(i => slot(v.turn[i])).join('')}</div>

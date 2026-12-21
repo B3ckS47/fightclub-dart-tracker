@@ -135,6 +135,8 @@ body.bd-is-party:has(.bdp--meteor) .bd-title { color: #FFD98A; }
 .bdp-space .pm-num { font: 700 8.5px 'Archivo', system-ui, sans-serif; fill: #DCD5FF; text-anchor: middle; dominant-baseline: central; }
 .bdp-space .pm-dart-no { font: 800 5px 'Archivo', system-ui, sans-serif; fill: #0D0A26; text-anchor: middle; dominant-baseline: central; }
 .bdp-space .pm-reach { fill: rgba(255, 255, 255, .04); stroke-width: .7; stroke-dasharray: 2.5 2; }
+.bdp-space .pm-charge { fill: #7DF9E4; stroke: #7DF9E4; filter: drop-shadow(0 0 3px #7DF9E4); animation: bdp-charge 1.2s ease-in-out infinite alternate; }
+@keyframes bdp-charge { from { opacity: .6; } to { opacity: 1; } }
 .bdp-space .pm-reach--meteor { stroke: rgba(255, 138, 61, .75); }
 .bdp-space .pm-reach--ufo { stroke: rgba(125, 249, 228, .75); }
 .bdp-space .pm-reach--boss { stroke: rgba(255, 90, 138, .9); stroke-width: 1; }
@@ -160,3 +162,5 @@ body.bd-is-party:has(.bdp--meteor) .bd-title { color: #FFD98A; }
 .bdp-result.is-meteor small { color: #7DF9E4; }
 .bdp-result.is-lose { background: rgba(20, 4, 10, .96); border-color: #FF5A6A; }
 .bdp-result.is-lose small, .bdp-result.is-lose > b { color: #FF5A6A; }
+.bdp-result.is-meteor { background: linear-gradient(rgba(7, 5, 26, .6), rgba(7, 5, 26, .88)), url("img/party/meteor-saved.jpg") center / cover, rgba(7, 5, 26, .96); }
+.bdp-result.is-lose { background: linear-gradient(rgba(20, 4, 10, .6), rgba(20, 4, 10, .88)), url("img/party/meteor-lost.jpg") center / cover, rgba(20, 4, 10, .96); }

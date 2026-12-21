@@ -11,7 +11,7 @@
     const TYPES = {
         meteor: { name: 'Meteor', hp: 1, points: 1, size: 1 },
         ufo:    { name: 'Ufo', hp: 1, points: 2, size: 1 },
-        boss:   { name: 'Mutterschiff', hp: 3, points: 5, size: 1.4 }
+        boss:   { name: 'Mutterschiff', hp: 3, points: 5, size: 1 }
     };
     // pictures from Gemini, once they exist (game and display check this list)
     const IMG = { meteor: 'img/party/meteor-rock.png', ufo: 'img/party/meteor-ufo.png', boss: 'img/party/meteor-mothership.png', earth: 'img/party/meteor-earth.png' };
@@ -114,5 +114,13 @@
             <g class="pm-grid"><circle r="100"/><circle r="95.3"/><circle r="62.9"/><circle r="58.2"/><circle r="9.35"/>${grid}</g>`;
     }
 
-    window.FcMeteor = { STEP_R, ORDER, TYPES, IMG, pos, sprite, earth, boom, board };
+    // shield visit: the target around the Earth. Leicht: the whole bull (25 and
+    // bullseye) as a ring around the globe, Mittel: just the bullseye on top
+    function chargeRing(wholeBull) {
+        return wholeBull
+            ? `<circle class="pm-charge" r="12.2" style="fill:none" stroke-width="2.4"/>`
+            : `<circle class="pm-charge" r="3.74" style="fill:rgba(8,6,28,.6)" stroke-width="1.6"/><circle class="pm-charge" r="1.3" style="stroke:none"/><circle class="pm-charge" r="12.2" style="fill:none" stroke-width="1.2" stroke-dasharray="2 1.8"/>`;
+    }
+
+    window.FcMeteor = { STEP_R, ORDER, TYPES, IMG, pos, sprite, earth, boom, board, chargeRing };
 })();

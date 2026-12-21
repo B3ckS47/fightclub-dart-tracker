@@ -3,15 +3,21 @@
 // doubles and come one step closer after every visit (doubles, outer single,
 // triples, inner single, then they hit the Earth).
 //  - Meteor: flies straight in along its field
-//  - Ufo: slides one field left or right per visit, closer when it turns
-//  - Mutterschiff: beams to another field every visit and comes closer,
-//    takes three hits, a triple finishes it at once
+//  - Ufo: zigzags in, one field left or right and one ring closer per visit
+//    (four moves to the Earth, like a meteor)
+//  - Mutterschiff (final wave): never attacks itself; beams to a random double
+//    or outer single field every visit and sends out an ufo each time. It is as
+//    small as an ufo. After a hit it vanishes until the next visit, so it takes
+//    one hit per visit at most, three in all. Meteors come at random on top.
+//    The final is won when the mothership is gone and the sky is empty.
 // Clear the sky and the next enemies come right away, so a good crew needs fewer darts.
 // A dart hits an enemy if it lands in the enemy's area. On Leicht the enemies
 // grow the closer they get, on Mittel a little, on Schwer they stay small.
 // Bull fires the Earth's defence: 25 destroys the enemy closest to the Earth,
-// the bullseye two. Three shields: every impact costs one, the mothership
-// reaching the Earth ends the game. Three waves, then the Earth is safe.
+// the bullseye two (the mothership is out of its reach). Three shields: every
+// impact costs one. Between the waves the next player throws a shield visit:
+// on Leicht every 25 and bullseye gives a shield back, on Mittel only the
+// bullseye, on Schwer there is none. Three waves, then the Earth is safe.
 // The board is the dartboard: tap where the dart is, or let Autodarts send it.
 (function () {
     'use strict';
@@ -31,8 +37,13 @@
     const WAVES = [
         { name: 'Meteoritenschauer', groups: [['m'], ['m'], [], ['m', 'm'], [], ['m'], ['m']] },
         { name: 'Ufos im Anflug', groups: [['u'], ['m'], ['m', 'u'], [], ['m'], ['u', 'm'], [], ['m']] },
-        { name: 'Das Mutterschiff', groups: [['b'], ['m'], [], ['m'], ['u'], ['m']] }
+        { name: 'Das Mutterschiff', final: true }
     ];
+    // final wave: chance per visit that a meteor joins the mothership's ufo
+    const FINAL_METEOR = 0.5;
+    // shield visit between the waves: which bull hits give a shield back
+    const RECHARGE = { easy: d => d.number === 25, medium: d => d.number === 25 && d.multiplier === 2, hard: null };
+    const RECHARGE_TEXT = { easy: 'Bull oder Bullseye', medium: 'das Bullseye' };
     const KIND = { m: 'meteor', u: 'ufo', b: 'boss' };
     const COLORS = ['#FFB547', '#7DF9E4', '#FF5A8A', '#B48CFF', '#8BE36B', '#5AB4FF'];
     const RING = { bull: 0.0374, outer: 0.0935, trpIn: 0.582, trpOut: 0.629, dblIn: 0.953 };
@@ -86,14 +97,15 @@
                             <h2 id="pm-how-h">So geht's</h2>
                             <ul class="pm-foes">
                                 <li><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('meteor', 8, 0)}</svg><div><b>Meteor</b><span>Fliegt gerade in seinem Feld auf die Erde zu.</span></div></li>
-                                <li><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('ufo', 10, 0)}</svg><div><b>Ufo</b><span>Pendelt seitlich hin und her und kommt bei jeder Wende näher.</span></div></li>
-                                <li><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('boss', 10, 0)}</svg><div><b>Mutterschiff</b><span>Beamt sich jede Runde woanders hin. Drei Treffer, ein Dreifach erledigt es sofort.</span></div></li>
+                                <li><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('ufo', 10, 0)}</svg><div><b>Ufo</b><span>Fliegt im Zickzack auf die Erde zu: jede Runde ein Feld zur Seite und einen Ring näher.</span></div></li>
+                                <li><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('boss', 10, 0)}</svg><div><b>Mutterschiff</b><span>Das Finale. Beamt sich jede Runde auf ein zufälliges Doppel oder äußeres Zahlenfeld und schickt ein Ufo los. Nach einem Treffer taucht es bis zur nächsten Aufnahme ab, drei Treffer braucht es.</span></div></li>
                             </ul>
                             <ul class="pg-how-list pm-how-list">
                                 <li><b>Nach jeder Aufnahme</b> rücken alle Gegner einen Ring näher.</li>
                                 <li><b>Bull</b> feuert die Abwehr der Erde: 25 zerstört den nächsten Gegner, das Bullseye zwei.</li>
-                                <li><b>Drei Schilde</b> hat die Erde. Erreicht das Mutterschiff sie, ist alles vorbei.</li>
-                                <li><b>Drei Wellen</b> überstehen, dann ist die Erde gerettet.</li>
+                                <li><b>Drei Schilde</b> hat die Erde, jeder Einschlag kostet eins.</li>
+                                <li><b>Zwischen den Wellen</b> wirft der Nächste eine Schild-Aufnahme. Auf Leicht gibt jedes Bull ein Schild zurück, auf Mittel nur das Bullseye, auf Schwer gibt es keine.</li>
+                                <li><b>Im Finale</b> muss das Mutterschiff fallen und der Himmel leer sein, dann ist die Erde gerettet.</li>
                             </ul>
                         </section>
                         <section class="pv-panel" aria-labelledby="pm-lb-h">
@@ -216,14 +228,14 @@
             level: cfg.level, solo: players.length === 1, players,
             run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             cur: 0, round: 1, visits: 0, darts: 0,
-            wave: 0, group: 0, shields: SHIELDS, nextId: 1,
+            wave: 0, group: 0, shields: SHIELDS, nextId: 1, bonus: false,
             enemies: [],
             turn: { darts: [], booms: [] },
             phase: 'throw', note: null, events: [], result: null
         };
         undo = [];
         fxSeen = 0;
-        spawnGroup();
+        startWave();
         document.documentElement.classList.add('pv-playing');
         renderGame();
         P.sound('click');
@@ -244,8 +256,53 @@
         return options[Math.floor(Math.random() * options.length)];
     }
 
+    // a double or outer single field nobody else is on, for the mothership's next jump
+    function bossSpot(boss) {
+        const others = g.enemies.filter(e => e !== boss);
+        const here = boss ? segOf(boss) * 4 + boss.step : -1;
+        const spots = [];
+        for (let s = 0; s < 20; s++) for (let st = 0; st < 2; st++) {
+            if (s * 4 + st === here) continue;
+            const p = M.pos(s, st);
+            const r = LEVELS[g.level].r[st] * M.TYPES.boss.size;
+            if (others.every(e => { const q = enemyPos(e); return Math.hypot(q.x - p.x, q.y - p.y) > r + hitR(e); })) spots.push([s, st]);
+        }
+        if (!spots.length) for (let s = 0; s < 20; s++) for (let st = 0; st < 2; st++) if (s * 4 + st !== here) spots.push([s, st]);
+        return spots[Math.floor(Math.random() * spots.length)];
+    }
+    const bossOf = () => g.enemies.find(e => e.type === 'boss');
+    function addEnemy(type, base, extra) {
+        const e = { id: g.nextId++, type, step: 0, hp: M.TYPES[type].hp, base, off: 0, dir: Math.random() < 0.5 ? -1 : 1, ...extra };
+        g.enemies.push(e);
+        return e;
+    }
+    // final wave, every visit: the mothership sends an ufo from the doubles of
+    // its number, sometimes a meteor comes along
+    function finalSpawn() {
+        const boss = bossOf();
+        if (!boss) return;
+        // the doubles of its own number, or the closest one next to it that is free
+        const s0 = segOf(boss), side = Math.random() < 0.5 ? 1 : -1;
+        const r0 = LEVELS[g.level].r[0] * M.TYPES.ufo.size;
+        const seg = [0, side, -side, 2 * side, -2 * side].map(k => (s0 + k + 20) % 20).find(s => {
+            const p = M.pos(s, 0);
+            return g.enemies.every(e => { const q = enemyPos(e); return Math.hypot(q.x - p.x, q.y - p.y) > r0 + hitR(e); });
+        });
+        addEnemy('ufo', seg != null ? seg : freeSeg(1));
+        if (Math.random() < FINAL_METEOR) addEnemy('meteor', freeSeg(0));
+    }
+    function startWave() {
+        g.group = 0;
+        if (WAVES[g.wave].final) {
+            const [s, st] = bossSpot(null);
+            addEnemy('boss', s, { step: st });
+            finalSpawn();
+        } else spawnGroup();
+    }
+
     function spawnGroup() {
         const w = WAVES[g.wave];
+        if (!w.groups) return;
         const group = w.groups[g.group];
         if (!group) return;
         g.group++;
@@ -256,7 +313,9 @@
         });
     }
 
-    const waveCleared = () => !g.enemies.length && g.group >= WAVES[g.wave].groups.length;
+    const groupsLeft = () => { const w = WAVES[g.wave]; return w.groups ? w.groups.length - g.group : 0; };
+    const waveCleared = () => !g.enemies.length && groupsLeft() <= 0;
+    const canRecharge = () => !!RECHARGE[g.level] && g.wave < WAVES.length - 1 && g.shields < SHIELDS;
 
     function renderGame() {
         root.innerHTML = `
@@ -292,7 +351,7 @@
                         <section class="pm-legend" aria-label="Gegner">
                             <div><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('meteor', 8, 0)}</svg><span>Meteor</span><b>1 Treffer</b></div>
                             <div><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('ufo', 10, 0)}</svg><span>Ufo</span><b>1 Treffer</b></div>
-                            <div><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('boss', 10, 0)}</svg><span>Mutterschiff</span><b>3 oder Dreifach</b></div>
+                            <div><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.sprite('boss', 10, 0)}</svg><span>Mutterschiff</span><b>3, einer je Aufnahme</b></div>
                             <div><svg viewBox="-14 -14 28 28" aria-hidden="true">${M.earth(9)}</svg><span>Bull</span><b>Abwehrschuss</b></div>
                         </section>
                     </aside>
@@ -333,9 +392,10 @@
             const p = e.x != null ? e : enemyPos(e);
             const r = e.r != null ? e.r : hitR(e);
             const deg = (e.seg != null ? e.seg : segOf(e)) * 18;
-            const s = r * 100 * (e.type === 'boss' ? 0.78 : 0.72);
+            const s = r * 100 * 0.72;
+            const dir = e.off != null && Math.abs(e.off + e.dir) > 1 ? -e.dir : e.dir;
             const arrow = e.type === 'ufo' && e.step < 4
-                ? `<path d="M${(e.dir * r * 100 * 0.95).toFixed(1)} ${(-r * 100 * 0.15).toFixed(1)} l${(e.dir * 3.5).toFixed(1)} ${(r * 100 * 0.15).toFixed(1)} l${(-e.dir * 3.5).toFixed(1)} ${(r * 100 * 0.15).toFixed(1)}" fill="none" stroke="#7DF9E4" stroke-width="1.1" stroke-linecap="round"/>` : '';
+                ? `<path d="M${(dir * r * 100 * 0.95).toFixed(1)} ${(-r * 100 * 0.15).toFixed(1)} l${(dir * 3.5).toFixed(1)} ${(r * 100 * 0.15).toFixed(1)} l${(-dir * 3.5).toFixed(1)} ${(r * 100 * 0.15).toFixed(1)}" fill="none" stroke="#7DF9E4" stroke-width="1.1" stroke-linecap="round"/>` : '';
             return `<g transform="translate(${X(p.x)} ${Y(p.y)})">
                 <circle r="${(r * 100).toFixed(1)}" class="pm-reach pm-reach--${e.type}"/>
                 ${M.sprite(e.type, s, deg, hpShown ? e.hp : null)}${arrow}
@@ -346,12 +406,14 @@
     function drawSpace() {
         const svg = root.querySelector('.pm-svg');
         if (!svg) return;
-        svg.querySelector('[data-layer="enemies"]').innerHTML = enemiesSvg(g.enemies, true);
-        svg.querySelector('[data-layer="earth"]').innerHTML = M.earth(9.35, g.shields);
+        svg.querySelector('[data-layer="enemies"]').innerHTML = enemiesSvg(g.enemies.filter(e => !e.hidden), true);
+        // shield visit: the fields that count glow around the Earth
+        const ring = g.bonus && g.phase === 'throw' ? M.chargeRing(g.level === 'easy') : '';
+        svg.querySelector('[data-layer="earth"]').innerHTML = M.earth(9.35, g.shields) + ring;
         playBooms(svg);
         svg.querySelector('[data-layer="now"]').innerHTML =
             g.turn.darts.map((d, i) => d.x == null ? '' :
-                `<g transform="translate(${X(d.x)} ${Y(d.y)})"><circle r="4.2" fill="${d.res === 'kill' || d.res === 'hit' || d.res === 'shot' ? '#FFB547' : '#E9E4FF'}" stroke="#0D0A26" stroke-width="1"/><text class="pm-dart-no">${i + 1}</text></g>`).join('');
+                `<g transform="translate(${X(d.x)} ${Y(d.y)})"><circle r="4.2" fill="${good(d.res) ? '#FFB547' : '#E9E4FF'}" stroke="#0D0A26" stroke-width="1"/><text class="pm-dart-no">${i + 1}</text></g>`).join('');
     }
 
     // explosions: a short sprite animation over the board, only for new hits
@@ -377,28 +439,34 @@
     }
 
     // dart box: the field small, one word big
-    const resText = { kill: 'Zerstört', hit: 'Treffer', shot: 'Abwehr', miss: 'Vorbei', out: 'Daneben', idle: 'Abwehr' };
+    const resText = { kill: 'Zerstört', hit: 'Treffer', shot: 'Abwehr', miss: 'Vorbei', out: 'Daneben', idle: 'Abwehr', charge: 'Schild' };
+    const good = res => res === 'kill' || res === 'hit' || res === 'shot' || res === 'charge';
     function slotOf(d) {
-        return { field: d.res === 'out' ? '–' : d.label, word: resText[d.res], state: d.res === 'kill' || d.res === 'hit' || d.res === 'shot' ? 'good' : 'miss' };
+        return { field: d.res === 'out' ? '–' : d.label, word: resText[d.res], state: good(d.res) ? 'good' : 'miss' };
     }
+    const enemiesLeft = () => g.enemies.length + (WAVES[g.wave].groups || []).slice(g.group).reduce((a, gr) => a + gr.length, 0);
 
     function render() {
         if (!g || !$('pm-space')) return;
         const p = player();
         const lv = LEVELS[g.level];
         const w = WAVES[g.wave];
-        $('pm-tag').textContent = `${g.solo ? 'Allein' : g.players.length + ' Verteidiger'}, ${lv.label}, Welle ${g.wave + 1} von ${WAVES.length}`;
-        const left = g.enemies.length + w.groups.slice(g.group).reduce((a, gr) => a + gr.length, 0);
+        $('pm-tag').textContent = `${g.solo ? 'Allein' : g.players.length + ' Verteidiger'}, ${lv.label}, ${g.bonus ? 'Schild-Aufnahme' : w.final ? 'Finale' : `Welle ${g.wave + 1} von ${WAVES.length}`}`;
+        const left = enemiesLeft();
+        const boss = bossOf();
+        const waveText = g.bonus ? `Treffer auf ${RECHARGE_TEXT[g.level]} laden auf`
+            : w.final && boss ? `Mutterschiff noch ${boss.hp} Treffer${boss.hidden ? ', gerade abgetaucht' : ''}, ${left - 1} Gegner unterwegs`
+            : left ? `noch ${left} Gegner` : 'Welle geschafft';
         $('pm-defence').innerHTML = `
             <div class="pm-shields"><small>Schilde der Erde</small><div>${Array.from({ length: SHIELDS }, (_, i) => `<i class="${i < g.shields ? 'is-on' : ''}"></i>`).join('')}</div></div>
-            <div class="pm-wave"><small>Welle ${g.wave + 1} von ${WAVES.length}</small><b>${esc(w.name)}</b><span>${left ? `noch ${left} ${left === 1 ? 'Gegner' : 'Gegner'}` : 'Welle geschafft'}</span>
+            <div class="pm-wave"><small>${g.bonus ? `Vor ${WAVES[g.wave + 1].final ? 'dem Finale' : `Welle ${g.wave + 2}`}` : w.final ? `Finale, Welle ${g.wave + 1} von ${WAVES.length}` : `Welle ${g.wave + 1} von ${WAVES.length}`}</small><b>${g.bonus ? 'Schild-Aufnahme' : esc(w.name)}</b><span>${waveText}</span>
                 <div class="pm-wave-bar">${WAVES.map((_, i) => `<i class="${i < g.wave ? 'is-done' : i === g.wave ? 'is-now' : ''}"></i>`).join('')}</div></div>
             <div class="pm-total"><small>Darts zusammen</small><b>${g.darts}</b></div>`;
         $('pm-crew-list').innerHTML = g.players.map((pl, i) => {
             const now = i === g.cur && g.phase !== 'over';
             return `<li class="${now ? 'is-now' : ''}"><span class="pg-dot" style="background:${pl.color}"></span>${avatar(pl.avatar, pl.name)}<div><strong>${esc(pl.name)}</strong><small>${now ? (g.phase === 'takeout' ? 'Darts ziehen' : 'am Board') : `${pl.kills} ${pl.kills === 1 ? 'Abschuss' : 'Abschüsse'}`}</small></div><span class="pv-crew-meta"><b>${pl.points}</b> Pkt.</span></li>`;
         }).join('');
-        $('pm-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'takeout' ? 'Aufnahme vorbei' : `Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
+        $('pm-who').innerHTML = `${avatar(p.avatar, p.name)}<div><strong style="color:${p.color}">${esc(p.name)}</strong><small>${g.phase === 'takeout' ? 'Aufnahme vorbei' : `${g.bonus ? 'Schild-Aufnahme, ' : ''}Dart ${g.turn.darts.length + 1} von 3`}</small></div>`;
         $('pm-darts').innerHTML = P.slots(g.turn.darts.map(slotOf), g.phase === 'throw' ? g.turn.darts.length : -1);
         const canThrow = g.phase === 'throw';
         $('pm-miss').disabled = !canThrow;
@@ -408,11 +476,16 @@
         const st = $('pm-status');
         st.className = 'pv-status';
         if (g.phase === 'takeout') {
-            const wave = waveCleared();
-            st.classList.add(wave ? 'is-ok' : 'is-wait');
-            st.innerHTML = `<span>${wave ? `Welle ${g.wave + 1} geschafft! ` : ''}${esc(p.name)}, Darts ziehen. ${wave ? '' : 'Danach rücken die Gegner näher.'}${linked ? ' Es geht von selbst weiter.' : ''}</span><button type="button" class="pv-next" data-next>Weiter <kbd>Leertaste</kbd></button>`;
+            const wave = g.note === 'wave', bonus = g.note === 'bonus';
+            const after = bonus ? (WAVES[g.wave + 1].final ? 'Danach kommt das Finale.' : `Danach kommt Welle ${g.wave + 2}.`)
+                : wave ? (canRecharge() ? 'Danach kommt die Schild-Aufnahme.' : '') : 'Danach rücken die Gegner näher.';
+            st.classList.add(wave || bonus ? 'is-ok' : 'is-wait');
+            st.innerHTML = `<span>${wave ? `Welle ${g.wave + 1} geschafft! ` : bonus ? `Schild-Aufnahme vorbei, ${g.shields} von ${SHIELDS} Schilden. ` : ''}${esc(p.name)}, Darts ziehen. ${after}${linked ? ' Es geht von selbst weiter.' : ''}</span><button type="button" class="pv-next" data-next>Weiter <kbd>Leertaste</kbd></button>`;
+        } else if (g.phase === 'throw' && g.bonus) {
+            st.classList.add('is-ok');
+            st.innerHTML = `<span><strong>${esc(p.name)}</strong>: Schild-Aufnahme! Jeder Treffer auf ${RECHARGE_TEXT[g.level]} gibt der Erde ein Schild zurück.</span><span class="pv-keys"><kbd>Strg</kbd>+<kbd>Z</kbd> korrigieren, <kbd>0</kbd> daneben</span>`;
         } else if (g.phase === 'throw') {
-            const near = g.enemies.some(e => e.step >= 3);
+            const near = g.enemies.some(e => e.type !== 'boss' && e.step >= 3);
             st.innerHTML = `<span><strong>${esc(p.name)}</strong> ist dran. ${near ? 'Achtung, ein Gegner ist kurz vor der Erde!' : 'Holt sie vom Himmel, bevor sie die Erde erreichen.'}</span><span class="pv-keys"><kbd>Strg</kbd>+<kbd>Z</kbd> korrigieren, <kbd>0</kbd> daneben</span>`;
             if (near) st.classList.add('is-bad');
         } else st.innerHTML = '';
@@ -458,28 +531,30 @@
         const entry = { label, res: 'out', x: pos ? pos.x : null, y: pos ? pos.y : null };
         p.darts++;
         g.darts++;
+        if (g.bonus) return shieldDart(d, entry);
         const dist = pos ? Math.hypot(pos.x, pos.y) : 9;
         if (pos && dist <= 1.0) {
             // the enemy whose area the dart is deepest in
             let best = null, bestQ = Infinity;
             g.enemies.forEach(e => {
+                if (e.hidden) return;
                 const ep = enemyPos(e);
                 const q = Math.hypot(ep.x - pos.x, ep.y - pos.y) / hitR(e);
                 if (q <= 1 && q < bestQ) { best = e; bestQ = q; }
             });
             if (best) {
-                const triple = d.multiplier === 3;
-                const n = best.type === 'boss' && triple ? best.hp : 1;
                 const name = M.TYPES[best.type].name;
-                const dead = damage(best, n, p, enemyPos(best));
+                const dead = damage(best, 1, p, enemyPos(best));
+                // the mothership dives away after a hit, back with the next visit
+                if (!dead && best.type === 'boss') best.hidden = true;
                 entry.res = dead ? 'kill' : 'hit';
                 entry.what = dead ? name : `${name}, noch ${best.hp}`;
                 P.sound(dead ? 'crack' : 'dart');
-                flash(dead ? (best.type === 'boss' ? 'Mutterschiff zerstört!' : `${name} zerstört!`) : `Treffer! Noch ${best.hp}`, 'ok');
+                flash(dead ? (best.type === 'boss' ? 'Mutterschiff zerstört!' : `${name} zerstört!`) : best.type === 'boss' ? `Treffer! Das Mutterschiff taucht ab, noch ${best.hp}` : `Treffer! Noch ${best.hp}`, 'ok');
             } else if (dist <= RING.outer) {
                 // the Earth's defence: closest enemies first
                 const shots = dist <= RING.bull ? 2 : 1;
-                const targets = g.enemies.slice().sort((a, b) => b.step - a.step || a.id - b.id);
+                const targets = g.enemies.filter(e => e.type !== 'boss').sort((a, b) => b.step - a.step || a.id - b.id);
                 let done = 0, killed = 0;
                 for (const e of targets) {
                     if (done >= shots) break;
@@ -500,8 +575,8 @@
         g.turn.darts.push(entry);
 
         // sky empty but the wave isn't over: the next group comes right away
-        if (!g.enemies.length && g.group < WAVES[g.wave].groups.length) {
-            while (!g.enemies.length && g.group < WAVES[g.wave].groups.length) spawnGroup();
+        if (!g.enemies.length && groupsLeft() > 0) {
+            while (!g.enemies.length && groupsLeft() > 0) spawnGroup();
             if (g.enemies.length) flash('Nachschub im Anflug!', 'bad');
         }
         if (waveCleared()) {
@@ -513,6 +588,34 @@
         render();
     }
 
+    // shield visit between two waves: only the bull counts, nothing else happens
+    function shieldDart(d, entry) {
+        const ok = RECHARGE[g.level] && d.number && RECHARGE[g.level](d) && g.shields < SHIELDS;
+        if (ok) {
+            g.shields++;
+            entry.res = 'charge';
+            entry.what = `Schild ${g.shields} von ${SHIELDS}`;
+            P.sound('crack');
+            flash(g.shields >= SHIELDS ? 'Alle Schilde wieder da!' : `Schild aufgeladen! ${g.shields} von ${SHIELDS}`, 'ok');
+        } else {
+            entry.res = d.number ? 'miss' : 'out';
+            P.sound(d.number ? 'tick' : 'bust');
+        }
+        g.turn.darts.push(entry);
+        if (g.turn.darts.length >= 3 || g.shields >= SHIELDS) { g.phase = 'takeout'; g.note = 'bonus'; }
+        render();
+    }
+
+    function beginWave() {
+        g.wave++;
+        g.note = null;
+        startWave();
+        g.phase = 'throw';
+        P.sound('alarm');
+        render();
+        flash(WAVES[g.wave].final ? `Finale: ${WAVES[g.wave].name}` : `Welle ${g.wave + 1}: ${WAVES[g.wave].name}`, 'bad');
+    }
+
     // after a visit: next player, enemies move, new ones arrive
     function next() {
         if (!g || g.phase !== 'takeout') return;
@@ -521,41 +624,45 @@
         g.cur = (g.cur + 1) % g.players.length;
         if (g.cur === 0) g.round++;
         g.visits++;
-        if (g.note === 'wave') {
-            g.wave++;
-            g.group = 0;
+        if (g.note === 'wave' && canRecharge()) {
+            g.bonus = true;
             g.note = null;
-            spawnGroup();
             g.phase = 'throw';
-            P.sound('alarm');
+            P.sound('click');
             render();
-            flash(`Welle ${g.wave + 1}: ${WAVES[g.wave].name}`, 'bad');
+            flash('Schild-Aufnahme!', 'ok');
             return;
         }
+        if (g.note === 'wave' || g.note === 'bonus') {
+            g.bonus = false;
+            return beginWave();
+        }
         g.note = null;
-        let impacts = 0, bossLanded = false;
+        let impacts = 0;
         g.enemies.forEach(e => {
             if (e.type === 'meteor') e.step++;
             else if (e.type === 'ufo') {
-                if (Math.abs(e.off + e.dir) > 1) { e.dir = -e.dir; e.step++; }
-                else e.off += e.dir;
-            } else {
+                if (Math.abs(e.off + e.dir) > 1) e.dir = -e.dir;
+                e.off += e.dir;
                 e.step++;
-                e.base = freeSeg(0, segOf(e)); e.off = 0;
             }
         });
         g.enemies = g.enemies.filter(e => {
-            if (e.step <= 3) return true;
-            if (e.type === 'boss') bossLanded = true;
-            else impacts++;
+            if (e.type === 'boss' || e.step <= 3) return true;
+            impacts++;
             return false;
         });
         g.shields = Math.max(0, g.shields - impacts);
-        if (bossLanded || g.shields <= 0) {
+        if (g.shields <= 0) {
             g.phase = 'takeout';
-            return finish(false, bossLanded ? 'boss' : 'shields');
+            return finish(false, 'shields');
         }
-        spawnGroup();
+        const boss = bossOf();
+        if (boss) {
+            const [s, st] = bossSpot(boss);
+            boss.base = s; boss.off = 0; boss.step = st; boss.hidden = false;
+            finalSpawn();
+        } else spawnGroup();
         g.phase = 'throw';
         if (impacts) { P.sound('bust'); flash(impacts > 1 ? `${impacts} Einschläge! Noch ${g.shields} ${g.shields === 1 ? 'Schild' : 'Schilde'}` : `Einschlag! Noch ${g.shields} ${g.shields === 1 ? 'Schild' : 'Schilde'}`, 'bad'); }
         else P.sound('click');
@@ -582,13 +689,13 @@
         const list = g.players.slice().sort((a, b) => b.points - a.points || b.kills - a.kills);
         const text = won
             ? `${g.darts} Darts, ${g.shields} von ${SHIELDS} Schilden übrig.`
-            : why === 'boss' ? `Das Mutterschiff ist gelandet. Ihr habt bis Welle ${g.wave + 1} durchgehalten.` : `Alle Schilde sind weg. Ihr habt bis Welle ${g.wave + 1} durchgehalten.`;
+            : WAVES[g.wave].final ? 'Alle Schilde sind weg. Ihr habt bis ins Finale durchgehalten.' : `Alle Schilde sind weg. Ihr habt bis Welle ${g.wave + 1} durchgehalten.`;
         g.result = {
             won, title: won ? 'Die Erde ist gerettet' : 'Die Erde ist gefallen', text,
             ranking: g.solo ? [] : list.map((p, i) => ({ name: `${i + 1}. ${p.name}`, text: `${p.points} ${p.points === 1 ? 'Punkt' : 'Punkte'}, ${p.kills} ${p.kills === 1 ? 'Abschuss' : 'Abschüsse'}` }))
         };
         const over = $('pm-over');
-        over.className = 'pv-over pm-over';
+        over.className = `pv-over pm-over ${won ? 'is-saved' : 'is-lost'}`;
         over.innerHTML = `<div class="pv-over-card ${won ? 'is-win' : 'is-lose'}">
             <small>${won ? 'Alle drei Wellen abgewehrt' : 'Invasion geglückt'}</small>
             <h2>${esc(g.result.title)}</h2>
@@ -624,12 +731,14 @@
             title: 'EARTH INVADER',
             party: {
                 game: 'meteor', solo: g.solo, level: LEVELS[g.level].label, phase: g.phase, note: g.note,
-                wave: g.wave + 1, waves: WAVES.length, waveName: w.name, shields: g.shields, maxShields: SHIELDS, darts: g.darts,
-                left: g.enemies.length + w.groups.slice(g.group).reduce((a, gr) => a + gr.length, 0),
+                wave: g.wave + 1, waves: WAVES.length, waveName: g.bonus ? 'Schild-Aufnahme' : w.name, final: !!w.final, bonus: g.bonus,
+                bonusText: g.bonus ? RECHARGE_TEXT[g.level] : null, shields: g.shields, maxShields: SHIELDS, darts: g.darts,
+                left: enemiesLeft(),
                 player: { name: p.name, color: p.color },
                 turn: g.turn.darts.map(d => ({ label: d.label, res: d.res, what: d.what || '', x: d.x, y: d.y, ...slotOf(d) })),
                 booms: g.turn.booms.map(b => ({ x: +b.x.toFixed(3), y: +b.y.toFixed(3), s: +b.s.toFixed(1) })),
-                enemies: g.enemies.map(e => { const ep = enemyPos(e); return { type: e.type, x: +ep.x.toFixed(3), y: +ep.y.toFixed(3), r: +hitR(e).toFixed(3), seg: segOf(e), step: e.step, hp: e.hp, dir: e.dir }; }),
+                bossHp: (bossOf() || {}).hp || 0,
+                enemies: g.enemies.filter(e => !e.hidden).map(e => { const ep = enemyPos(e); return { type: e.type, x: +ep.x.toFixed(3), y: +ep.y.toFixed(3), r: +hitR(e).toFixed(3), seg: segOf(e), step: e.step, hp: e.hp, dir: Math.abs(e.off + e.dir) > 1 ? -e.dir : e.dir }; }),
                 players: g.players.map((pl, i) => ({ name: pl.name, color: pl.color, points: pl.points, kills: pl.kills, active: i === g.cur })),
                 result: g.phase === 'over' ? g.result : null
             }
