@@ -10,7 +10,17 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '91';
+    const VERSION = '92';
+
+    // open the connection to the database right away, while the page is still
+    // loading, so the first query does not wait for it
+    if (window.SUPABASE_URL && !document.querySelector('link[rel="preconnect"][href="' + window.SUPABASE_URL + '"]')) {
+        const pc = document.createElement('link');
+        pc.rel = 'preconnect';
+        pc.href = window.SUPABASE_URL;
+        pc.crossOrigin = 'anonymous';
+        document.head.appendChild(pc);
+    }
 
     // mobile.css carries the phone and tablet menu; pages that do not link it
     // themselves get it here (still in the <head>, so it is there before the body)

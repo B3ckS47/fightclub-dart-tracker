@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v91';
+const CACHE_NAME = 'flightclub-v92';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -64,41 +64,13 @@ const ASSETS = [
     BASE + '/party-meteor-shape.js',
     BASE + '/party-display.js',
     BASE + '/party-display.css',
-    BASE + '/img/party/vault.jpg',
-    BASE + '/img/party/golf.jpg',
-    BASE + '/img/party/ships.jpg',
-    BASE + '/img/party/meteor.jpg',
-    BASE + '/img/party/meteor-rock.png',
-    BASE + '/img/party/meteor-ufo.png',
-    BASE + '/img/party/meteor-mothership.png',
-    BASE + '/img/party/meteor-earth.png',
-    BASE + '/img/party/meteor-boom.webp',
-    BASE + '/img/party/meteor-boom.jpg',
-    BASE + '/img/party/vault-open.jpg',
-    BASE + '/img/party/vault-busted.jpg',
-    BASE + '/img/party/meteor-saved.jpg',
-    BASE + '/img/party/meteor-lost.jpg',
-    BASE + '/img/party/golf-sky.jpg',
-    BASE + '/img/party/golf-wall.jpg',
-    BASE + '/img/party/golf-bumper.png',
-    BASE + '/img/party/deko-bush.png',
-    BASE + '/img/party/deko-bush-pink.png',
-    BASE + '/img/party/deko-bush-yellow.png',
-    BASE + '/img/party/deko-tree.png',
-    BASE + '/img/party/deko-rock.png',
     BASE + '/training-plan.html',
     BASE + '/training-plan.js',
     BASE + '/training-plan.css',
     BASE + '/stats-desktop.js',
     BASE + '/training-stats.html',
     BASE + '/training.html',
-    BASE + '/img/crest.png',
-    BASE + '/img/bot.jpg',
-    BASE + '/img/start.jpg',
-    BASE + '/img/login.jpg',
-    BASE + '/img/board-idle.jpg',
     BASE + '/anzeige.html',
-    BASE + '/Logo.png',
     BASE + '/manifest.json',
     BASE + '/config.js',
     BASE + '/fines.html',
@@ -112,17 +84,35 @@ const ASSETS = [
     BASE + '/tournament-summary.html',
     BASE + '/training-calc.html',
     BASE + '/spieltag.html',
-    BASE + '/spieltag-detail.html',
+    BASE + '/spieltag-detail.html'
+];
+
+// Pictures live in their own cache that survives releases, so a new version
+// does not download them again. Bump IMG_CACHE when a picture is replaced
+// under the same file name. Only the pictures every page needs are fetched at
+// install; the rest (party art, profile pictures) is cached on first use.
+const IMG_CACHE = 'flightclub-img-1';
+const IMAGES = [
+    BASE + '/img/crest.png',
+    BASE + '/img/bot.jpg',
+    BASE + '/img/start.jpg',
+    BASE + '/img/login.jpg',
+    BASE + '/img/home-hero.jpg',
+    BASE + '/img/board-idle.jpg',
+    BASE + '/Logo.png',
     BASE + '/icon-192.png',
     BASE + '/icon-512.png',
     BASE + '/apple-touch-icon.png'
 ];
 
-// Install — cache all static assets
+// Install — cache all pages, scripts and styles of this version; the core
+// pictures only when they are not in the picture cache yet
 self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
-    );
+    event.waitUntil(Promise.all([
+        caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))),
+        caches.open(IMG_CACHE).then(cache => Promise.all(IMAGES.map(u =>
+            cache.match(u).then(hit => hit || cache.add(u).catch(() => {})))))
+    ]));
     self.skipWaiting();
 });
 
@@ -130,18 +120,19 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
     event.waitUntil(
         caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+            Promise.all(keys.filter(k => k !== CACHE_NAME && k !== IMG_CACHE).map(k => caches.delete(k)))
         )
     );
     self.clients.claim();
 });
 
-// Fetch
-//  - pages (HTML): network first, the cache only when offline, so a new
-//    version shows up right away
-//  - everything else (scripts, styles, pictures, fonts, supabase-js): from the
-//    cache at once and refreshed in the background for the next visit. Every
-//    release changes CACHE_NAME, which drops the old cache on activate.
+// Fetch — everything from the cache first, so switching pages needs no
+// network at all (only the Supabase data does). Every release changes
+// CACHE_NAME: the new worker loads all pages, scripts and styles at install
+// and drops the old cache, so the new version shows up from the next page on.
+//  - pages (HTML): cache first (query ignored), network when missing/offline
+//  - pictures: cache first in IMG_CACHE, kept across releases
+//  - scripts, styles, fonts, supabase-js: cache first, network when missing
 self.addEventListener('fetch', event => {
     // Skip non-GET and Supabase API requests (always need live data)
     if (event.request.method !== 'GET') return;
@@ -153,32 +144,17 @@ self.addEventListener('fetch', event => {
     if (/\.mp4(\?|$)/.test(url)) return;
 
     const isPage = event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html');
-    if (isPage) {
-        event.respondWith(
-            fetch(event.request)
-                .then(response => {
-                    if (response.ok) {
-                        const clone = response.clone();
-                        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-                    }
-                    return response;
-                })
-                .catch(() => caches.match(event.request, { ignoreSearch: true }))
-        );
-        return;
-    }
+    const isImage = event.request.destination === 'image' || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(url);
+    const store = isImage ? IMG_CACHE : CACHE_NAME;
 
     event.respondWith(
-        caches.open(CACHE_NAME).then(cache =>
-            cache.match(event.request).then(cached => {
-                const fresh = fetch(event.request)
-                    .then(response => {
-                        if (response.ok || response.type === 'opaque') cache.put(event.request, response.clone());
-                        return response;
-                    })
-                    .catch(() => cached || caches.match(event.request, { ignoreSearch: true }));
-                if (cached) { event.waitUntil(fresh.catch(() => {})); return cached; }
-                return fresh;
+        caches.open(store).then(cache =>
+            cache.match(event.request, { ignoreSearch: isPage }).then(cached => {
+                if (cached) return cached;
+                return fetch(event.request).then(response => {
+                    if (response.ok || response.type === 'opaque') cache.put(event.request, response.clone()).catch(() => {});
+                    return response;
+                }).catch(() => caches.match(event.request, { ignoreSearch: true }));
             })
         )
     );
