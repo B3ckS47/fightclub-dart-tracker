@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '92';
+    const VERSION = '93';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it

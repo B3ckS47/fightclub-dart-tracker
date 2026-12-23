@@ -236,16 +236,21 @@
         return localStorage.getItem('fc47_user') || sessionStorage.getItem('fc47_user');
     };
 
+    // The session store always holds the login, because many pages read it
+    // there directly. "Angemeldet bleiben" keeps a second copy in
+    // localStorage, so the login survives closing the app.
     window.fcSetUser = function (value) {
-        // Always write to the active store; clear the other
-        if (localStorage.getItem(STAY_KEY) === '1') {
-            localStorage.setItem('fc47_user', value);
-            sessionStorage.removeItem('fc47_user');
-        } else {
-            sessionStorage.setItem('fc47_user', value);
-            localStorage.removeItem('fc47_user');
-        }
+        sessionStorage.setItem('fc47_user', value);
+        if (localStorage.getItem(STAY_KEY) === '1') localStorage.setItem('fc47_user', value);
+        else localStorage.removeItem('fc47_user');
     };
+
+    // App opened again with "Angemeldet bleiben": copy the kept login back
+    // into the session store before any page checks it
+    try {
+        const kept = localStorage.getItem('fc47_user');
+        if (kept && !sessionStorage.getItem('fc47_user')) sessionStorage.setItem('fc47_user', kept);
+    } catch (e) { /* storage blocked */ }
 
     window.fcRemoveUser = function () {
         // end the session on the server too (best effort)
@@ -361,7 +366,7 @@
             localStorage.setItem(STAY_KEY, '1');
             // Migrate session → local if currently logged in
             const u = sessionStorage.getItem('fc47_user');
-            if (u) { localStorage.setItem('fc47_user', u); sessionStorage.removeItem('fc47_user'); }
+            if (u) localStorage.setItem('fc47_user', u);
         } else {
             localStorage.removeItem(STAY_KEY);
             // Migrate local → session
