@@ -30,6 +30,8 @@
     }
 
     const MODE = { solo: 'Allein', vs: 'Duell', single: 'Allein' };
+    // field of the Zielfeld-Training: 'T20', 'D16', 'S5', 'B' (25 and 50), 'BE' (only the 50)
+    const fieldLabel = k => k === 'B' ? 'Bull' : k === 'BE' ? 'Bull 50' : String(k || '?');
 
     // One entry per training form: how its result reads, which results count
     // for the best value, what "better" means and how a history row reads
@@ -53,6 +55,9 @@
         { key: 'aim', name: 'Aim-Training', desc: 'Drei Zufallsziele pro Runde, die Trefferquote zählt', href: 'training-aim.html',
           value: r => r.score, fmt: pct, higher: true, trendLabel: 'Trefferquote je Einheit', unit: 'Einheiten',
           row: r => { const m = r.meta || {}; return { detail: `${m.hits || 0} von ${m.attempts || 0} Würfen${m.clever ? ', Clever' : ''}`, result: pct(r.score), tag: m.mode === 'vs' && m.win != null ? (m.win ? ['Sieg', 'good'] : ['Niederlage', 'bad']) : null }; } },
+        { key: 'target', name: 'Zielfeld-Training', desc: 'Ein Feld deiner Wahl, danach Quote und Heatmap', href: 'training-target.html',
+          value: r => r.score, fmt: pct, higher: true, trendLabel: 'Trefferquote je Runde, alle Felder', unit: 'Runden',
+          row: r => { const m = r.meta || {}; return { detail: `${fieldLabel(m.target)}, ${m.hits || 0} von ${m.darts || 0} Darts`, result: pct(r.score) }; } },
         { key: 'calc', name: 'Rechnen', desc: 'Die App wirft, du rechnest den Rest im Kopf', href: 'training-calc.html',
           value: r => r.score, counts: r => !!(r.meta && r.meta.completed), fmt: pct, higher: true, trendLabel: 'Richtige Antworten je Leg', unit: 'Legs',
           row: r => { const m = r.meta || {}; return { detail: `${m.correct || 0} richtig, ${m.wrong || 0} falsch${m.avgMs ? `, Ø ${de(m.avgMs / 1000, 1)} s` : ''}${m.completed ? '' : ', abgebrochen'}`, result: pct(r.score) }; } }

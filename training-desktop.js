@@ -20,6 +20,7 @@
         checkout: 'M5 12.5l4.5 4.5L19 7M3 4h18v16H3z',
         jdc: 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 21h8',
         aim: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 11.5v1',
+        target: 'M12 2v5M12 17v5M2 12h5M17 12h5M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 11.5v1',
         calc: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
         plan: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 14h3M8 17h6',
         stats: 'M3 3v18h18M7 15l4-5 3 3 5-6',
@@ -30,7 +31,7 @@
     // own pictures of the training forms (img/training/<key>.jpg 800×500 and <key>-sq.jpg 192×192);
     // a form without one keeps the same place with its icon on a dark tile, so nothing moves
     // value = which part of the picture the wide banner shows (background-position)
-    const IMG = new Map([['bot', '50% 45%'], ['clock', '50% 72%'], ['bobs27', '50% 32%'], ['checkout', '50% 30%'], ['jdc', '50% 42%'], ['aim', '50% 58%'], ['calc', '50% 50%'], ['plan', '50% 60%'], ['stats', '50% 45%']]);
+    const IMG = new Map([['bot', '50% 45%'], ['clock', '50% 72%'], ['bobs27', '50% 32%'], ['checkout', '50% 30%'], ['jdc', '50% 42%'], ['aim', '50% 58%'], ['calc', '50% 50%'], ['target', '50% 50%'], ['plan', '50% 60%'], ['stats', '50% 45%']]);
     const thumb = k => IMG.has(k)
         ? `<span class="td-thumb" style="background-image:url('img/training/${k}-sq.jpg')" aria-hidden="true"></span>`
         : `<span class="td-thumb td-thumb--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</span>`;
@@ -186,6 +187,11 @@
         } else if (form.key === 'checkout' || form.key === 'aim') {
             const at = m.reduce((a, x) => a + (x.attempts || 0), 0), hi = m.reduce((a, x) => a + (x.hits || 0), 0);
             extra = kpi(form.key === 'aim' ? 'Würfe' : 'Versuche', de(at)) + kpi('Treffer gesamt', at ? pct(hi / at * 100) : '–');
+        } else if (form.key === 'target') {
+            const at = m.reduce((a, x) => a + (x.darts || 0), 0), cnt = {};
+            m.forEach(x => { if (x.target) cnt[x.target] = (cnt[x.target] || 0) + 1; });
+            const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+            extra = kpi('Darts', de(at)) + kpi('Meistgeübt', top ? esc(top[0] === 'B' ? 'Bull' : top[0] === 'BE' ? 'Bull 50' : top[0]) : '–');
         } else if (form.key === 'jdc') {
             const vs = m.filter(x => x.win !== undefined && x.win !== null);
             extra = kpi('Duelle gewonnen', vs.length ? `${vs.filter(x => x.win).length} von ${vs.length}` : '–');

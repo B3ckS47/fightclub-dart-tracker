@@ -652,7 +652,7 @@ nav[id^="nav-"] + .fc-page-head { padding-top: 8px; }
 html.fc-slim .fc-page-head { display: none; }
 html.fc-slim.fc-p-training-clock .fc-page-head, html.fc-slim.fc-p-training-bobs27 .fc-page-head,
 html.fc-slim.fc-p-training-checkout .fc-page-head, html.fc-slim.fc-p-training-jdc .fc-page-head,
-html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head { display: flex; max-width: 1280px; }
+html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head , html.fc-slim.fc-p-training-target .fc-page-head { display: flex; max-width: 1280px; }
 html.fc-slim .fc-page-head + .app-wrapper { max-width: 1440px; }
 /* training pages: title bar and content share one width and one left edge */
 html.fc-tp .fc-page-head, html.fc-tp .fc-page-head + .app-wrapper { max-width: 1280px; }
@@ -2543,3 +2543,15 @@ html.fc-tc #tourn-create-wrapper { display: block !important; }
 /* cards with a dark picture behind them: dark tokens inside, also in the light design */
 .tm-dhead--home, .tm-dhead--away, .tn-podium-card--stage { --bg-surface: #131417; --bg-element: rgba(255, 255, 255, .10); --bg-hover: rgba(255, 255, 255, .14); --border: rgba(255, 255, 255, .18); --border-light: rgba(255, 255, 255, .26); --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .76); --text-muted: rgba(255, 255, 255, .6); --accent: #8FA5FF; --green: #3DD68C; --green-dim: rgba(61, 214, 140, .16); --red: #FF7A84; --red-dim: rgba(255, 90, 102, .18); --fc-primary-soft: #1E2442; --fc-primary-text: #B9C7FF; --fc-signal-soft: #332B12; --fc-signal-text: #FFD666; --fc-ink: #ECEDEF; --fc-ink-text: #101113; --fc-dim: #A0A3AA; }
 .tm-dhead--home, .tm-dhead--away { --bg-card: rgba(12, 27, 58, .55); }
+
+/* Aim-Training on the PC: the target ("S17", "Bull") sizes itself to the middle column
+   of the card, so it never runs into the buttons on the right */
+@media (min-width: 1024px) {
+    .ck-center:has(> #am-num) { container-type: inline-size; }
+    #am-num { font-size: min(170px, 34cqi); white-space: nowrap; }
+    .ck-center:has(> #am-num) .jd-darts { flex-wrap: wrap; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .ck-target:has(#am-num) { grid-template-columns: 240px minmax(0, 1fr) 250px; gap: 24px; }
+    .ck-target:has(#am-num) > .ck-board { width: 240px; }
+}

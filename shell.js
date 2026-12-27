@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '100';
+    const VERSION = '101';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -46,7 +46,7 @@
         index: 'start', game: 'spielen', spectator: 'spielen',
         training: 'training', 'training-clock': 'training', 'training-bobs27': 'training',
         'training-checkout': 'training', 'training-jdc': 'training', 'training-aim': 'training',
-        'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
+        'training-calc': 'training', 'training-target': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
         party: 'party', 'party-vault': 'party', 'party-golf': 'party', 'party-ships': 'party', 'party-meteor': 'party',
         dashboard: 'statistik', 'player-profile': 'statistik', 'game-detail': 'statistik',
@@ -65,7 +65,7 @@
         game: ['Neues Spiel', 'Gegner, Modus und Länge wählen'],
         training: ['Training', 'Wähle eine Trainingsform'],
         'training-clock': ['Around the Clock'], 'training-bobs27': ["Bob's 27"], 'training-checkout': ['Checkout-Training'],
-        'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'],
+        'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'], 'training-target': ['Zielfeld-Training'],
         'training-stats': ['Meine Statistiken', 'Verlauf, Heatmaps und Bilanzen deiner Trainings'],
         'training-plan': ['Trainingsplan', 'Deine Woche, mit Schwerpunkten aus deiner Statistik'],
         party: ['Party', 'Spiele für die ganze Runde am Board'],
@@ -487,8 +487,9 @@
         requestAnimationFrame(step);
     };
 
-    // key figures count up once when they come into view (not again when a page redraws them)
-    const KPI = '.dh-kpis strong, .dh-big, .dh-avg strong, .tn-tile b, .st-hero-grid b, .td-kpi strong';
+    // measured key figures count up once when they come into view (not again when a page
+    // redraws them); fixed numbers such as the 501 on the start page stay as they are
+    const KPI = '.dh-kpis strong, .dh-avg strong, .tn-tile b, .st-hero-grid b, .td-kpi strong';
     const seen = new Set();
     const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
         if (!e.isIntersecting) return;
