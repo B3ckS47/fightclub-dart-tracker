@@ -134,6 +134,7 @@
         sum.setAttribute('aria-label', 'Zusammenfassung');
         sum.innerHTML = `
             <section class="gd-summary">
+                <div class="gd-sum-banner" id="gd-sum-banner" aria-hidden="true"></div>
                 <div class="gd-sum-kicker">Dein Spiel</div>
                 <div class="gd-sum-vs" id="gd-sum-vs"></div>
                 <dl class="gd-sum-rows" id="gd-sum-rows"></dl>
@@ -292,8 +293,12 @@
         return `<div class="gd-sum-side"><span class="gd-pair">${avatar(byName(a), a, 'gd-av--md')}${avatar(byName(b), b, 'gd-av--md')}</span><strong>${esc(a)}</strong><strong>${esc(b)}</strong></div>`;
     }
 
+    // picture of the kind of game on top of the summary (img/play, img/training)
+    const OPP_IMG = { member: 'img/play/member.jpg', doubles: 'img/play/member.jpg', bot: 'img/training/bot.jpg', online: 'img/play/online.jpg' };
     function renderSummary() {
         const o = oppType();
+        const bn = $('gd-sum-banner');
+        if (bn) { const src = OPP_IMG[tab()] || OPP_IMG.member; if (bn.dataset.src !== src) { bn.dataset.src = src; bn.style.backgroundImage = `url('${src}')`; } }
         const user = me();
         const mine = user && allPlayers().find(p => p.id === user.player_id);
         let vs = '';

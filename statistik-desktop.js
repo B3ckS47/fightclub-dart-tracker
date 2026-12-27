@@ -244,7 +244,7 @@
             </header>`;
         let body;
         if (rows === null) body = '<p class="st-empty">Lade Würfe…</p>';
-        else if (!pts.length) body = `<section class="st-card"><p class="st-empty">${esc(nm)} hat ${periodText()} noch keine Partie mit Autodarts in diesen Spielarten. Ab jetzt entsteht bei jeder Partie mit Autodarts eine Heatmap.</p></section>`;
+        else if (!pts.length) body = `<section class="st-card"><div class="fc-empty"><img src="img/empty/board.png" alt="" loading="lazy"><p>${esc(nm)} hat ${periodText()} noch keine Partie mit Autodarts in diesen Spielarten. Ab jetzt entsteht bei jeder Partie mit Autodarts eine Heatmap.</p></div></section>`;
         else {
             const up = pts.filter(d => [20, 1, 5].includes(d.n)), n20 = up.filter(d => d.n === 20).length, n1 = up.filter(d => d.n === 1).length, n5 = up.filter(d => d.n === 5).length;
             const share = (a) => up.length ? Math.round(a * 100 / up.length) + ' %' : '–';
@@ -387,7 +387,7 @@
             used.add(h.id); if (l) used.add(l.id);
             pairs.push({ w: h, l });
         });
-        const feed = pairs.length ? `<ul class="st-feed">${pairs.map(({ w, l }) => `<li><div><span class="st-who">${avatar(byName(w.player_name), 24)}<b>${esc(w.player_name)}</b><em>schlägt</em>${avatar(byName(w.opponent_name), 24)}<span>${esc(w.opponent_name)}</span></span><small>${dayDe(w.created_at)}, Ø ${de(w.avg_game)}${l ? ` : ${de(l.avg_game)}` : ''}</small></div><b>${w.legs_won != null ? `${w.legs_won} : ${w.legs_lost}` : ''}</b></li>`).join('')}</ul>` : '<p class="st-empty">Noch keine Spiele in diesem Zeitraum.</p>';
+        const feed = pairs.length ? `<ul class="st-feed">${pairs.map(({ w, l }) => `<li><div><span class="st-who">${avatar(byName(w.player_name), 24)}<b>${esc(w.player_name)}</b><em>schlägt</em>${avatar(byName(w.opponent_name), 24)}<span>${esc(w.opponent_name)}</span></span><small>${dayDe(w.created_at)}, Ø ${de(w.avg_game)}${l ? ` : ${de(l.avg_game)}` : ''}</small></div><b>${w.legs_won != null ? `${w.legs_won} : ${w.legs_lost}` : ''}</b></li>`).join('')}</ul>` : '<div class="fc-empty"><img src="img/empty/games.png" alt="" loading="lazy"><p>Noch keine Spiele in diesem Zeitraum.</p></div>';
 
         const add = adding ? `<form class="st-add" autocomplete="off"><label for="st-new-name">Name des neuen Spielers</label><input id="st-new-name" class="st-input" placeholder="Nickname" maxlength="40"><button type="submit" class="st-btn st-btn--solid">Hinzufügen</button><button type="button" class="st-btn st-btn--ghost" data-act="add">Abbrechen</button></form>` : '';
         ensure().innerHTML = `<header class="st-head">

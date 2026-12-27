@@ -153,7 +153,7 @@
         if (myP) {
             const a = acc.get(String(myP.id)) || blank;
             const head = a.balance > 0.005 ? `${eur(a.balance)} offen` : a.balance < -0.005 ? `${eur(-a.balance)} Guthaben` : 'Ausgeglichen';
-            mine = `<section class="st-hero" aria-label="Dein Konto"><span class="st-kicker">Dein Konto</span>
+            mine = `<section class="st-hero fn-hero--img" aria-label="Dein Konto"><span class="st-kicker">Dein Konto</span>
                 <div class="st-hero-who">${avatar(myP, 52)}<div><b>${head}</b><span>${a.lastPay ? `zuletzt ${eur(a.lastPayAmt)} gezahlt am ${dayMon(a.lastPay)}` : 'noch keine Zahlung erfasst'}</span></div></div>
                 <div class="st-hero-grid fn-hero-grid"><div><small>Strafen Saison</small><b>${eur(a.fines)}</b></div><div><small>Beiträge</small><b>${eur(a.contrib)}</b></div><div><small>Gezahlt</small><b>${eur(a.paid)}</b></div></div>
                 <a class="st-btn fn-hero-btn" href="fines-detail.html?id=${esc(myP.id)}">Mein Konto öffnen</a></section>`;
@@ -170,7 +170,7 @@
         const topMax = Math.max(0.01, ...top.map(t => t[1].s));
         const reasons = `<section class="st-card" aria-labelledby="fn-r-h"><div class="st-card-head"><h2 id="fn-r-h" class="st-h3">Häufigste Strafen</h2><span>${season}</span></div>
             ${top.length ? `<div class="st-rows fn-reasons">${top.map(([r, x]) => `<div><span class="fn-r-line"><span>${esc(r)} <em>×${x.n}</em></span><b>${eur(x.s)}</b></span><span class="fn-bar fn-bar--full"><i style="width:${(x.s / topMax * 100).toFixed(1)}%"></i></span></div>`).join('')}</div>`
-                : '<p class="st-note">In dieser Saison gibt es noch keine Strafen.</p>'}</section>`;
+                : '<div class="fc-empty"><img src="img/empty/fines.png" alt="" loading="lazy"><p>In dieser Saison gibt es noch keine Strafen.</p></div>'}</section>`;
 
         // fines per month of the season
         const months = [];

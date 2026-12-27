@@ -102,7 +102,7 @@
             .order('created_at', { ascending: false })
             .limit(500);
         if (error || !data || data.length === 0) {
-            box.innerHTML = '<p class="dh-empty">Noch keine Spiele. Nach deinem ersten offiziellen Spiel steht hier deine Form.</p>';
+            box.innerHTML = '<div class="fc-empty"><img src="img/empty/games.png" alt="" loading="lazy"><p>Noch keine Spiele. Nach deinem ersten offiziellen Spiel steht hier deine Form.</p></div>';
             return;
         }
         const avg = data.reduce((s, r) => s + (r.avg_game || 0), 0) / data.length;

@@ -1008,6 +1008,15 @@ function showMatchModal(winnerName) {
     const winnerTeamIdx = gameState.pNames[0] === winnerName ? 0 : 1;
     matchLoserName  = winnerTeamIdx === 0 ? gameState.pNames[1] : gameState.pNames[0];
     document.getElementById('match-modal-avatar').innerHTML = notifyAvatarHtml(winnerTeamIdx);
+    // banner: the defeat picture when the logged-in player lost, otherwise the victory picture
+    try {
+        const me = JSON.parse(fcGetUser() || 'null');
+        const myName = me && me.player_id != null && typeof players !== 'undefined' ? ((players.find(p => String(p.id) === String(me.player_id)) || {}).name || '') : '';
+        const mySide = myName ? gameState.pNames.findIndex(n => n === myName || String(n).split(' & ').includes(myName)) : -1;
+        const lost = mySide !== -1 && mySide !== winnerTeamIdx;
+        const bn = document.getElementById('match-modal-banner');
+        if (bn) { bn.style.backgroundImage = `url('img/game/${lost ? 'lose' : 'win'}.jpg')`; bn.classList.toggle('is-lose', lost); }
+    } catch (e) {}
     document.getElementById('match-modal-subtitle').textContent = winnerName + ' gewinnt das Match!';
 
     // ── Build stats table ──

@@ -27,6 +27,16 @@
         check: 'M5 12.5l4.5 4.5L19 7'
     };
     const ic = k => `<span class="td-ic">${SVG(ICON[k] || ICON.stats)}</span>`;
+    // own pictures of the training forms (img/training/<key>.jpg 800×500 and <key>-sq.jpg 192×192);
+    // a form without one keeps the same place with its icon on a dark tile, so nothing moves
+    // value = which part of the picture the wide banner shows (background-position)
+    const IMG = new Map([['bot', '50% 45%'], ['clock', '50% 72%'], ['bobs27', '50% 32%'], ['checkout', '50% 30%'], ['jdc', '50% 42%'], ['aim', '50% 58%'], ['calc', '50% 50%'], ['plan', '50% 60%'], ['stats', '50% 45%']]);
+    const thumb = k => IMG.has(k)
+        ? `<span class="td-thumb" style="background-image:url('img/training/${k}-sq.jpg')" aria-hidden="true"></span>`
+        : `<span class="td-thumb td-thumb--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</span>`;
+    const banner = k => IMG.has(k)
+        ? `<div class="td-banner" style="background-image:url('img/training/${k}.jpg');background-position:${IMG.get(k)}" aria-hidden="true"></div>`
+        : `<div class="td-banner td-banner--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</div>`;
     let user = null, todayItems = [], weekCount = 0;
     const $ = id => document.getElementById(id);
     const K = window.FcTraining;
@@ -81,7 +91,7 @@
             // phone: a row opens the form, best value and last time below the text
             $('td-rows').innerHTML = FORMS.map(f => {
                 const s = of(f);
-                return `<a class="td-mrow" href="${f.href}">${ic(f.key)}
+                return `<a class="td-mrow" href="${f.href}">${thumb(f.key)}
                     <span class="td-mrow-text"><strong>${esc(f.name)}</strong><small>${esc(f.desc)}</small>
                         <span class="td-mrow-meta"><span>Bestwert <b>${s.best == null ? '–' : esc(f.fmt(s.best))}</b></span><span>${s.last ? `zuletzt <b>${since(s.last)}</b>` : 'noch nie'}</span></span></span>
                     <span class="td-chev">${SVG(ICON.chev)}</span></a>`;
@@ -93,7 +103,7 @@
             return `
                 <div class="td-row${f.key === selected ? ' is-selected' : ''}">
                     <button type="button" class="td-pick" data-pick="${f.key}" aria-pressed="${f.key === selected}">
-                        <span class="td-name"><strong>${esc(f.name)}</strong><small>${esc(f.desc)}</small></span>
+                        <span class="td-name td-name--t">${thumb(f.key)}<span class="td-nt"><strong>${esc(f.name)}</strong><small>${esc(f.desc)}</small></span></span>
                         <span class="td-best">${s.best == null ? '–' : esc(f.fmt(s.best))}</span>
                         <span class="td-last">${s.last ? since(s.last) : 'noch nie'}</span>
                     </button>
@@ -185,6 +195,7 @@
         const link = `<a class="td-more" href="training-stats.html#${form.key}">Alle Statistiken zu ${esc(form.name)}</a>`;
         $('td-panel').innerHTML = `
             <section class="td-card td-card--head">
+                ${banner(form.key)}
                 <div class="td-ph"><h2>${esc(form.name)}</h2><a class="td-start td-start--solid" href="${form.href}">Starten</a></div>
                 ${s.all.length ? kpis(form, s) + trend(form, s) : `<p class="td-empty">Du hast ${esc(form.name)} noch nicht gespielt. Starte eine Runde, danach siehst du hier deine Werte.</p>`}
             </section>
@@ -223,12 +234,12 @@
         const el = $('td-mtop');
         if (!el) return;
         const open = todayItems.filter(x => !x.done);
-        const rowsHtml = todayItems.map(x => `<div class="td-today-row${x.done ? ' is-done' : ''}">${ic(x.f.key)}
+        const rowsHtml = todayItems.map(x => `<div class="td-today-row${x.done ? ' is-done' : ''}">${thumb(x.f.key)}
             <span><strong>${esc(x.f.name)}</strong><small>${esc(x.it.focus || x.it.reason || x.f.desc)}</small></span>
             ${x.done ? `<span class="td-today-done">${SVG(ICON.check)}Erledigt</span>` : `<a class="td-today-go${x === open[0] ? ' is-first' : ''}" href="${x.f.href}">Starten</a>`}</div>`).join('');
         const today = todayItems.length ? `<section class="td-today" aria-label="Heute laut Trainingsplan">
                 <div class="td-today-head"><span>Heute laut Trainingsplan</span><a href="training-plan.html">Plan öffnen</a></div>${rowsHtml}</section>` : '';
-        const tile = (k, href, t, sub) => `<a class="td-tile" href="${href}">${ic(k)}<span><strong>${t}</strong><small>${sub}</small></span></a>`;
+        const tile = (k, href, t, sub) => `<a class="td-tile" href="${href}">${thumb(k)}<span><strong>${t}</strong><small>${sub}</small></span></a>`;
         el.innerHTML = today + `<div class="td-tiles">${tile('plan', 'training-plan.html', 'Trainingsplan', weekCount ? `${weekCount} diese Woche geplant` : 'Woche planen')}${tile('stats', 'training-stats.html', 'Statistiken', 'Verlauf und Heatmaps')}</div>`;
     }
 

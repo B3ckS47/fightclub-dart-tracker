@@ -225,7 +225,7 @@
                 ${t.status === 'finished' ? winnerCard(t) : ''}
                 <section class="tn-card" aria-labelledby="tn-res-h">
                     <h2 id="tn-res-h" style="font-size:17px">Letzte Ergebnisse</h2>
-                    ${feed ? `<ul class="tn-feed">${feed}</ul>` : '<p class="tn-empty">Noch keine Partie gespielt.</p>'}
+                    ${feed ? `<ul class="tn-feed">${feed}</ul>` : '<div class="fc-empty"><img src="img/empty/games.png" alt="" loading="lazy"><p>Noch keine Partie gespielt.</p></div>'}
                     ${newest.length > 5 ? `<button type="button" class="tn-link" data-act="results" style="border:0;background:none;padding:0;cursor:pointer;align-self:flex-start">${showAllResults ? 'Weniger anzeigen' : `Alle ${newest.length} Partien`}</button>` : ''}
                 </section>
                 ${actions(t)}

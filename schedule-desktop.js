@@ -350,7 +350,7 @@
         }).join('');
         const sy = from.getFullYear();
         return `<section class="st-card" aria-labelledby="tm-att-h"><div class="st-card-head"><h2 id="tm-att-h" class="st-h3">Deine Teilnahme</h2><span>Saison ${sy}/${String(sy + 1).slice(2)}</span></div>
-            ${rows || '<p class="st-note">In dieser Saison gab es noch keine Termine.</p>'}
+            ${rows || '<div class="fc-empty"><img src="img/empty/schedule.png" alt="" loading="lazy"><p>In dieser Saison gab es noch keine Termine.</p></div>'}
             <p class="st-note">Jede Trainingsteilnahme gibt 5 Vereinspunkte.</p></section>`;
     }
 
@@ -384,7 +384,7 @@
             <p class="st-note">Dabei zählt Mitglieder, Gäste stehen mit „+“ daneben. Ø pro Kopf ist die Durchschnittsstrafe, die Abwesende zahlen.</p>` : '<p class="st-note">Keine vergangenen Termine.</p>'}</section>`;
 
         const first = up[0];
-        const empty = `<section class="st-card"><h2>Keine anstehenden Termine</h2><p class="st-note">${_scheduleFilter ? 'Für diese Art ist gerade nichts geplant.' : 'Sobald ein Termin angelegt ist, steht er hier.'}</p></section>`;
+        const empty = `<section class="st-card"><h2>Keine anstehenden Termine</h2><div class="fc-empty"><img src="img/empty/schedule.png" alt="" loading="lazy"><p>${_scheduleFilter ? 'Für diese Art ist gerade nichts geplant.' : 'Sobald ein Termin angelegt ist, steht er hier.'}</p></div></section>`;
         return `<header class="st-head"><div class="st-head-text"><h1>Termine</h1><p>${esc(sub)}</p></div>
                 <div class="st-head-actions">${seg}${isAdmin ? '<button type="button" class="st-btn st-btn--solid" data-act="new">Neuer Termin</button>' : ''}</div></header>
             <div class="st-grid"><div class="st-main">${first ? hero(first) : empty}${upcoming}${archive}</div>

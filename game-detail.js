@@ -85,7 +85,7 @@ var players = [];   // for FcHeat.avatar()
 
     function heatBlock(d, side, id) {
         const pts = FcHeat.points(d, side, leg);
-        if (!pts.length) return `<div class="gdt-noheat">Keine Dartpositionen${d.names ? ` für ${esc(shortName(d.names[side]))}` : ''}${leg ? ' in diesem Leg' : ''}.<br>Die Heatmap gibt es nur für Würfe mit Autodarts.</div>`;
+        if (!pts.length) return `<div class="gdt-noheat"><img src="img/empty/board.png" alt="" loading="lazy">Keine Dartpositionen${d.names ? ` für ${esc(shortName(d.names[side]))}` : ''}${leg ? ' in diesem Leg' : ''}.<br>Die Heatmap gibt es nur für Würfe mit Autodarts.</div>`;
         return `<div class="fh-board gdt-board" id="${id}" data-side="${side}"></div>${FcHeat.legend(pts.length, FcHeat.missing(d, side, leg))}${FcHeat.facts(pts)}`;
     }
 

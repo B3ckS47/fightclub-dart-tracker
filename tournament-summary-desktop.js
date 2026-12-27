@@ -107,16 +107,16 @@
         if (pod.first) {
             const step = (p, n, note) => p ? `<div class="tn-pod tn-pod--${n}">
                     <div class="tn-pod-who">${face(p, n === 1 ? 'tn-av--lg' : 'tn-av--md')}<b>${esc(p.name)}</b><small>${esc(note)}</small></div>
-                    <div class="tn-pod-step"><span>${n}</span></div>
-                </div>` : `<div class="tn-pod tn-pod--${n} is-empty"><div class="tn-pod-who"></div><div class="tn-pod-step"><span>${n}</span></div></div>`;
+                    <div class="tn-pod-step" aria-label="Platz ${n}"><span class="tn-pod-medal tn-medal tn-medal--${n}"></span></div>
+                </div>` : `<div class="tn-pod tn-pod--${n} is-empty"><div class="tn-pod-who"></div><div class="tn-pod-step" aria-label="Platz ${n}"><span class="tn-pod-medal tn-medal tn-medal--${n}"></span></div></div>`;
             const r1 = rec.get(pod.first.id);
             const thirds = pod.thirds || [];
-            podium = `<section class="tn-card tn-podium-card" aria-label="Podium">
+            podium = `<section class="tn-card tn-podium-card tn-podium-card--stage" aria-label="Podium">
                 <div class="tn-podium">
                     ${step(pod.second, 2, pod.hasFinal ? 'Finale verloren' : 'Zweiter')}
                     ${step(pod.first, 1, r1 ? `Turniersieger, ${r1.w} ${r1.w === 1 ? 'Sieg' : 'Siege'}${r1.l ? `, ${r1.l} ${r1.l === 1 ? 'Niederlage' : 'Niederlagen'}` : ''}` : 'Turniersieger')}
                     ${thirds.length > 1
-                        ? `<div class="tn-pod tn-pod--3"><div class="tn-pod-who tn-pod-two">${thirds.map(p => `<div>${face(p, 'tn-av--md')}<b>${esc(p.name)}</b></div>`).join('')}<small>Halbfinale verloren</small></div><div class="tn-pod-step"><span>3</span></div></div>`
+                        ? `<div class="tn-pod tn-pod--3"><div class="tn-pod-who tn-pod-two">${thirds.map(p => `<div>${face(p, 'tn-av--md')}<b>${esc(p.name)}</b></div>`).join('')}<small>Halbfinale verloren</small></div><div class="tn-pod-step" aria-label="Platz 3"><span class="tn-pod-medal tn-medal tn-medal--3"></span></div></div>`
                         : step(thirds[0], 3, t.mode === 'ko' ? 'Halbfinale verloren' : 'Dritter')}
                 </div>
             </section>`;

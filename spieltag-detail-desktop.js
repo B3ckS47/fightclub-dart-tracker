@@ -284,7 +284,7 @@
         }
 
         el.innerHTML = `<nav class="tm-crumbs" aria-label="Navigation"><span><a href="spieltag.html" class="st-link">Liga</a><span aria-hidden="true">›</span><span>${esc(a.title)}</span></span></nav>
-            <section class="st-card tm-dhead">
+            <section class="st-card tm-dhead${m ? (m.is_home ? ' tm-dhead--home' : ' tm-dhead--away') : ''}">
                 <div class="tm-hero-top"><span class="tm-tile tm-tile--lg" aria-hidden="true"><small>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.?$/, '.')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { month: 'short' })}</small></span>
                     <div class="tm-hero-text"><span class="tm-meta"><span class="tm-chip tm-t2">Spieltag</span>${m ? `<span class="st-chip ${m.is_home ? 'st-chip--blue' : ''}">${esc(m.round_name)}, ${m.is_home ? 'Heimspiel' : 'auswärts'}</span>` : ''}<span class="st-chip">Gespielt</span></span>
                         <h1>${esc(a.title)}</h1>
@@ -390,7 +390,7 @@
         const actBar = phone ? `<div class="fn-actbar sp-actbar"><button type="button" class="st-btn st-btn--ghost" data-act="fill">Nach Punkten füllen</button><button type="button" class="st-btn st-btn--solid" data-act="save">${dirty ? 'Speichern' : 'Gespeichert'}</button></div>` : '';
         const txtBtns = phone ? `<div class="sp-txt-btns"><button type="button" class="st-btn st-btn--ghost" data-act="copy">Als Text kopieren</button><button type="button" class="st-btn st-btn--danger" data-act="reset">Leeren</button></div>` : '';
         el.innerHTML = `<nav class="tm-crumbs" aria-label="Navigation"><span><a href="spieltag.html" class="st-link">Liga</a><span aria-hidden="true">›</span><span>${esc(a.title)}</span></span></nav>
-            <section class="st-card tm-dhead">
+            <section class="st-card tm-dhead${lm ? (lm.is_home ? ' tm-dhead--home' : ' tm-dhead--away') : ''}">
                 <div class="tm-hero-top">${`<span class="tm-tile tm-tile--lg" aria-hidden="true"><small>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace(/\.?$/, '.')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { month: 'short' })}</small></span>`}
                     <div class="tm-hero-text"><span class="tm-meta"><span class="tm-chip tm-t2">Spieltag</span>${lm ? `<span class="st-chip ${lm.is_home ? 'st-chip--blue' : ''}">${esc(lm.round_name)}, ${lm.is_home ? 'Heimspiel' : 'auswärts'}</span>${window.FcLeague.resultChip(lm)}` : ''}<span class="st-chip ${placed === SLOTS ? 'st-chip--win' : placed ? 'st-chip--gold' : ''}">Aufstellung ${placed} von ${SLOTS}</span></span>
                         <h1>${esc(a.title)}</h1>

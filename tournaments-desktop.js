@@ -149,7 +149,7 @@
     function renderDone() {
         const list = finished.filter(t => filter === 'all' || (filter === 'official' ? t.is_official !== false : t.mode === filter));
         const rows = showAll ? list : list.slice(0, SHOW);
-        if (!mq.matches) { $('tn-done').innerHTML = rows.length ? doneList(rows) : `<p class="tn-empty" style="padding:4px 12px 8px">${finished.length ? 'Keine Turniere für diesen Filter.' : 'Noch keine abgeschlossenen Turniere.'}</p>`; }
+        if (!mq.matches) { $('tn-done').innerHTML = rows.length ? doneList(rows) : (finished.length ? '<p class="tn-empty" style="padding:4px 12px 8px">Keine Turniere für diesen Filter.</p>' : '<div class="fc-empty"><img src="img/empty/tournaments.png" alt="" loading="lazy"><p>Noch keine abgeschlossenen Turniere.</p></div>'); }
         else $('tn-done').innerHTML = rows.length ? `<table class="tn-table">
             <thead><tr><th scope="col" style="width:23%">Turnier</th><th scope="col" style="width:19%">Art</th><th scope="col" style="width:20%">Sieger</th><th scope="col" style="width:20%">Zweiter</th><th scope="col" style="width:18%">Dritter</th></tr></thead>
             <tbody>${rows.map(t => {
@@ -160,7 +160,7 @@
                 return `<tr><td><div class="tn-tname"><a href="tournament-summary.html?id=${esc(t.id)}">${esc(t.name)}</a><small>${dateDe(t.finished_at || t.created_at)}${n ? `, ${n} ${t.game_type === 'doubles' ? 'Teams' : 'Spieler'}` : ''}</small></div></td>
                     <td><div class="tn-art">${modeChip(t)}${kindChip(t)}</div></td>${podium}</tr>`;
             }).join('')}</tbody></table>`
-            : `<p class="tn-empty" style="padding:4px 12px 8px">${finished.length ? 'Keine Turniere für diesen Filter.' : 'Noch keine abgeschlossenen Turniere.'}</p>`;
+            : (finished.length ? '<p class="tn-empty" style="padding:4px 12px 8px">Keine Turniere für diesen Filter.</p>' : '<div class="fc-empty"><img src="img/empty/tournaments.png" alt="" loading="lazy"><p>Noch keine abgeschlossenen Turniere.</p></div>');
         $('tn-more').innerHTML = list.length > SHOW ? `<button type="button" class="tn-link" data-more style="border:0;background:none;padding:0;cursor:pointer">${showAll ? 'Weniger anzeigen' : `Alle ${list.length} Turniere anzeigen`}</button>` : '';
     }
 
@@ -197,7 +197,7 @@
         if (last) {
             const w = partOf(last, last.winner_id);
             const n = new Date(last.finished_at || last.created_at).getFullYear() === year ? (wins.get(personKey(w)) || { n: 1 }).n : 0;
-            html += `<section class="tn-hero" aria-label="Letzter Turniersieger">
+            html += `<section class="tn-hero tn-hero--winner" aria-label="Letzter Turniersieger">
                 <span class="tn-kicker"><span>Letzter Turniersieger</span></span>
                 <div class="tn-hero-who">${avatar(w, 'tn-av--lg')}<div><b>${esc(w.name)}</b><small>${esc(last.name)}, ${dateDe(last.finished_at || last.created_at).slice(0, 6)}</small></div></div>
                 ${n ? `<span class="tn-hero-note">${n}. Turniersieg in diesem Jahr</span>` : ''}

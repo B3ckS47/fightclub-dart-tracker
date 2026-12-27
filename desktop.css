@@ -2504,3 +2504,42 @@ html.fc-tc #tourn-create-wrapper { display: block !important; }
 .tn-bm--link:hover { border-color: var(--fc-primary); }
 .tn-bm-det { position: absolute; top: -11px; right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 11px; font-weight: 700; }
 .tn-bm-det svg { width: 12px; height: 12px; }
+
+/* Training: own pictures per form (training-desktop.js, img/training/) */
+.td-thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; background: #0C1B3A center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.td-thumb--ph { display: grid; place-items: center; background: linear-gradient(135deg, #142A57, #0C1B3A); color: #C9D3F5; }
+.td-thumb--ph svg { width: 22px; height: 22px; }
+.td-name--t { flex-direction: row; align-items: center; gap: 14px; }
+.td-nt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.td-nt small { font-size: 14px; color: var(--text-secondary); }
+.td-banner { height: 170px; margin: -22px -24px 0; border-radius: 15px 15px 0 0; background: #0C1B3A center / cover no-repeat; }
+.td-banner--ph { display: grid; place-items: center; background: radial-gradient(ellipse 70% 90% at 50% 40%, #1A3570, #0C1B3A 70%); color: rgba(201, 211, 245, .55); }
+.td-banner--ph svg { width: 54px; height: 54px; }
+
+/* Tournaments: own pictures (img/tournament/) */
+.tn-medal { width: 14px; height: 24px; border-radius: 0; flex: none; }
+.tn-medal--1 { background: url("img/tournament/medal-1.png") center / contain no-repeat; }
+.tn-medal--2 { background: url("img/tournament/medal-2.png") center / contain no-repeat; }
+.tn-medal--3 { background: url("img/tournament/medal-3.png") center / contain no-repeat; }
+.tn-hero--winner { background: linear-gradient(90deg, rgba(12, 27, 58, .96) 0%, rgba(12, 27, 58, .84) 46%, rgba(12, 27, 58, .1) 82%), #0C1B3A url("img/tournament/winner.jpg") right center / cover no-repeat; }
+.tn-podium-card--stage { --bg-card: #0C1B3A; --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .72); background: #0C1B3A url("img/tournament/podium.jpg") center 35% / cover no-repeat; border-color: #0C1B3A; color: #FFFFFF; }
+.tn-pod-step .tn-pod-medal { width: 26px; height: 46px; }
+.tn-pod--1 .tn-pod-step .tn-pod-medal { width: 34px; height: 60px; }
+.tn-pod--3 .tn-pod-step .tn-pod-medal { width: 22px; height: 38px; }
+/* Own pictures (v98): empty states, banners */
+.fc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 12px; text-align: center; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.fc-empty img { width: 104px; height: auto; }
+.fc-empty p { margin: 0; max-width: 340px; }
+.gdt-noheat img { display: block; width: 96px; height: auto; margin: 0 auto 12px; }
+.fn-hero--img { background: linear-gradient(90deg, rgba(12, 27, 58, .97) 0%, rgba(12, 27, 58, .86) 50%, rgba(12, 27, 58, .2) 88%), #0C1B3A url("img/fines/header.jpg") right center / cover no-repeat; }
+.tm-dhead--home, .tm-dhead--away { --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .76); color: #FFFFFF; border-color: #0C1B3A; background: linear-gradient(90deg, rgba(12, 27, 58, .96) 0%, rgba(12, 27, 58, .82) 45%, rgba(12, 27, 58, .12) 88%), #0C1B3A url("img/league/home.jpg") right center / cover no-repeat; }
+.tm-dhead--away { background-image: linear-gradient(90deg, rgba(12, 27, 58, .96) 0%, rgba(12, 27, 58, .82) 45%, rgba(12, 27, 58, .12) 88%), url("img/league/away.jpg"); }
+.tm-dhead--home .st-link, .tm-dhead--away .st-link { color: #B8C6FF; }
+.mm-banner { flex: none; height: 132px; margin: -36px -28px 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: #0C1B3A center 72% / cover no-repeat; }
+.mm-banner + .game-notify-avatar { margin-top: -44px; position: relative; }
+.game-notify-modal.fh-wide > .mm-banner.mm-banner { grid-column: 1 / -1; height: 170px; margin-bottom: 0; }
+.game-notify-modal.fh-wide:has(> .mm-banner) > .fh-panel { grid-row: 2 / span 20; }
+.gd-sum-banner { height: 140px; margin: -24px -24px 0; border-radius: 18px 18px 0 0; background: #0C1B3A center / cover no-repeat; }
+/* cards with a dark picture behind them: dark tokens inside, also in the light design */
+.tm-dhead--home, .tm-dhead--away, .tn-podium-card--stage { --bg-surface: #131417; --bg-element: rgba(255, 255, 255, .10); --bg-hover: rgba(255, 255, 255, .14); --border: rgba(255, 255, 255, .18); --border-light: rgba(255, 255, 255, .26); --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .76); --text-muted: rgba(255, 255, 255, .6); --accent: #8FA5FF; --green: #3DD68C; --green-dim: rgba(61, 214, 140, .16); --red: #FF7A84; --red-dim: rgba(255, 90, 102, .18); --fc-primary-soft: #1E2442; --fc-primary-text: #B9C7FF; --fc-signal-soft: #332B12; --fc-signal-text: #FFD666; --fc-ink: #ECEDEF; --fc-ink-text: #101113; --fc-dim: #A0A3AA; }
+.tm-dhead--home, .tm-dhead--away { --bg-card: rgba(12, 27, 58, .55); }
