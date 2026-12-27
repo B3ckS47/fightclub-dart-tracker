@@ -50,7 +50,7 @@
                 </section>
                 <section class="st-card sx-sec" id="sx-app" aria-labelledby="sx-app-h"><h2 id="sx-app-h">App</h2>
                     ${row('Angemeldet bleiben', 'Du bleibst auch nach dem Schließen des Browsers oder der App angemeldet. Auf fremden Geräten besser aus.', sw('sx-stay', 'Angemeldet bleiben'))}
-                    ${row('Erinnerung an Termine', 'Eine Benachrichtigung 24 Stunden vor jedem Termin. Funktioniert, wenn FlightClub als App installiert ist.', '<span class="sx-inline" id="sx-push"></span>')}
+                    ${row('Push-Nachrichten', 'Erinnerung 24 Stunden vor einem Termin, wenn du noch nicht abgestimmt hast, neue Termine, Einladungen zu Online-Spielen, deine Spieltag-Aufstellung, dein nächstes Turnierspiel und neue Strafen. Gilt für dieses Gerät; auf dem iPhone nur, wenn FlightClub auf dem Home-Bildschirm installiert ist.', '<span class="sx-inline" id="sx-push"></span>')}
                 </section>
                 <section class="st-card sx-sec" id="sx-autodarts" aria-labelledby="sx-autodarts-h"><h2 id="sx-autodarts-h">Autodarts</h2>
                     <p class="st-note sx-intro">Mit Autodarts werden deine Darts automatisch erkannt und in FlightClub eingetragen, in allen Trainings, gegen den Bot und im Einzel gegen andere Spieler.</p>
@@ -98,6 +98,7 @@
 
     // push reminder: status text and the page's button
     move($('push-status-text'), $('sx-push'));
+    move($('push-test-btn'), $('sx-push'));
     const pb = move($('push-toggle-btn'), $('sx-push'));
     if (pb) { pb.className = 'st-btn st-btn--ghost'; pb.style.minWidth = ''; }
     move($('push-msg'), $('sx-push'));

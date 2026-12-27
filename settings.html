@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=101">
+    <link rel="stylesheet" href="desktop.css?v=102">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=101"></script>
+    <script src="shell.js?v=102"></script>
     <script src="game-effects.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
@@ -102,12 +102,16 @@
 
             <h3 class="section-label" style="margin-top:16px;">Benachrichtigungen</h3>
             <p class="muted-text" style="margin:8px 0 12px; font-size:0.78rem;">
-                Erhalte eine Push-Benachrichtigung 24 Stunden vor einem Termin.<br>
-                Die App muss als PWA installiert sein.
+                Erinnerung 24 Stunden vor einem Termin, wenn du noch nicht abgestimmt hast, neue Termine,
+                Einladungen zu Online-Spielen, deine Spieltag-Aufstellung, dein nächstes Turnierspiel und neue Strafen.<br>
+                Gilt für dieses Gerät. Auf dem iPhone nur, wenn FlightClub über „Zum Home-Bildschirm“ installiert ist.
             </p>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                 <span id="push-status-text" style="font-size:0.9rem; color:var(--text-secondary);">Lade Status…</span>
-                <button id="push-toggle-btn" class="btn btn-primary" onclick="togglePush()" style="min-width:140px; display:none;">–</button>
+                <span style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button id="push-test-btn" class="btn" onclick="testPush()" style="display:none;">Testnachricht senden</button>
+                    <button id="push-toggle-btn" class="btn btn-primary" onclick="togglePush()" style="min-width:140px; display:none;">–</button>
+                </span>
             </div>
             <p id="push-msg" class="settings-msg" style="margin-top:10px;"></p>
         </div>
@@ -191,6 +195,7 @@
 
     </div>
 
+    <script src="push-kit.js?v=102"></script>
     <script>
         const SUPABASE_URL = window.SUPABASE_URL;
         const SUPABASE_KEY = window.SUPABASE_KEY;
@@ -577,89 +582,63 @@
         }
 
         // ── PUSH NOTIFICATIONS ──
-        const VAPID_PUBLIC_KEY = 'BGQh6RgTsZmguX6S1nRxpzz0-2Now2mIQAdjgfkkhvge7lSQXaHam55cFNSQTZotupFCqAybeosZZ4k-Ly7za0w';
-
-        function urlBase64ToUint8Array(b64) {
-            const pad = '='.repeat((4 - b64.length % 4) % 4);
-            const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
-            return new Uint8Array([...raw].map(c => c.charCodeAt(0)));
-        }
+        // ── PUSH ── (logic in push-kit.js, shared with the card on the start page)
+        const pushBtnClass = primary => document.getElementById('sx-push') ? 'st-btn ' + (primary ? 'st-btn--solid' : 'st-btn--ghost') : (primary ? 'btn btn-primary' : 'btn');
+        let pushBusy = false;
+        let pushOn = false;
 
         async function checkPushStatus() {
             const statusEl = document.getElementById('push-status-text');
             const btnEl    = document.getElementById('push-toggle-btn');
-
-            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-                statusEl.textContent  = 'Push-Benachrichtigungen werden auf diesem Gerät nicht unterstützt.';
-                btnEl.style.display   = 'none';
-                return;
-            }
-            if (Notification.permission === 'denied') {
-                statusEl.textContent  = 'Benachrichtigungen sind im Browser blockiert. Bitte in den Einstellungen freigeben.';
-                btnEl.style.display   = 'none';
-                return;
-            }
-
-            const { data: existing } = await supa
-                .from('push_subscriptions')
-                .select('id')
-                .eq('user_id', currentUser.id)
-                .maybeSingle();
-
+            const testEl   = document.getElementById('push-test-btn');
+            btnEl.style.display = 'none';
+            testEl.style.display = 'none';
+            const sup = FcPush.support();
+            if (sup === 'ios-install') { statusEl.textContent = 'Auf dem iPhone geht Push nur in der installierten App: in Safari unten auf „Teilen“ und dann „Zum Home-Bildschirm“, danach FlightClub vom Home-Bildschirm öffnen.'; return; }
+            if (sup === 'unsupported') { statusEl.textContent = 'Push-Nachrichten gehen in diesem Browser nicht.'; return; }
+            if (sup === 'denied') { statusEl.textContent = 'Benachrichtigungen sind für FlightClub blockiert. Bitte in den Einstellungen des Geräts oder Browsers erlauben.'; return; }
+            const st = await FcPush.state();
+            if (st.reason === 'setup') { statusEl.textContent = 'Push wird gerade eingerichtet. Bitte in einer Minute noch einmal öffnen.'; return; }
+            if (st.reason === 'no-sw') { statusEl.textContent = 'Die App ist auf diesem Gerät noch nicht fertig geladen. Bitte die Seite neu laden.'; return; }
+            pushOn = st.on;
             btnEl.style.display = 'inline-block';
-            if (existing) {
-                statusEl.textContent = '🔔 Benachrichtigungen aktiviert';
-                btnEl.textContent    = 'Deaktivieren';
-                btnEl.className      = 'btn';
+            if (pushOn) {
+                statusEl.textContent = '🔔 Auf diesem Gerät eingeschaltet';
+                btnEl.textContent = 'Ausschalten';
+                btnEl.className = pushBtnClass(false);
+                testEl.style.display = 'inline-block';
+                testEl.className = pushBtnClass(false);
             } else {
-                statusEl.textContent = '🔕 Benachrichtigungen deaktiviert';
-                btnEl.textContent    = 'Aktivieren';
-                btnEl.className      = 'btn btn-primary';
+                statusEl.textContent = '🔕 Auf diesem Gerät aus';
+                btnEl.textContent = 'Einschalten';
+                btnEl.className = pushBtnClass(true);
             }
         }
 
         async function togglePush() {
-            const { data: existing } = await supa
-                .from('push_subscriptions')
-                .select('id')
-                .eq('user_id', currentUser.id)
-                .maybeSingle();
-
-            if (existing) {
-                // Unsubscribe
-                const reg = await navigator.serviceWorker.ready;
-                const sub = await reg.pushManager.getSubscription();
-                if (sub) await sub.unsubscribe();
-                await fcDb.from('push_subscriptions').delete().eq('user_id', currentUser.id);
-                showToast('Benachrichtigungen deaktiviert.', 'info');
-            } else {
-                // Subscribe
-                try {
-                    const reg = await navigator.serviceWorker.ready;
-                    const sub = await reg.pushManager.subscribe({
-                        userVisibleOnly:      true,
-                        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-                    });
-                    const json   = sub.toJSON();
-                    const { error } = await fcDb.from('push_subscriptions').upsert([{
-                        user_id:  currentUser.id,
-                        endpoint: json.endpoint,
-                        p256dh:   json.keys.p256dh,
-                        auth:     json.keys.auth
-                    }], { onConflict: 'endpoint' });
-                    if (error) throw new Error(error.message);
-                    showToast('Benachrichtigungen aktiviert!', 'success');
-                } catch(e) {
-                    showToast('Fehler: ' + e.message, 'error');
-                    return;
-                }
+            if (pushBusy) return;
+            pushBusy = true;
+            try {
+                if (pushOn) { await FcPush.disable(); showToast('Push auf diesem Gerät ausgeschaltet.', 'info'); }
+                else { await FcPush.enable(currentUser.id); showToast('Push auf diesem Gerät eingeschaltet.', 'success'); }
+            } catch (e) {
+                showToast('Fehler: ' + (e && e.message || e), 'error');
+            } finally {
+                pushBusy = false;
+                checkPushStatus();
             }
-            checkPushStatus();
+        }
+
+        async function testPush() {
+            try {
+                const n = await FcPush.test();
+                showToast(n ? `Testnachricht ist unterwegs (${n} ${n === 1 ? 'Gerät' : 'Geräte'}).` : 'Kein Gerät eingeschaltet.', n ? 'success' : 'error');
+            } catch (e) { showToast('Fehler: ' + (e && e.message || e), 'error'); }
         }
 
         checkPushStatus();
     </script>
-    <script src="settings-desktop.js?v=101"></script>
+    <script src="settings-desktop.js?v=102"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
