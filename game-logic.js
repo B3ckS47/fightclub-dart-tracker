@@ -345,6 +345,8 @@ function saveGameDetails(winnerTeamIdx) {
     if (!(gameState.visitLog || []).length || !window.fcToken) return;
     const kind = gameState.opponentType === 'bot' ? 'bot' : gameState.isOfficial ? 'official' : 'fun';
     const { pids, hasDarts, data } = gameDetailsData(winnerTeamIdx);
+    window.fcLastGameDetails = null; // the details of this match, once saved (button in the result popup)
+    _detailsFailed = false;
     const before = _savedMatchRows.slice(); // the rows of this match saved just now
     const saved = { table: 'game_details', ids: [], done: null };
     saved.done = (async () => {
@@ -361,7 +363,10 @@ function saveGameDetails(winnerTeamIdx) {
             if (id != null) saved.ids = [id];
             window.fcLastGameDetails = { id, row };
             window.dispatchEvent(new CustomEvent('fc-game-details', { detail: { id } }));
-        } catch (e) { console.warn('Spieldetails nicht gespeichert (sql/spieldetails.sql ausgeführt?):', e && e.message ? e.message : e); }
+        } catch (e) {
+            console.warn('Spieldetails nicht gespeichert (sql/spieldetails.sql ausgeführt?):', e && e.message ? e.message : e);
+            window.dispatchEvent(new CustomEvent('fc-game-details', { detail: { id: null, failed: true } }));
+        }
     })();
     _savedMatchRows.push(saved);
 }
@@ -1075,8 +1080,8 @@ function showMatchModal(winnerName) {
         const p0best = valid && n0 > n1;
         const p1best = valid && n1 > n0;
         // 🎯 icon marks who won the leg
-        const v0str = (l0?.won ? '🎯 ' : '') + v0;
-        const v1str = (l1?.won ? '🎯 ' : '') + v1;
+        const v0str = (l0?.won ? '🎯 ' : '') + v0.replace('.', ',');
+        const v1str = (l1?.won ? '🎯 ' : '') + v1.replace('.', ',');
         legRows.push(`<tr>
             <td class="mstat-val ${p0best ? 'mstat-val--best' : ''}">${v0str}</td>
             <td class="mstat-label mstat-label--leg">Leg ${i + 1}</td>
@@ -1092,9 +1097,9 @@ function showMatchModal(winnerName) {
         const p1wins = valid && (row.higher ? n1 > n0 : n1 < n0);
         const labelClass = row.isLeg ? 'mstat-label mstat-label--leg' : 'mstat-label';
         return `<tr>
-            <td class="mstat-val ${p0wins ? 'mstat-val--best' : ''}">${row.v0}</td>
+            <td class="mstat-val ${p0wins ? 'mstat-val--best' : ''}">${String(row.v0).replace('.', ',')}</td>
             <td class="${labelClass}">${row.label}</td>
-            <td class="mstat-val ${p1wins ? 'mstat-val--best' : ''}">${row.v1}</td>
+            <td class="mstat-val ${p1wins ? 'mstat-val--best' : ''}">${String(row.v1).replace('.', ',')}</td>
         </tr>`;
     }
 
@@ -1118,6 +1123,7 @@ function showMatchModal(winnerName) {
         </table>`;
 
     document.getElementById('match-modal-overlay').style.display = 'flex';
+    matchDetailsButton();
     // with Autodarts: the heatmap of this match next to the stats (heatmap.js)
     if (window.FcHeat) { try { FcHeat.matchModal(); } catch (e) { console.error('Heatmap:', e); } }
 }
@@ -1148,6 +1154,37 @@ async function dismissMatchModal() {
     exitGame(true);
 }
 
+// ── "Spieldetails ansehen" in the result popup ──
+// Singles that are not online save their details (saveGameDetails); the button
+// waits for that row and then leads there. Leaving goes the normal way of
+// "Abschluss" first (tournament result, live state), see doExitGame().
+let _detailsFailed = false;
+function matchDetailsButton(failed) {
+    const b = document.getElementById('match-modal-details-btn');
+    if (!b) return;
+    if (failed !== undefined) _detailsFailed = failed;
+    const can = gameState.gameType === 'singles' && gameState.opponentType !== 'online' && (gameState.visitLog || []).length > 0;
+    b.style.display = can ? '' : 'none';
+    const ready = !!(window.fcLastGameDetails && window.fcLastGameDetails.id != null);
+    b.disabled = !ready;
+    b.textContent = ready ? 'Spieldetails ansehen' : _detailsFailed ? 'Spieldetails nicht gespeichert' : 'Spieldetails werden gespeichert …';
+}
+window.addEventListener('fc-game-details', e => matchDetailsButton(!!(e.detail && e.detail.failed)));
+
+function openMatchDetails() {
+    const d = window.fcLastGameDetails;
+    if (!d || d.id == null) return;
+    // the logged-in player on the left, otherwise the winner
+    let me = null;
+    try { me = JSON.parse(fcGetUser() || 'null'); } catch (e) {}
+    const pids = (d.row && d.row.data && d.row.data.pids) || [];
+    const pid = me && me.player_id != null && pids.includes(String(me.player_id)) ? String(me.player_id)
+        : pids[d.row && d.row.data ? d.row.data.winner : 0] || null;
+    const tourn = new URLSearchParams(location.search).get('tournament_id');
+    window._fcAfterMatchHref = `game-detail.html?id=${encodeURIComponent(d.id)}${pid ? `&p=${encodeURIComponent(pid)}` : ''}${tourn ? `&t=${encodeURIComponent(tourn)}&tv=1` : ''}`;
+    dismissMatchModal();
+}
+
 async function undoFromMatchModal() {
     if (gameState.opponentType === 'online') return; // no undo online
     if (gameState.logs.length === 0) return;
@@ -1155,6 +1192,7 @@ async function undoFromMatchModal() {
     // The match was already saved when the final throw went in — take those rows
     // out again, the match gets saved anew when it is finished the second time.
     await deleteSavedMatchRows();
+    window.fcLastGameDetails = null;  // those details are deleted with the rows
     forgetPendingTournamentResult(); // the match is not finished any more
     undoMove();
 }

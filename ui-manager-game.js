@@ -499,6 +499,13 @@ function doExitGame() {
     // Presence dots are online-only — clear them so they don't bleed into the next game
     document.getElementById('p1-name-display').classList.remove('player-name--online');
     document.getElementById('p2-name-display').classList.remove('player-name--online');
+    // "Spieldetails ansehen" in the result popup: on to the details of this match
+    if (window._fcAfterMatchHref) {
+        const href = window._fcAfterMatchHref;
+        window._fcAfterMatchHref = null;
+        window.location.href = href;
+        return;
+    }
     // If launched from a tournament, go back to the tournament view
     const tournId = new URLSearchParams(window.location.search).get('tournament_id');
     if (tournId) {

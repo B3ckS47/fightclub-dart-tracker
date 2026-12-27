@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '96';
+    const VERSION = '97';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -55,7 +55,8 @@
         spieltag: 'spieltage', 'spieltag-detail': 'spieltage',
         admin: 'admin', settings: 'einstellungen'
     };
-    const active = SECTION[page] || '';
+    // game details opened from a tournament page (?t=) belong to the tournaments
+    const active = page === 'game-detail' && new URLSearchParams(location.search).has('t') ? 'turniere' : SECTION[page] || '';
     html.classList.add('fc-p-' + page);
 
     // Page title of the desktop layout (the first card's own heading is
