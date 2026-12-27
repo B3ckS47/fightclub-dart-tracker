@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlightClub · Spieldetails</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="desktop.css?v=95">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d0d0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <script src="config.js"></script>
+    <script src="ui-utils.js"></script>
+    <script src="shell.js?v=95"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
+    <style>
+        html.fc-p-game-detail .app-wrapper { max-width: 1280px; }
+        .gdt-vs { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); gap: 20px; align-items: start; }
+        .gdt-pc { gap: 16px; }
+        .gdt-ph { display: flex; align-items: center; gap: 14px; }
+        .gdt-ph.is-r { flex-direction: row-reverse; text-align: right; }
+        .gdt-ph b { display: block; font: 800 26px/1.1 var(--font-display); font-stretch: 112%; }
+        .gdt-ph .st-chip { margin-top: 4px; }
+        .gdt-vals { display: flex; flex-direction: column; }
+        .gdt-vals div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+        .gdt-vals span { color: var(--text-secondary); }
+        .gdt-vals b { font-weight: 800; font-variant-numeric: tabular-nums; }
+        .gdt-vals b.is-best { color: var(--green); }
+        .gdt-board { width: 100%; max-width: 440px; align-self: center; }
+        .gdt-noheat { aspect-ratio: 1; width: 100%; max-width: 440px; align-self: center; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; border-radius: 50%; border: 1px dashed var(--border-light); color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+        .gdt-mid { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 18px; }
+        .gdt-mid strong { font: 800 52px/1 var(--font-display); font-stretch: 112%; font-variant-numeric: tabular-nums; }
+        .gdt-mid small { font-size: 12px; color: var(--text-secondary); text-align: center; }
+        .gdt-legs { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+        .gdt-legs div { display: grid; grid-template-columns: 14px 1fr 14px; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); font-size: 13px; font-weight: 700; text-align: center; }
+        .gdt-legs i { width: 10px; height: 10px; border-radius: 50%; }
+        .gdt-legs i.w { background: var(--green); }
+        .gdt-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .gdt-tabs button { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 10px; min-height: 36px; padding: 6px 14px; font: 700 13px var(--font-body); cursor: pointer; }
+        .gdt-tabs button[aria-pressed="true"] { background: var(--fc-ink); color: var(--fc-ink-text); border-color: transparent; }
+        .gdt-tabs button:focus-visible { outline: 3px solid var(--fc-primary); outline-offset: 2px; }
+        .gdt-scroll { overflow-x: auto; }
+        .gdt-visits { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+        .gdt-visits th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 0 8px 8px; border-bottom: 1px solid var(--border); }
+        .gdt-visits td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+        .gdt-visits .n { color: var(--text-muted); width: 28px; }
+        .gdt-visits .d { color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
+        .gdt-visits .p { font-weight: 800; text-align: right; width: 48px; }
+        .gdt-visits .r { color: var(--text-secondary); text-align: right; width: 48px; }
+        .gdt-visits .sep { border-left: 1px solid var(--border); }
+        .gdt-visits .is-bust { color: var(--red); }
+        .gdt-visits .is-ton { color: var(--fc-signal-text, #E0A800); }
+        .gdt-visits .is-out { color: var(--green); }
+        /* phone and tablet */
+        .gdt-m { display: flex; flex-direction: column; gap: 16px; }
+        .gdt-m h1 { margin: 6px 0 0; font: 800 28px/1.1 var(--font-display); font-stretch: 112%; }
+        .gdt-sub { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+        .gdt-mscore { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); }
+        .gdt-mscore div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 800; font-size: 15px; text-align: center; }
+        .gdt-mscore strong { font: 800 34px var(--font-display); font-variant-numeric: tabular-nums; }
+        .gdt-mscore small { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+        .gdt-m .gdt-board, .gdt-m .gdt-noheat { max-width: 380px; }
+        .gdt-m .gdt-visits .d { font-size: 11px; }
+        .gdt-mvals div { display: grid; grid-template-columns: 1fr 64px 64px; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+        .gdt-mvals span { color: var(--text-secondary); }
+        .gdt-mvals b { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+        @media (max-width: 1279px) and (min-width: 1024px) { .gdt-vs { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); gap: 14px; } }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <main class="st" id="gdt-root" aria-live="polite"></main>
+    </div>
+
+    <script src="heatmap.js?v=95"></script>
+    <script src="game-detail.js?v=95"></script>
+    <script>
+        // signed in only, like the other statistics pages
+        (function () {
+            var raw = typeof fcGetUser === 'function' ? fcGetUser() : sessionStorage.getItem('fc47_user');
+            if (!raw) { window.location.href = 'index.html'; return; }
+            window.loggedInUser = JSON.parse(raw);
+        })();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/fightclub-dart-tracker/sw.js')
+                .catch(() => {});
+        }
+    </script>
+</body>
+</html>

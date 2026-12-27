@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '93';
+    const VERSION = '95';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -49,7 +49,7 @@
         'training-calc': 'training', 'training-stats': 'training', 'training-plan': 'training',
         tournaments: 'turniere', 'tournament-create': 'turniere', 'tournament-view': 'turniere', 'tournament-summary': 'turniere',
         party: 'party', 'party-vault': 'party', 'party-golf': 'party', 'party-ships': 'party', 'party-meteor': 'party',
-        dashboard: 'statistik', 'player-profile': 'statistik',
+        dashboard: 'statistik', 'player-profile': 'statistik', 'game-detail': 'statistik',
         punkte: 'punkte', schedule: 'termine',
         fines: 'strafen', 'fines-detail': 'strafen',
         spieltag: 'spieltage', 'spieltag-detail': 'spieltage',

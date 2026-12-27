@@ -105,6 +105,7 @@
         root.className = 'st';
         root.addEventListener('click', onClick);
         root.addEventListener('submit', onSubmit);
+        root.addEventListener('change', e => { if (e.target.id === 'st-heat-pid') { heatPid = e.target.value; draw(); } });
         const cross = e => {
             const pt = e.target.closest && e.target.closest('.st-pt');
             const plot = pt && pt.closest('.st-plot');
@@ -125,6 +126,8 @@
             try { localStorage.setItem('fc47_statistik_period', period); } catch (x) {}
             draw();
         } else if (b.dataset.tab) { tab = b.dataset.tab; rankAll = false; draw(); }
+        else if (b.dataset.view) { view = b.dataset.view; try { localStorage.setItem('fc47_statistik_view', view); } catch (x) {} draw(); }
+        else if (b.dataset.kind) { heatKinds[b.dataset.kind] = !heatKinds[b.dataset.kind]; draw(); }
         else if (b.dataset.sort) {
             // phone chips pick a column, they don't flip it
             sortDir = sortKey === b.dataset.sort && !b.dataset.chip ? -sortDir : -1;
@@ -161,7 +164,116 @@
     }
     const byRank = (a, b) => (b.f.n > 0) - (a.f.n > 0) || b.f.quote - a.f.quote || (b.f.avg || 0) - (a.f.avg || 0);
 
+    // ── RANKING OR HEATMAP ──
+    // The heatmap shows where one player's darts landed, from the game details
+    // (game_details, sql/spieldetails.sql; heatmap.js draws it): every game
+    // played with Autodarts, filtered by period and kind of game.
+    let view = 'rank';
+    try { view = localStorage.getItem('fc47_statistik_view') === 'heat' ? 'heat' : 'rank'; } catch (e) {}
+    const viewSwitch = () => window.FcHeat ? `<span class="st-seg st-view" role="group" aria-label="Ansicht"><button type="button" data-view="rank" aria-pressed="${view === 'rank'}">Rangliste</button><button type="button" data-view="heat" aria-pressed="${view === 'heat'}">Heatmap</button></span>` : '';
+    let heatPid = null;
+    const heatKinds = { official: true, fun: true, bot: true };
+    let heatCache = { pid: null, rows: null };
+    async function loadHeat(pid) {
+        if (heatCache.pid === pid || typeof supa === 'undefined') return;
+        heatCache = { pid, rows: null };
+        try {
+            const { data, error } = await supa.from('game_details').select('created_at,kind,data')
+                .contains('player_ids', [String(pid)]).eq('has_darts', true)
+                .order('created_at', { ascending: false }).limit(400);
+            if (heatCache.pid !== pid) return;
+            heatCache.rows = error ? [] : (data || []);
+        } catch (e) { heatCache.rows = []; }
+        draw();
+    }
+    const dartPts = n => n === 'DB' ? 50 : n === 'SB' || n === 'S25' ? 25 : /^[SDT]\d+$/.test(n) ? +n.slice(1) * ({ S: 1, D: 2, T: 3 })[n[0]] : 0;
+    // darts thrown at a double: the rest before the dart was a double (or the bull)
+    function doubleTries(data, side, acc) {
+        if (data.mode === 'single') return;
+        const rest = {};
+        (data.visits || []).forEach(v => {
+            if (v[1] !== side) return;
+            let r = rest[v[0]] != null ? rest[v[0]] : (data.start || 501);
+            if (Array.isArray(v[4])) {
+                for (const d of v[4]) {
+                    const name = String(d[2] || '');
+                    if ((r > 1 && r <= 40 && r % 2 === 0) || r === 50) {
+                        const t = r === 50 ? 'DB' : 'D' + (r / 2);
+                        const a = acc[t] || (acc[t] = { h: 0, t: 0 });
+                        a.t++;
+                        if (name === t) a.h++;
+                    }
+                    r -= dartPts(name);
+                    if (r <= 1) break;
+                }
+            }
+            rest[v[0]] = v[3];
+        });
+    }
+    function heatView() {
+        const me = user() && user().player_id;
+        const list = P().slice().sort((a, b) => (b.isMember - a.isMember) || String(a.name).localeCompare(String(b.name), 'de'));
+        if (!heatPid || !list.some(p => String(p.id) === String(heatPid))) heatPid = String(me && list.some(p => String(p.id) === String(me)) ? me : (list[0] || {}).id || '');
+        const pl = list.find(p => String(p.id) === String(heatPid)) || null;
+        if (heatPid) loadHeat(heatPid);
+        const rows = heatCache.pid === heatPid ? heatCache.rows : null;
+        const from = fromDate(period);
+        const use = (rows || []).filter(r => heatKinds[r.kind] && (!from || new Date(r.created_at) >= from));
+        const pts = [], dbl = {};
+        let miss = 0, games = 0;
+        use.forEach(r => {
+            const side = ((r.data && r.data.pids) || []).indexOf(String(heatPid));
+            if (side < 0) return;
+            const p = FcHeat.points(r.data, side);
+            if (!p.length) return;
+            games++;
+            pts.push(...p);
+            miss += FcHeat.missing(r.data, side);
+            doubleTries(r.data, side, dbl);
+        });
+        const nm = pl ? pl.name : '';
+        const kinds = [['official', 'Offizielle'], ['fun', 'Spaßspiele'], ['bot', 'Training (Bot)']];
+        const filter = `<section class="st-hfilter" aria-label="Auswahl">
+                <div class="st-hf"><label for="st-heat-pid">Spieler</label><span class="st-hpick">${pl ? avatar(pl, 30) : ''}<select id="st-heat-pid">${list.map(p => `<option value="${esc(p.id)}"${String(p.id) === String(heatPid) ? ' selected' : ''}>${esc(p.name)}${p.isMember ? '' : ' (Gast)'}</option>`).join('')}</select></span></div>
+                <div class="st-hf"><span class="st-hl">Zeitraum</span>${seg()}</div>
+                <div class="st-hf"><span class="st-hl">Spiele</span><span class="fh-chips" role="group" aria-label="Spielarten">${kinds.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${!!heatKinds[k]}">${l}</button>`).join('')}</span></div>
+            </section>`;
+        const head = `<header class="st-head">
+                <div class="st-head-text"><h1>Statistik</h1><p>Wohin die Darts gehen, aus allen Partien mit Autodarts</p></div>
+                <div class="st-head-actions">${viewSwitch()}</div>
+            </header>`;
+        let body;
+        if (rows === null) body = '<p class="st-empty">Lade Würfe…</p>';
+        else if (!pts.length) body = `<section class="st-card"><p class="st-empty">${esc(nm)} hat ${periodText()} noch keine Partie mit Autodarts in diesen Spielarten. Ab jetzt entsteht bei jeder Partie mit Autodarts eine Heatmap.</p></section>`;
+        else {
+            const up = pts.filter(d => [20, 1, 5].includes(d.n)), n20 = up.filter(d => d.n === 20).length, n1 = up.filter(d => d.n === 1).length, n5 = up.filter(d => d.n === 5).length;
+            const share = (a) => up.length ? Math.round(a * 100 / up.length) + ' %' : '–';
+            const top = FcHeat.top(pts, 6), max = top.length ? top[0][1] : 1;
+            const dl = Object.entries(dbl).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
+            body = `<div class="st-hgrid">
+                <section class="st-card st-hboard" aria-labelledby="st-heat-h">
+                    <div class="st-card-head"><h2 id="st-heat-h">${esc(nm)}, ${periodText()}</h2><span>${games} ${games === 1 ? 'Partie' : 'Partien'}, ${pts.length.toLocaleString('de-DE')} Darts</span></div>
+                    <div id="st-heat-board" class="st-heat-board"></div>
+                    ${FcHeat.legend(pts.length, miss)}
+                </section>
+                <div class="st-main">
+                    <section class="st-card" aria-labelledby="st-up-h"><div class="st-card-head"><h2 id="st-up-h" class="st-h3">Oben am Board</h2><span>${up.length} Darts in 20, 1 und 5</span></div>
+                        <div class="st-hsplit"><div><b>${share(n1)}</b><small>links in die 1</small></div><div class="is-mid"><b>${share(n20)}</b><small>in die 20</small></div><div><b>${share(n5)}</b><small>rechts in die 5</small></div></div>
+                        ${up.length && n1 !== n5 ? `<p class="st-note">Daneben gehen die Würfe auf die 20 eher nach ${n1 > n5 ? 'links' : 'rechts'}.</p>` : ''}</section>
+                    <section class="st-card" aria-labelledby="st-top-h"><div class="st-card-head"><h2 id="st-top-h" class="st-h3">Häufigste Felder</h2><span>Anzahl Darts</span></div>
+                        <div class="st-hbars">${top.map(([n, c]) => `<div><b>${esc(n)}</b><span class="st-bar"><i style="width:${c / max * 100}%"></i></span><span>${c}</span></div>`).join('')}</div></section>
+                    <section class="st-card" aria-labelledby="st-dbl-h"><div class="st-card-head"><h2 id="st-dbl-h" class="st-h3">Doppel beim Checkout</h2><span>Treffer / Versuche</span></div>
+                        ${dl.length ? `<div class="st-hbars">${dl.map(([n, a]) => `<div><b>${n === 'DB' ? 'Bull' : esc(n)}</b><span class="st-bar"><i style="width:${a.t ? a.h / a.t * 100 : 0}%"></i></span><span>${a.h}/${a.t}</span></div>`).join('')}</div>` : '<p class="st-empty">Noch keine Würfe auf ein Doppel.</p>'}</section>
+                </div>
+            </div>`;
+        }
+        ensure().innerHTML = head + filter + body;
+        const el = root.querySelector('#st-heat-board');
+        if (el) FcHeat.mount(el, pts, { label: `Heatmap von ${nm}: ${pts.length} Darts` });
+    }
+
     function ranking() {
+        if (view === 'heat' && window.FcHeat) { FcHeat.css(); heatView(); return; }
         const all = inPeriod(H());
         const members = P().filter(p => p.isMember), guests = P().filter(p => !p.isMember);
         const list = tab === 'guests' ? guests : members;
@@ -280,7 +392,7 @@
         const add = adding ? `<form class="st-add" autocomplete="off"><label for="st-new-name">Name des neuen Spielers</label><input id="st-new-name" class="st-input" placeholder="Nickname" maxlength="40"><button type="submit" class="st-btn st-btn--solid">Hinzufügen</button><button type="button" class="st-btn st-btn--ghost" data-act="add">Abbrechen</button></form>` : '';
         ensure().innerHTML = `<header class="st-head">
                 <div class="st-head-text"><h1>Statistik</h1><p>${members.length} Mitglieder, ${games} ${games === 1 ? 'Spiel' : 'Spiele'} ${periodText()}</p></div>
-                <div class="st-head-actions">${seg()}<button type="button" class="st-btn st-btn--solid st-add-btn" data-act="add" aria-expanded="${adding}" aria-label="Spieler hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Spieler hinzufügen</span></button></div>
+                <div class="st-head-actions">${viewSwitch()}${seg()}<button type="button" class="st-btn st-btn--solid st-add-btn" data-act="add" aria-expanded="${adding}" aria-label="Spieler hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Spieler hinzufügen</span></button></div>
             </header>
             ${add}
             <section class="st-tiles" aria-label="Spitzenwerte ${periodText()}">${tiles}</section>
@@ -297,6 +409,20 @@
     let allGames = false;
     let extra = { pid: null, attended: null, total: 0 };
     const current = () => { const id = new URLSearchParams(location.search).get('id'); return P().find(p => String(p.id) === String(id)) || null; };
+
+    // which games have game details (sql/spieldetails.sql): game_history id → has a heatmap
+    let det = { pid: null, map: new Map() };
+    async function loadDetails(pl) {
+        if (det.pid === pl.id || typeof supa === 'undefined') return;
+        det = { pid: pl.id, map: new Map() };
+        try {
+            const { data, error } = await supa.from('game_details').select('id,history_ids,has_darts').contains('player_ids', [String(pl.id)]);
+            if (error) return;
+            (data || []).forEach(d => (d.history_ids || []).forEach(h => det.map.set(String(h), !!d.has_darts)));
+        } catch (e) { return; }
+        draw();
+    }
+    const AD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>';
 
     async function loadAttendance(pl) {
         if (extra.pid === pl.id || typeof supa === 'undefined') return;
@@ -413,6 +539,7 @@
         const pl = current();
         if (!pl) return;
         loadAttendance(pl);
+        loadDetails(pl);
         const allMine = H().filter(h => String(h.player_id) === String(pl.id));
         const rows = inPeriod(allMine);
         const f = figures(rows);
@@ -459,9 +586,9 @@
         const shown = allGames ? list : list.slice(0, 10);
         const admin = isAdmin();
         const games = list.length ? `<div class="st-scroll"><table class="st-table st-table--games">
-            <thead><tr><th scope="col">Datum</th><th scope="col">Gegner</th><th scope="col">Ergebnis</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Ø</th><th scope="col" class="num">First 9</th><th scope="col" class="num">180er</th><th scope="col" class="num">Finish</th>${admin ? '<th scope="col"><span class="st-sr">Löschen</span></th>' : ''}</tr></thead>
-            <tbody>${shown.map(h => `<tr>
-                <td class="st-mute">${dayDe(h.created_at)}</td>
+            <thead><tr><th scope="col">Datum</th><th scope="col">Gegner</th><th scope="col">Ergebnis</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Ø</th><th scope="col" class="num">First 9</th><th scope="col" class="num">180er</th><th scope="col" class="num">Finish</th><th scope="col" class="st-ad-h">Autodarts</th>${admin ? '<th scope="col"><span class="st-sr">Löschen</span></th>' : ''}</tr></thead>
+            <tbody>${shown.map(h => `<tr class="st-row-link" data-href="game-detail.html?h=${encodeURIComponent(h.id)}&p=${encodeURIComponent(pl.id)}">
+                <td class="st-mute"><a class="st-glink" href="game-detail.html?h=${encodeURIComponent(h.id)}&p=${encodeURIComponent(pl.id)}" aria-label="Spieldetails gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)}">${dayDe(h.created_at)}</a></td>
                 <td><a class="st-who" href="${byName(h.opponent_name) ? `player-profile.html?id=${esc(byName(h.opponent_name).id)}` : '#'}">${avatar(byName(h.opponent_name) || { name: h.opponent_name }, 28)}<span>${esc(h.opponent_name || '?')}</span></a></td>
                 <td>${h.is_win ? '<span class="st-chip st-chip--win">Sieg</span>' : '<span class="st-chip st-chip--lose">Niederlage</span>'}</td>
                 <td class="num"><b>${h.legs_won ?? '–'} : ${h.legs_lost ?? '–'}</b></td>
@@ -469,6 +596,7 @@
                 <td class="num">${h.first9_avg != null ? de(h.first9_avg) : '–'}</td>
                 <td class="num">${h.one_eighties || '–'}</td>
                 <td class="num">${h.highest_finish || '–'}</td>
+                <td class="st-ad">${det.map.get(String(h.id)) ? `<span class="st-adi" title="Mit Autodarts gespielt: Heatmap vorhanden">${AD_ICON}<span class="st-sr">Heatmap vorhanden</span></span>` : '<span class="st-mute">–</span>'}</td>
                 ${admin ? `<td class="num"><button type="button" class="st-x" data-act="del-game" data-id="${esc(h.id)}" data-pid="${esc(pl.id)}" aria-label="Spiel gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td>` : ''}
             </tr>`).join('')}</tbody></table></div>`
             : `<p class="st-empty">Keine Spiele ${periodText()}.</p>`;
@@ -476,7 +604,7 @@
         // phone: the games as a list
         const gamesPhone = list.length ? `<ul class="st-glist">${shown.map(h => {
             const o = byName(h.opponent_name) || { name: h.opponent_name || '?' };
-            return `<li><span class="st-gdot ${h.is_win ? 'is-w' : 'is-l'}" aria-label="${h.is_win ? 'Sieg' : 'Niederlage'}"></span>${avatar(o, 30)}<span class="st-gname"><b>gegen ${esc(o.name)}</b><small>${dayDe(h.created_at)}${h.one_eighties ? `, ${h.one_eighties}× 180` : ''}${h.highest_finish ? `, Finish ${h.highest_finish}` : ''}</small></span><span class="st-gval"><b>${h.legs_won ?? '–'} : ${h.legs_lost ?? '–'}</b><small>Ø ${de(h.avg_game || 0)}</small></span>${admin ? `<button type="button" class="st-x" data-act="del-game" data-id="${esc(h.id)}" data-pid="${esc(pl.id)}" aria-label="Spiel gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}</li>`;
+            return `<li class="st-row-link" data-href="game-detail.html?h=${encodeURIComponent(h.id)}&p=${encodeURIComponent(pl.id)}"><span class="st-gdot ${h.is_win ? 'is-w' : 'is-l'}" aria-label="${h.is_win ? 'Sieg' : 'Niederlage'}"></span>${avatar(o, 30)}<span class="st-gname"><b><a class="st-glink" href="game-detail.html?h=${encodeURIComponent(h.id)}&p=${encodeURIComponent(pl.id)}">gegen ${esc(o.name)}</a>${det.map.get(String(h.id)) ? ` <span class="st-adi" title="Heatmap vorhanden">${AD_ICON}<span class="st-sr">Heatmap vorhanden</span></span>` : ''}</b><small>${dayDe(h.created_at)}${h.one_eighties ? `, ${h.one_eighties}× 180` : ''}${h.highest_finish ? `, Finish ${h.highest_finish}` : ''}</small></span><span class="st-gval"><b>${h.legs_won ?? '–'} : ${h.legs_lost ?? '–'}</b><small>Ø ${de(h.avg_game || 0)}</small></span>${admin ? `<button type="button" class="st-x" data-act="del-game" data-id="${esc(h.id)}" data-pid="${esc(pl.id)}" aria-label="Spiel gegen ${esc(h.opponent_name)} vom ${dayDe(h.created_at)} löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}</li>`;
         }).join('')}</ul>` : '';
 
         // record against every opponent

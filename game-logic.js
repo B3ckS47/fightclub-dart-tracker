@@ -30,6 +30,8 @@ async function startGameFromTournament() {
     gameState.scores        = [startVal, startVal];
     gameState.history       = [[], []];
     gameState.legScore      = [0, 0];
+    gameState.visitLog      = [];   // every visit of the match, for the game details (saveGameDetails)
+    gameState.legWinners    = [];
     gameState.targetLegs    = legTarget;
     gameState.legStarter    = 0;
     gameState.currentIdx    = 0;
@@ -239,6 +241,13 @@ async function deleteSavedMatchRows() {
     _savedMatchRows = [];
     for (const r of rows) {
         await r.done;
+        if (r.table === 'game_details') {
+            for (const id of r.ids) {
+                const { error } = await supa.rpc('game_details_delete', { p_token: window.fcToken(), p_id: id });
+                if (error) console.error('Undo: could not remove the game details:', error.message);
+            }
+            continue;
+        }
         if (r.ids.length > 0) {
             const { error } = await fcDb.from(r.table).delete().in('id', r.ids);
             if (error) console.error('Undo: could not remove saved match rows:', error.message);
@@ -285,6 +294,72 @@ function saveBotTrainingResult(winnerTeamIdx) {
             if (error) throw error;
             saved.ids = (data || []).map(r => r.id);
         } catch (e) { console.error('Bot training save error:', e); }
+    })();
+    _savedMatchRows.push(saved);
+}
+
+// Every visit of a finished match with the darts' positions from Autodarts,
+// one row in game_details (sql/spieldetails.sql): the heatmaps and the game
+// details page read it. Singles only, not online (each device only knows its
+// own darts). Waits for the game_history / training_results rows so the
+// details can point at them. Without the table nothing happens.
+function gameDetailsData(winnerTeamIdx) {
+    const r1 = n => Math.round(n * 1000) / 1000;
+    const st = i => {
+        const s = gameState.stats[i] || {};
+        return {
+            avg:   s.dartsThrown > 0 ? +(s.totalPoints / (s.dartsThrown / 3)).toFixed(2) : 0,
+            f9:    s.first9Darts > 0 ? +(s.first9Points / (s.first9Darts / 3)).toFixed(2) : null,
+            coTry: s.checkoutChances || 0,
+            coHit: (gameState.visitLog || []).filter(v => v.s === i && v.r === 0).length,
+            hf:    s.highFinish || 0,
+            t100:  (s.scores100 || 0) + (s.scores140 || 0) + (s.oneEighties || 0),
+            t180:  s.oneEighties || 0,
+            darts: s.dartsThrown || 0
+        };
+    };
+    const pid = n => { const p = (typeof players !== 'undefined' ? players : []).find(x => x.name === n); return p ? String(p.id) : null; };
+    const pids = [0, 1].map(i => gameState.opponentType === 'bot' && i === 1 ? null
+        : gameState.opponentType === 'bot' && i === 0 && gameState.botPlayerId ? String(gameState.botPlayerId)
+        : pid(gameState.pNames[i]));
+    const visits = (gameState.visitLog || []).map(v => [v.l, v.s, v.p, v.r,
+        Array.isArray(v.d) ? v.d.map(d => [typeof d.x === 'number' ? r1(d.x) : null, typeof d.y === 'number' ? r1(d.y) : null, d.name || '']) : null]);
+    const hasDarts = visits.some(v => v[4] && v[4].some(d => d[0] !== null && d[1] !== null));
+    return {
+        pids, hasDarts,
+        data: {
+            v: 1, start: gameState.startScore, mode: gameState.mode, legsTarget: gameState.targetLegs,
+            names: gameState.pNames.slice(), pids, winner: winnerTeamIdx,
+            legs: gameState.legScore.slice(), legWinners: (gameState.legWinners || []).slice(),
+            stats: [st(0), st(1)],
+            // [leg, side, points or 'B', rest after, darts [x, y, field] (x right, y up, 1 = outer edge of the double ring) or null]
+            visits
+        }
+    };
+}
+
+function saveGameDetails(winnerTeamIdx) {
+    if (gameState.gameType !== 'singles' || gameState.opponentType === 'online') return;
+    if (!(gameState.visitLog || []).length || !window.fcToken) return;
+    const kind = gameState.opponentType === 'bot' ? 'bot' : gameState.isOfficial ? 'official' : 'fun';
+    const { pids, hasDarts, data } = gameDetailsData(winnerTeamIdx);
+    const before = _savedMatchRows.slice(); // the rows of this match saved just now
+    const saved = { table: 'game_details', ids: [], done: null };
+    saved.done = (async () => {
+        try {
+            await Promise.all(before.map(r => r.done));
+            const row = {
+                kind, has_darts: hasDarts, data,
+                player_ids: pids.filter(Boolean),
+                history_ids: [].concat(...before.filter(r => r.table === 'game_history').map(r => r.ids.map(String))),
+                training_id: (before.find(r => r.table === 'training_results' && r.ids.length) || { ids: [null] }).ids[0]
+            };
+            const { data: id, error } = await supa.rpc('game_details_save', { p_token: window.fcToken(), p_row: row });
+            if (error) throw error;
+            if (id != null) saved.ids = [id];
+            window.fcLastGameDetails = { id, row };
+            window.dispatchEvent(new CustomEvent('fc-game-details', { detail: { id } }));
+        } catch (e) { console.warn('Spieldetails nicht gespeichert (sql/spieldetails.sql ausgeführt?):', e && e.message ? e.message : e); }
     })();
     _savedMatchRows.push(saved);
 }
@@ -489,6 +564,8 @@ async function startGame() {
     gameState.scores        = [startVal, startVal];
     gameState.history       = [[], []];
     gameState.legScore      = [0, 0];
+    gameState.visitLog      = [];   // every visit of the match, for the game details (saveGameDetails)
+    gameState.legWinners    = [];
     gameState.targetLegs    = legTarget;
     gameState.legStarter    = 0;
     gameState.currentIdx    = 0;
@@ -766,6 +843,19 @@ async function submitTurn(rawPts) {
         pStats.dartsToClose += 3;
     }
 
+    // Every visit for the game details: leg, side, points (B = bust), rest after
+    // it and, from Autodarts, the darts with their position on the board.
+    // Part of gameState, so undo takes it back with everything else.
+    const visitDarts = window._fcVisitDarts || null;
+    window._fcVisitDarts = null;
+    (gameState.visitLog = gameState.visitLog || []).push({
+        l: gameState.legScore[0] + gameState.legScore[1] + 1,
+        s: teamIdx,
+        p: isBust ? 'B' : pts,
+        r: isBust ? gameState.scores[teamIdx] : newScore,
+        d: visitDarts
+    });
+
     if (newScore === 0) {
         // Track finish score for the WINNER
         if (pts > pStats.highFinish) pStats.highFinish = pts;
@@ -780,6 +870,7 @@ async function submitTurn(rawPts) {
         // Per-leg averages for both sides, then reset the per-leg counters
         closeLegStats(teamIdx, statsIdx);
 
+        (gameState.legWinners = gameState.legWinners || []).push(teamIdx);
         gameState.legScore[teamIdx]++;
         gameState.scores[teamIdx] = 0;
         if (typeof refreshDisplay === "function") refreshDisplay();
@@ -789,6 +880,7 @@ async function submitTurn(rawPts) {
                 await saveOfficialMatch();
             }
             if (gameState.opponentType === 'bot') saveBotTrainingResult(teamIdx);
+            saveGameDetails(teamIdx);
             showMatchModal(gameState.pNames[teamIdx]);
         } else {
             showLegModal(gameState.pNames[teamIdx]);
@@ -841,8 +933,8 @@ async function submitTurn(rawPts) {
         }
     }
 
-    // Cap history to last 20 entries — only last 4 are displayed anyway
-    if (gameState.history[teamIdx].length > 20) gameState.history[teamIdx].shift();
+    // The whole leg stays in the history: the desktop table works out each
+    // rest from it and the averages count its visits, so nothing is dropped.
 
     if (gameState.gameType === 'doubles') {
         gameState.teamPlayerIdx[teamIdx] = (playerWithinTeam + 1) % 2;
@@ -1024,6 +1116,8 @@ function showMatchModal(winnerName) {
         </table>`;
 
     document.getElementById('match-modal-overlay').style.display = 'flex';
+    // with Autodarts: the heatmap of this match next to the stats (heatmap.js)
+    if (window.FcHeat) { try { FcHeat.matchModal(); } catch (e) { console.error('Heatmap:', e); } }
 }
 
 async function dismissMatchModal() {
@@ -1153,6 +1247,7 @@ async function selectAusbullenWinner(teamIdx) {
     const ausbullenStatsIdx = statsIdxOf(teamIdx);
     gameState.stats[ausbullenStatsIdx].dartsPerLeg.push(gameState.stats[ausbullenStatsIdx].dartsThrown);
     closeLegStats(teamIdx, ausbullenStatsIdx); // per-leg averages + fresh per-leg counters for the next leg
+    (gameState.legWinners = gameState.legWinners || []).push(teamIdx);
     gameState.legScore[teamIdx]++;
 
     if (gameState.legScore[teamIdx] >= gameState.targetLegs) {
@@ -1164,6 +1259,7 @@ async function selectAusbullenWinner(teamIdx) {
         // here defensively in case that gating ever changes; don't "fix" by
         // removing it if it looks dead.
         if (gameState.opponentType === 'bot') saveBotTrainingResult(teamIdx);
+        saveGameDetails(teamIdx);
         showMatchModal(gameState.pNames[teamIdx]);
     } else {
         showLegModal(gameState.pNames[teamIdx] + ' (Ausbullen)');

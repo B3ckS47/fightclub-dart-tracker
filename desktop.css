@@ -2482,3 +2482,14 @@ html.fc-tc #tourn-create-wrapper { display: block !important; }
 .tc-aside .tourn-error { margin: 0; }
 .tc button:focus-visible, .tc select:focus-visible { outline: 3px solid var(--fc-primary); outline-offset: 2px; }
 }
+
+/* ── Spieldetails: Partien in „Letzte Spiele" anklickbar (statistik-desktop.js) ── */
+.st-row-link { cursor: pointer; }
+.st-table--games tbody tr.st-row-link:hover td { background: var(--bg-hover); }
+.st-glink { color: inherit; text-decoration: none; }
+.st-glink:hover, .st-glink:focus-visible { text-decoration: underline; }
+.st-ad, .st-ad-h { text-align: center !important; }
+.st-adi { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--fc-primary-soft); color: var(--fc-primary-text); vertical-align: middle; }
+.st-adi svg { width: 16px; height: 16px; }
+.st-glist .st-adi { width: 20px; height: 20px; border-radius: 6px; }
+.st-glist .st-adi svg { width: 13px; height: 13px; }
