@@ -18,6 +18,7 @@
 
     let playerOf = new Map();
     let loadedFor = null;
+    let det = new Map(), detFor = null;   // saved game details per match (FcTn.details)
 
     const P = () => (typeof parts !== 'undefined' ? parts : []);
     const M = () => (typeof ms !== 'undefined' ? ms : []);
@@ -30,7 +31,10 @@
             el = document.createElement('div');
             el.className = 'tn tn-sum';
             el.addEventListener('click', e => {
-                if (e.target.closest('[data-act="delete"]') && typeof removeTournament === 'function') removeTournament();
+                if (e.target.closest('[data-act="delete"]') && typeof removeTournament === 'function') { removeTournament(); return; }
+                // a game with saved details opens them (the whole row is the link)
+                const row = e.target.closest('[data-href]');
+                if (row && !e.target.closest('a')) location.href = row.dataset.href;
             });
             document.querySelector('.app-wrapper').appendChild(el);
         }
@@ -149,13 +153,15 @@
         const gameRow = (m, no) => {
             const g = link.get(m.id);
             const loser = m.loser_id || (m.p1_id === m.winner_id ? m.p2_id : m.p1_id);
-            return `<tr class="${m.bracket === 'final' ? 'is-final' : ''}">
+            const d = det.get(String(m.id));
+            const href = d ? FcTn.detailHref(d, (pt(m.winner_id) || {}).player_id, t.id) : '';
+            return `<tr class="${[m.bracket === 'final' ? 'is-final' : '', d ? 'st-row-link' : ''].filter(Boolean).join(' ')}"${d ? ` data-href="${esc(href)}"` : ''}>
                 <td class="tn-pl">${no}</td>
                 <td>${side(m, m.winner_id, true)}</td>
                 ${hasLegs ? `<td class="tn-score">${g && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : '–'}</td>` : '<td class="tn-mute tn-score">schlägt</td>'}
                 <td>${side(m, loser, false)}</td>
                 ${hasLegs ? `<td class="tn-avg">${g && g.w ? fmt(g.w.avg_game) : '–'}</td><td class="tn-avg">${g && g.l ? fmt(g.l.avg_game) : '–'}</td>` : ''}
-                <td style="text-align:right">${tag(m)}</td>
+                <td style="text-align:right"><span class="tn-gd">${tag(m)}${d ? `<a class="tn-gd-link" href="${esc(href)}" title="Spieldetails${d.darts ? ' mit Heatmap' : ''}" aria-label="Spieldetails ansehen">${d.darts ? `<span class="st-adi">${FcTn.AD_ICON}</span>` : 'Details'}</a>` : ''}</span></td>
             </tr>`;
         };
         const byeRow = m => `<tr class="is-bye"><td></td><td colspan="${hasLegs ? 6 : 4}"><span class="tn-who">${face(pt(m.p1_id), 'tn-av--sm')}<span>${esc(typeof pName === 'function' ? pName(m.p1_id) : '')}</span><span class="tn-mute">hat ein Freilos</span></span></td></tr>`;
@@ -177,7 +183,9 @@
             const gl = (m, no) => {
                 const g = link.get(m.id) || {};
                 const loser = m.loser_id || (m.p1_id === m.winner_id ? m.p2_id : m.p1_id);
-                return `<li class="tn-gl${m.bracket === 'final' ? ' is-final' : ''}"><span class="tn-pl">${no}</span>${pside(m, m.winner_id, true, g.w)}<b class="tn-gl-score">${hasLegs && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : '<span class="tn-mute">schlägt</span>'}</b>${pside(m, loser, false, g.l)}</li>`;
+                const d = det.get(String(m.id));
+                const href = d ? FcTn.detailHref(d, (pt(m.winner_id) || {}).player_id, t.id) : '';
+                return `<li class="tn-gl${m.bracket === 'final' ? ' is-final' : ''}${d ? ' tn-gl--link' : ''}"${d ? ` data-href="${esc(href)}"` : ''}><span class="tn-pl">${no}</span>${pside(m, m.winner_id, true, g.w)}<b class="tn-gl-score">${hasLegs && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : '<span class="tn-mute">schlägt</span>'}${d ? `<a class="tn-gl-det" href="${esc(href)}">${d.darts ? `<span class="st-adi">${FcTn.AD_ICON}</span>` : ''}Details</a>` : ''}</b>${pside(m, loser, false, g.l)}</li>`;
             };
             const glBye = m => `<li class="tn-gl is-bye"><span class="tn-pl"></span><span class="tn-who">${face(pt(m.p1_id), 'tn-av--sm')}<span><b>${esc(typeof pName === 'function' ? pName(m.p1_id) : '')}</b> <span class="tn-mute">hat ein Freilos</span></span></span></li>`;
             let items;
@@ -219,6 +227,12 @@
             <div class="tn-main">${podium}${highlights}${games}</div>
             <aside class="tn-side">${record}${actions}</aside>
         </div>`;
+        // the saved game details of the played matches (links above)
+        const key = t.game_type === 'doubles' ? '' : played.map(m => m.id).join(',');
+        if (key && key !== detFor && typeof supa !== 'undefined') {
+            detFor = key;
+            FcTn.details(supa, played.map(m => m.id)).then(found => { det = found; if (found.size) draw(); });
+        }
     }
 
     async function loadExtra() {

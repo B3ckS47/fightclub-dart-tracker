@@ -2493,3 +2493,14 @@ html.fc-tc #tourn-create-wrapper { display: block !important; }
 .st-adi svg { width: 16px; height: 16px; }
 .st-glist .st-adi { width: 20px; height: 20px; border-radius: 6px; }
 .st-glist .st-adi svg { width: 13px; height: 13px; }
+
+/* Tournament: links to the saved game details (tournament-summary / -view, v96) */
+.tn-gd { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tn-gd-link { display: inline-flex; align-items: center; color: var(--fc-primary-text); font-size: 13px; font-weight: 600; text-decoration: none; }
+.tn-gd-link:hover, .tn-gd-link:focus-visible { text-decoration: underline; }
+.tn-table--games tbody tr.st-row-link:hover td { background: var(--bg-hover); }
+.tn-feed li[data-href] { cursor: pointer; }
+.tn-bm--link { cursor: pointer; }
+.tn-bm--link:hover { border-color: var(--fc-primary); }
+.tn-bm-det { position: absolute; top: -11px; right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 11px; font-weight: 700; }
+.tn-bm-det svg { width: 12px; height: 12px; }

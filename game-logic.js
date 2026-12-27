@@ -332,6 +332,8 @@ function gameDetailsData(winnerTeamIdx) {
             names: gameState.pNames.slice(), pids, winner: winnerTeamIdx,
             legs: gameState.legScore.slice(), legWinners: (gameState.legWinners || []).slice(),
             stats: [st(0), st(1)],
+            // the tournament match this game was (tournament-logic.js), for the links from the tournament pages
+            ...(typeof _tournMatchId !== 'undefined' && _tournMatchId ? { tm: String(_tournMatchId) } : {}),
             // [leg, side, points or 'B', rest after, darts [x, y, field] (x right, y up, 1 = outer edge of the double ring) or null]
             visits
         }

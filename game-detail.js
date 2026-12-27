@@ -19,6 +19,7 @@ var players = [];   // for FcHeat.avatar()
     const BOGEY = new Set([169, 168, 166, 165, 163, 162, 159]);
 
     let row = null, hist = null, leg = 0, phoneSide = 0, verlaufLeg = 1;
+    let tourn = null;   // opened from a tournament page (?t=): the way back goes there
     const root = document.getElementById('gdt-root');
 
     // ── values of one side, for all legs or one ──
@@ -50,6 +51,10 @@ var players = [];   // for FcHeat.avatar()
     const dayText = iso => new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: '2-digit' });
     const shortName = n => String(n || '').replace(/^🤖\s*/, '');
     function backLink() {
+        if (q.get('t')) {
+            const href = `${q.get('tv') ? 'tournament-view' : 'tournament-summary'}.html?id=${encodeURIComponent(q.get('t'))}`;
+            return `<a class="fc-crumb" href="${href}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${tourn ? esc(tourn.name) : 'Turnier'}</span></a>`;
+        }
         const pid = q.get('p');
         const p = pid && players.find(x => String(x.id) === String(pid));
         const href = p ? `player-profile.html?id=${encodeURIComponent(p.id)}` : 'dashboard.html';
@@ -130,7 +135,7 @@ var players = [];   // for FcHeat.avatar()
         const d = row.data;
         const lw = d.legWinners || [];
         root.innerHTML = `<header class="st-head">
-                <div class="st-head-text">${backLink()}<h1>${esc(shortName(d.names[0]))} gegen ${esc(shortName(d.names[1]))}</h1><p>${dayText(row.created_at)}, ${d.start} ${d.mode === 'single' ? 'Single Out' : 'Double Out'}, First to ${d.legsTarget} ${d.legsTarget === 1 ? 'Leg' : 'Legs'}, ${kindText(row.kind)}${row.has_darts ? ', mit Autodarts' : ''}</p></div>
+                <div class="st-head-text">${backLink()}<h1>${esc(shortName(d.names[0]))} gegen ${esc(shortName(d.names[1]))}</h1><p>${dayText(row.created_at)}, ${d.start} ${d.mode === 'single' ? 'Single Out' : 'Double Out'}, First to ${d.legsTarget} ${d.legsTarget === 1 ? 'Leg' : 'Legs'}, ${d.tm ? (row.kind === "fun" ? "Spiel im Spaßturnier" : "Turnierspiel") : kindText(row.kind)}${row.has_darts ? ', mit Autodarts' : ''}</p></div>
                 <div class="st-head-actions">${lw.length > 1 ? '<span class="st-mute st-small">Werte und Heatmaps für</span>' : ''}${legChips()}</div>
             </header>
             <div class="gdt-vs">
@@ -149,7 +154,7 @@ var players = [];   // for FcHeat.avatar()
         const a = values(d, 0, leg), b = values(d, 1, leg);
         const sides = [0, 1];
         root.innerHTML = `<div class="gdt-m">
-            <div>${backLink()}<h1>${esc(shortName(d.names[0]))} gegen ${esc(shortName(d.names[1]))}</h1><p class="gdt-sub">${dayText(row.created_at)}, ${d.start} ${d.mode === 'single' ? 'Single Out' : 'Double Out'}, ${kindText(row.kind)}${row.has_darts ? ', mit Autodarts' : ''}</p></div>
+            <div>${backLink()}<h1>${esc(shortName(d.names[0]))} gegen ${esc(shortName(d.names[1]))}</h1><p class="gdt-sub">${dayText(row.created_at)}, ${d.start} ${d.mode === 'single' ? 'Single Out' : 'Double Out'}, ${d.tm ? (row.kind === "fun" ? "Spiel im Spaßturnier" : "Turnierspiel") : kindText(row.kind)}${row.has_darts ? ', mit Autodarts' : ''}</p></div>
             <div class="gdt-mscore">${sides.map(i => `<div>${FcHeat.avatar(d.names[i], 48)}<span>${esc(shortName(d.names[i]))}</span><small>Ø ${de(values(d, i, 0).avg)}</small></div>`).join(`<strong>${(d.legs || [0, 0])[0]} : ${(d.legs || [0, 0])[1]}</strong>`)}</div>
             <section class="st-card" aria-labelledby="gdt-h-h">
                 <div class="st-card-head"><h2 id="gdt-h-h">Heatmap</h2></div>
@@ -190,12 +195,14 @@ var players = [];   // for FcHeat.avatar()
         root.innerHTML = '<p class="st-empty">Lade Spieldetails…</p>';
         const id = q.get('id'), h = q.get('h');
         try {
-            const [{ data: pl }, res] = await Promise.all([
+            const [{ data: pl }, res, tr] = await Promise.all([
                 supa.from('players').select('id,name,avatar_url'),
                 id ? supa.from('game_details').select('*').eq('id', id).maybeSingle()
                    : h ? supa.from('game_details').select('*').contains('history_ids', [String(h)]).limit(1).maybeSingle()
-                       : Promise.resolve({ data: null })
+                       : Promise.resolve({ data: null }),
+                q.get('t') ? supa.from('tournaments').select('id,name').eq('id', q.get('t')).maybeSingle() : Promise.resolve({ data: null })
             ]);
+            tourn = tr && tr.data ? tr.data : null;
             players = pl || [];
             row = res && !res.error ? res.data : null;
             if (!row && h) {

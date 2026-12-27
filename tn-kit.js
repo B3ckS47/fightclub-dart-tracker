@@ -43,5 +43,25 @@ window.FcTn = (function () {
         return `<span class="tn-pair" style="--s:${SIZE[cls] || 28}px" title="${esc(clean(name))}">${one(a, pa, cls)}${one(b, pb, cls)}</span>`;
     }
 
-    return { esc, initials, load, player, face, isTeam };
+    // ── saved game details (game-detail.html) of tournament matches ──
+    // game_details.data.tm is the tournament match (game-logic.js, since v96).
+    // Resolves to a Map: match id -> { id, darts }; empty when nothing is saved.
+    async function details(supa, matchIds) {
+        const out = new Map();
+        const ids = (matchIds || []).map(String);
+        if (!ids.length) return out;
+        try {
+            const { data, error } = await supa.from('game_details').select('id, has_darts, data->>tm').in('data->>tm', ids);
+            if (error) throw error;
+            (data || []).forEach(r => { if (r.tm && !out.has(r.tm)) out.set(r.tm, { id: r.id, darts: !!r.has_darts }); });
+        } catch (e) { /* no game details (yet) */ }
+        return out;
+    }
+    // link to the game details, the winner on the left, back to the tournament page
+    const detailHref = (d, winnerPlayerId, tournId, fromView) => `game-detail.html?id=${encodeURIComponent(d.id)}`
+        + (winnerPlayerId != null ? `&p=${encodeURIComponent(winnerPlayerId)}` : '')
+        + `&t=${encodeURIComponent(tournId)}${fromView ? '&tv=1' : ''}`;
+    const AD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>';
+
+    return { esc, initials, load, player, face, isTeam, details, detailHref, AD_ICON };
 })();

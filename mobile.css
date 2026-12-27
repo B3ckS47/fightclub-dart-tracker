@@ -1596,9 +1596,9 @@ html.fc-p-tournaments .tn > section:first-child > h2 { margin: 4px 2px 0; }
 .tn-dl-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .tn-dl-name b { font-size: 16px; }
 .tn-dl-name small { flex-basis: 100%; order: 3; font-size: 13px; color: var(--text-secondary); }
-.tn-dl-pod { grid-area: pod; display: flex; flex-wrap: wrap; gap: 6px 16px; min-width: 0; }
-.tn-dl-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
-.tn-dl-who:first-child { flex-basis: 100%; font-weight: 700; }
+.tn-dl-pod { grid-area: pod; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }   /* gold, silver, bronze: one line each */
+.tn-dl-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-size: 14px; }
+.tn-dl-who:first-child { font-weight: 700; }
 .tn-dl-who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tn-dl-chev { grid-area: chev; width: 20px; height: 20px; color: var(--text-secondary); align-self: center; }
 .tn-dl a:focus-visible { outline: 3px solid var(--fc-primary); outline-offset: 2px; border-radius: 8px; }
@@ -3958,3 +3958,18 @@ html.es-open body { overflow: hidden; }
 .st-adi svg { width: 16px; height: 16px; }
 .st-glist .st-adi { width: 20px; height: 20px; border-radius: 6px; }
 .st-glist .st-adi svg { width: 13px; height: 13px; }
+
+/* Tournament: links to the saved game details (tournament-summary / -view, v96) */
+.tn-gd { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tn-gd-link { display: inline-flex; align-items: center; color: var(--fc-primary-text); font-size: 13px; font-weight: 600; text-decoration: none; }
+.tn-table--games tbody tr.st-row-link:hover td { background: var(--bg-hover); }
+.tn-gl--link { cursor: pointer; }
+.tn-gl--link .tn-gl-score { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tn-gl-det { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--fc-primary-text); text-decoration: none; }
+.tn-gl-det .st-adi { width: 18px; height: 18px; border-radius: 5px; }
+.tn-gl-det .st-adi svg { width: 12px; height: 12px; }
+.tn-feed li[data-href] { cursor: pointer; }
+.tn-bm--link { cursor: pointer; }
+.tn-bm--link:hover { border-color: var(--fc-primary); }
+.tn-bm-det { position: absolute; top: -11px; right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-size: 11px; font-weight: 700; }
+.tn-bm-det svg { width: 12px; height: 12px; }

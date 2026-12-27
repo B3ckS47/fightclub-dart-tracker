@@ -21,6 +21,7 @@
     let playerOf = new Map();   // participant id → player row (avatar)
     let legs = new Map();       // match id → { w, l } legs of winner and loser
     let legsFor = '';
+    let det = new Map();        // match id → saved game details { id, darts } (FcTn.details)
     let extraFor = null;
     let showAllResults = false;
 
@@ -73,6 +74,7 @@
         const key = ids.join(',');
         if (ids.length && key !== legsFor && t.game_type !== 'doubles') {
             legsFor = key;
+            FcTn.details(supa, ids).then(found => { det = found; if (found.size) draw(); });
             try {
                 const { data: gh } = await supa.from('game_history').select('tournament_match_id, player_name, legs_won, legs_lost').in('tournament_match_id', ids);
                 legs = new Map();
@@ -94,7 +96,12 @@
             el.className = 'tn tn-view';
             el.addEventListener('click', e => {
                 const a = e.target.closest('[data-act]');
-                if (!a) return;
+                if (!a) {
+                    // a played game with saved details opens them
+                    const g = e.target.closest('[data-href]');
+                    if (g && !e.target.closest('a')) location.href = g.dataset.href;
+                    return;
+                }
                 const act = a.dataset.act;
                 if (act === 'close' && typeof closeTournament === 'function') closeTournament();
                 else if (act === 'delete' && typeof removeTournament === 'function') removeTournament();
@@ -195,7 +202,9 @@
             const lg = legs.get(m.id);
             const where = m.bracket === 'final' ? 'Finale' : m.bracket === 'losers' ? 'Loser-Pool' : 'Winner-Pool';
             const when = t.pairing === 'instant' ? ago(m.finished_at) : `Runde ${m.round}`;
-            return `<li><div>${avatar(m.winner_id, 'tn-av--sm', nameOf(m, m.winner_id))}<b>${esc(nameOf(m, m.winner_id))}</b><span class="tn-mute">schlägt</span>${avatar(m.loser_id, 'tn-av--sm', nameOf(m, m.loser_id))}<span>${esc(nameOf(m, m.loser_id))}</span>${lg ? `<b style="margin-left:auto">${lg.w} : ${lg.l}</b>` : ''}</div><small>${[where, when].filter(Boolean).join(', ')}</small></li>`;
+            const d = det.get(String(m.id));
+            const href = d ? FcTn.detailHref(d, (part(m.winner_id) || {}).player_id, t.id, true) : '';
+            return `<li${d ? ` data-href="${esc(href)}"` : ''}><div>${avatar(m.winner_id, 'tn-av--sm', nameOf(m, m.winner_id))}<b>${esc(nameOf(m, m.winner_id))}</b><span class="tn-mute">schlägt</span>${avatar(m.loser_id, 'tn-av--sm', nameOf(m, m.loser_id))}<span>${esc(nameOf(m, m.loser_id))}</span>${lg ? `<b style="margin-left:auto">${lg.w} : ${lg.l}</b>` : ''}</div><small>${[where, when].filter(Boolean).join(', ')}${d ? ` <a class="tn-gd-link" href="${esc(href)}">${d.darts ? '<span class="st-adi" style="width:18px;height:18px;border-radius:5px;margin-right:4px">' + FcTn.AD_ICON + '</span>' : ''}Details</a>` : ''}</small></li>`;
         }).join('');
 
         const right = `<div class="tn-stats">${t.status === 'finished'
@@ -268,7 +277,9 @@
                 return `<div class="tn-bm-row${done ? (win ? ' is-win' : ' is-lose') : ''}">${avatar(id, 'tn-av--sm', nameOf(m, id))}<span>${esc(nameOf(m, id))}</span><b>${score}</b></div>`;
             };
             const isNow = now && m.id === now.id && t.status === 'active';
-            const box = `<div class="tn-bm${isNow ? ' is-now' : ''}${m.bracket === 'final' ? ' is-final' : ''}" style="top:${top}px;left:${left}px;width:${bmW}px">${isNow ? '<span class="tn-bm-tag">Jetzt dran</span>' : ''}${row(1)}${row(2)}</div>`;
+            const d = m.status === 'done' && det.get(String(m.id));
+            const dl = d ? ` data-href="${esc(FcTn.detailHref(d, (part(m.winner_id) || {}).player_id, t.id, true))}" title="Spieldetails ansehen"` : '';
+            const box = `<div class="tn-bm${isNow ? ' is-now' : ''}${m.bracket === 'final' ? ' is-final' : ''}${d ? ' tn-bm--link' : ''}"${dl} style="top:${top}px;left:${left}px;width:${bmW}px">${isNow ? '<span class="tn-bm-tag">Jetzt dran</span>' : ''}${d ? `<span class="tn-bm-det">${d.darts ? FcTn.AD_ICON : ''}Details</span>` : ''}${row(1)}${row(2)}</div>`;
             html += box;
             (boxes[ri] = boxes[ri] || []).push(box);
         }));
