@@ -4059,14 +4059,16 @@ html.es-open body { overflow: hidden; }
     @keyframes fcDrop { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
     @keyframes fcSwing { 0% { transform: rotate(14deg); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(5deg); } 75% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
 
-    /* medals on the podium: a streak of light under the mouse */
+    /* medals on the podium: a streak of light runs over the round medal now and then (not the ribbon) */
     .tn-pod-medal { position: relative; overflow: hidden; }
     .tn-pod-medal.tn-medal--1 { -webkit-mask: url("img/tournament/medal-1.png") center / contain no-repeat; mask: url("img/tournament/medal-1.png") center / contain no-repeat; }
     .tn-pod-medal.tn-medal--2 { -webkit-mask: url("img/tournament/medal-2.png") center / contain no-repeat; mask: url("img/tournament/medal-2.png") center / contain no-repeat; }
     .tn-pod-medal.tn-medal--3 { -webkit-mask: url("img/tournament/medal-3.png") center / contain no-repeat; mask: url("img/tournament/medal-3.png") center / contain no-repeat; }
-    .tn-pod-medal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%); transform: translateX(-120%); }
-    .tn-pod:hover .tn-pod-medal::after, .tn-pod:active .tn-pod-medal::after { animation: fcShine .9s ease-out; }
-    @keyframes fcShine { to { transform: translateX(120%); } }
+    .tn-pod-medal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%); transform: translateX(-120%); -webkit-mask: var(--fc-disc); mask: var(--fc-disc); animation: fcShine 4.5s ease-in-out infinite; }
+    .tn-pod--1 .tn-pod-medal::after { animation-delay: 2.6s; }
+    .tn-pod--2 .tn-pod-medal::after { animation-delay: 3.2s; }
+    .tn-pod--3 .tn-pod-medal::after { animation-delay: 3.8s; }
+    @keyframes fcShine { 0% { transform: translateX(-120%); } 24%, 100% { transform: translateX(120%); } }
 
     /* result popup: banner slides in, picture pops, confetti on a win */
     .game-notify-modal { position: relative; }
@@ -4085,3 +4087,9 @@ html.es-open body { overflow: hidden; }
     }
 }
 @media (max-width: 767px) { .tm-dhead--home, .tm-dhead--away { background-size: auto, auto 125%; } }
+
+/* podium medals keep the shape of their picture, so the shine finds the round part (--fc-disc) */
+.tn-pod-step .tn-pod-medal, .tn-pod--1 .tn-pod-step .tn-pod-medal, .tn-pod--3 .tn-pod-step .tn-pod-medal { width: auto; }
+.tn-pod-medal.tn-medal--1 { aspect-ratio: 66 / 120; --fc-disc: radial-gradient(ellipse 50% 27.5% at 49% 71.7%, #000 96%, transparent 100%); }
+.tn-pod-medal.tn-medal--2 { aspect-ratio: 77 / 120; --fc-disc: radial-gradient(ellipse 50% 32.1% at 49% 67.1%, #000 96%, transparent 100%); }
+.tn-pod-medal.tn-medal--3 { aspect-ratio: 71 / 120; --fc-disc: radial-gradient(ellipse 50% 29.6% at 49% 69.6%, #000 96%, transparent 100%); }

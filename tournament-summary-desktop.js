@@ -233,7 +233,13 @@
         </div>`;
         const newPod = host.querySelector('.tn-podium-card');
         if (newPod && podKey) {
-            if (oldPod && oldPod.dataset.key === podKey) newPod.replaceWith(oldPod);
+            if (oldPod && oldPod.dataset.key === podKey) {
+                // keep the running entrance, but take over what changed inside (the
+                // profile pictures arrive after the first draw)
+                const fresh = newPod.querySelectorAll('.tn-pod-who');
+                oldPod.querySelectorAll('.tn-pod-who').forEach((w, i) => { if (fresh[i] && w.innerHTML !== fresh[i].innerHTML) w.innerHTML = fresh[i].innerHTML; });
+                newPod.replaceWith(oldPod);
+            }
             else { newPod.dataset.key = podKey; newPod.classList.add('is-anim'); }
         }
         // the saved game details of the played matches (links above)
