@@ -34,9 +34,16 @@
     const thumb = k => IMG.has(k)
         ? `<span class="td-thumb" style="background-image:url('img/training/${k}-sq.jpg')" aria-hidden="true"></span>`
         : `<span class="td-thumb td-thumb--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</span>`;
-    const banner = k => IMG.has(k)
-        ? `<div class="td-banner" style="background-image:url('img/training/${k}.jpg');background-position:${IMG.get(k)}" aria-hidden="true"></div>`
-        : `<div class="td-banner td-banner--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</div>`;
+    // when the picture changes, the new one fades in over the old one (fx in mobile.css)
+    let lastBanner = null;
+    const banner = k => {
+        const prev = lastBanner; lastBanner = k;
+        if (!IMG.has(k)) return `<div class="td-banner td-banner--ph" aria-hidden="true">${SVG(ICON[k] || ICON.stats)}</div>`;
+        const img = key => `background-image:url('img/training/${key}.jpg');background-position:${IMG.get(key)}`;
+        return prev && prev !== k && IMG.has(prev)
+            ? `<div class="td-banner" style="${img(prev)}" aria-hidden="true"><span class="td-banner-in" style="${img(k)}"></span></div>`
+            : `<div class="td-banner" style="${img(k)}" aria-hidden="true"></div>`;
+    };
     let user = null, todayItems = [], weekCount = 0;
     const $ = id => document.getElementById(id);
     const K = window.FcTraining;

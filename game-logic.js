@@ -1009,11 +1009,12 @@ function showMatchModal(winnerName) {
     matchLoserName  = winnerTeamIdx === 0 ? gameState.pNames[1] : gameState.pNames[0];
     document.getElementById('match-modal-avatar').innerHTML = notifyAvatarHtml(winnerTeamIdx);
     // banner: the defeat picture when the logged-in player lost, otherwise the victory picture
+    let lost = false;
     try {
         const me = JSON.parse(fcGetUser() || 'null');
         const myName = me && me.player_id != null && typeof players !== 'undefined' ? ((players.find(p => String(p.id) === String(me.player_id)) || {}).name || '') : '';
         const mySide = myName ? gameState.pNames.findIndex(n => n === myName || String(n).split(' & ').includes(myName)) : -1;
-        const lost = mySide !== -1 && mySide !== winnerTeamIdx;
+        lost = mySide !== -1 && mySide !== winnerTeamIdx;
         const bn = document.getElementById('match-modal-banner');
         if (bn) { bn.style.backgroundImage = `url('img/game/${lost ? 'lose' : 'win'}.jpg')`; bn.classList.toggle('is-lose', lost); }
     } catch (e) {}
@@ -1135,6 +1136,23 @@ function showMatchModal(winnerName) {
     matchDetailsButton();
     // with Autodarts: the heatmap of this match next to the stats (heatmap.js)
     if (window.FcHeat) { try { FcHeat.matchModal(); } catch (e) { console.error('Heatmap:', e); } }
+    matchModalEntrance(!lost);
+}
+
+// entrance of the result popup: banner slides in, picture pops, values count up,
+// confetti on a win (styles in mobile.css; nothing moves with reduced motion)
+function matchModalEntrance(win) {
+    const modal = document.querySelector('#match-modal-overlay .game-notify-modal');
+    if (!modal || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    modal.classList.remove('mm-go'); void modal.offsetWidth; modal.classList.add('mm-go');
+    if (window.fcCountUp) setTimeout(() => modal.querySelectorAll('.mstat-val').forEach(td => window.fcCountUp(td, 900)), 450);
+    let conf = modal.querySelector('.mm-conf');
+    if (!conf) { conf = document.createElement('div'); conf.className = 'mm-conf'; conf.setAttribute('aria-hidden', 'true'); modal.appendChild(conf); }
+    conf.innerHTML = '';
+    if (!win) return;
+    const C = ['#FFC531', '#3E5CF0', '#FFFFFF', '#B9C7FF'];
+    conf.innerHTML = Array.from({ length: 70 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${C[Math.random() * 4 | 0]};--dx:${(Math.random() * 120 - 60).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;animation-duration:${(1.6 + Math.random() * 1.8).toFixed(2)}s;animation-delay:${(.4 + Math.random() * .9).toFixed(2)}s"></i>`).join('');
+    setTimeout(() => { conf.innerHTML = ''; }, 4500);
 }
 
 async function dismissMatchModal() {

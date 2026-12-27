@@ -2538,7 +2538,7 @@ html.fc-tc #tourn-create-wrapper { display: block !important; }
 .mm-banner { flex: none; height: 132px; margin: -36px -28px 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: #0C1B3A center 72% / cover no-repeat; }
 .mm-banner + .game-notify-avatar { margin-top: -44px; position: relative; }
 .game-notify-modal.fh-wide > .mm-banner.mm-banner { grid-column: 1 / -1; height: 170px; margin-bottom: 0; }
-.game-notify-modal.fh-wide:has(> .mm-banner) > .fh-panel { grid-row: 2 / span 20; }
+.game-notify-modal.fh-wide:has(> .mm-banner) > .fh-panel { grid-row: 2 / span 20; margin-top: 28px; }
 .gd-sum-banner { height: 140px; margin: -24px -24px 0; border-radius: 18px 18px 0 0; background: #0C1B3A center / cover no-repeat; }
 /* cards with a dark picture behind them: dark tokens inside, also in the light design */
 .tm-dhead--home, .tm-dhead--away, .tn-podium-card--stage { --bg-surface: #131417; --bg-element: rgba(255, 255, 255, .10); --bg-hover: rgba(255, 255, 255, .14); --border: rgba(255, 255, 255, .18); --border-light: rgba(255, 255, 255, .26); --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .76); --text-muted: rgba(255, 255, 255, .6); --accent: #8FA5FF; --green: #3DD68C; --green-dim: rgba(61, 214, 140, .16); --red: #FF7A84; --red-dim: rgba(255, 90, 102, .18); --fc-primary-soft: #1E2442; --fc-primary-text: #B9C7FF; --fc-signal-soft: #332B12; --fc-signal-text: #FFD666; --fc-ink: #ECEDEF; --fc-ink-text: #101113; --fc-dim: #A0A3AA; }

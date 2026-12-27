@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '98';
+    const VERSION = '99';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -451,4 +451,84 @@
     function boot() { build(); pageHead(); watchSlim(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
+})();
+
+// ── MOTION (v99) ──
+// Numbers count up when they come into view, the picture in the head of a
+// league match moves a little slower than the page. The rest of the motion
+// is CSS (mobile.css, "Motion"). With "reduce motion" nothing of this runs.
+(function () {
+    'use strict';
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // "47,36", "131,66 €", "🎯 50,17", "41 %": counts the first number up, keeps the rest
+    function parse(t) {
+        const m = /(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?/.exec(t);
+        if (!m) return null;
+        const dec = m[2] ? m[2].length - 1 : 0;
+        const val = parseFloat(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2].slice(1) : ''));
+        return { pre: t.slice(0, m.index), post: t.slice(m.index + m[0].length), val, dec };
+    }
+    window.fcCountUp = function (el, ms) {
+        if (!el || still.matches) return;
+        const p = parse(el.textContent);
+        if (!p || !isFinite(p.val) || p.val === 0) return;
+        const fmt = v => p.pre + v.toLocaleString('de-DE', { minimumFractionDigits: p.dec, maximumFractionDigits: p.dec }) + p.post;
+        const t0 = performance.now(), dur = ms || 900;
+        let last = fmt(0);
+        el.textContent = last;
+        const step = t => {
+            if (el.textContent !== last) return;        // the page changed the value meanwhile: leave it
+            const k = Math.min(1, (t - t0) / dur);
+            last = fmt(k < 1 ? p.val * (1 - (1 - k) ** 3) : p.val);
+            el.textContent = last;
+            if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    };
+
+    // key figures count up once when they come into view (not again when a page redraws them)
+    const KPI = '.dh-kpis strong, .dh-big, .dh-avg strong, .tn-tile b, .st-hero-grid b, .td-kpi strong';
+    const seen = new Set();
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        const key = location.pathname + '|' + (e.target.parentElement ? e.target.parentElement.textContent.trim() : '');
+        if (seen.has(key)) return;
+        seen.add(key);
+        window.fcCountUp(e.target, 1000);
+    }), { threshold: .5 }) : null;
+    function scan(root) {
+        if (!io || still.matches || !root.querySelectorAll) return;
+        if (root.matches && root.matches(KPI)) io.observe(root);
+        root.querySelectorAll(KPI).forEach(el => io.observe(el));
+    }
+
+    // the picture in the head of a league match: slower than the page
+    let ticking = false;
+    function parallax() {
+        ticking = false;
+        const vh = window.innerHeight;
+        document.querySelectorAll('.tm-dhead--home, .tm-dhead--away').forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > vh) return;
+            // never move further than the picture reaches over the card (1200 × 480 pictures, cover;
+            // phones show it at 125 % height, mobile.css)
+            const ih = window.innerWidth < 768 ? r.height * 1.25 : Math.max(r.height, r.width * 0.4);
+            const room = (ih - r.height) / 2;
+            const off = Math.max(-room, Math.min(room, (r.top + r.height / 2 - vh / 2) * -0.18)).toFixed(1);
+            el.style.backgroundPosition = `0 0, right calc(50% + ${off}px)`;
+        });
+    }
+
+    function start() {
+        if (still.matches) return;
+        scan(document.body);
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) scan(n); })))
+            .observe(document.body, { childList: true, subtree: true });
+        window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(parallax); } }, { passive: true });
+        parallax();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();

@@ -223,10 +223,19 @@
         const admin = typeof user !== 'undefined' && user && user.role === 'admin';
         const actions = `<div class="tn-actions"><a class="tn-btn tn-btn--ghost" href="tournament-view.html?id=${esc(t.id)}">Turnierplan ansehen</a>${admin ? '<button type="button" class="tn-btn tn-btn--danger" data-act="delete">Turnier löschen</button>' : ''}</div>`;
 
-        ensure().innerHTML = head + `<div class="tn-grid">
+        // the podium plays its entrance once; later redraws keep the same node
+        const host = ensure();
+        const oldPod = host.querySelector('.tn-podium-card');
+        const podKey = pod.first ? [pod.first, pod.second, ...(pod.thirds || [])].map(p => p ? p.id : '').join(',') : '';
+        host.innerHTML = head + `<div class="tn-grid">
             <div class="tn-main">${podium}${highlights}${games}</div>
             <aside class="tn-side">${record}${actions}</aside>
         </div>`;
+        const newPod = host.querySelector('.tn-podium-card');
+        if (newPod && podKey) {
+            if (oldPod && oldPod.dataset.key === podKey) newPod.replaceWith(oldPod);
+            else { newPod.dataset.key = podKey; newPod.classList.add('is-anim'); }
+        }
         // the saved game details of the played matches (links above)
         const key = t.game_type === 'doubles' ? '' : played.map(m => m.id).join(',');
         if (key && key !== detFor && typeof supa !== 'undefined') {

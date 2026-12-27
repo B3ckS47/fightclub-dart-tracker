@@ -4010,7 +4010,7 @@ html.es-open body { overflow: hidden; }
 .mm-banner { flex: none; height: 132px; margin: -36px -28px 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: #0C1B3A center 72% / cover no-repeat; }
 .mm-banner + .game-notify-avatar { margin-top: -44px; position: relative; }
 .game-notify-modal.fh-wide > .mm-banner.mm-banner { grid-column: 1 / -1; height: 170px; margin-bottom: 0; }
-.game-notify-modal.fh-wide:has(> .mm-banner) > .fh-panel { grid-row: 2 / span 20; }
+.game-notify-modal.fh-wide:has(> .mm-banner) > .fh-panel { grid-row: 2 / span 20; margin-top: 28px; }
 @media (max-width: 1023px) {
     .gd-sum-banner { display: none; }
     .game-notify-modal > .mm-banner.mm-banner.mm-banner { height: 104px; }
@@ -4018,3 +4018,70 @@ html.es-open body { overflow: hidden; }
 /* cards with a dark picture behind them: dark tokens inside, also in the light design */
 .tm-dhead--home, .tm-dhead--away, .tn-podium-card--stage { --bg-surface: #131417; --bg-element: rgba(255, 255, 255, .10); --bg-hover: rgba(255, 255, 255, .14); --border: rgba(255, 255, 255, .18); --border-light: rgba(255, 255, 255, .26); --text-primary: #FFFFFF; --text-secondary: rgba(255, 255, 255, .76); --text-muted: rgba(255, 255, 255, .6); --accent: #8FA5FF; --green: #3DD68C; --green-dim: rgba(61, 214, 140, .16); --red: #FF7A84; --red-dim: rgba(255, 90, 102, .18); --fc-primary-soft: #1E2442; --fc-primary-text: #B9C7FF; --fc-signal-soft: #332B12; --fc-signal-text: #FFD666; --fc-ink: #ECEDEF; --fc-ink-text: #101113; --fc-dim: #A0A3AA; }
 .tm-dhead--home, .tm-dhead--away { --bg-card: rgba(12, 27, 58, .55); }
+
+/* ── Motion (v99): cards, banner, podium, result popup, scrolling.
+   Everything sits under no-preference, so "reduce motion" keeps all still. ── */
+@media (prefers-reduced-motion: no-preference) {
+    /* cards lift and their picture zooms under the mouse */
+    @media (hover: hover) {
+        a.py-game { transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
+        a.py-game:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(12, 27, 58, .28); }
+        .py-art { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+        a.py-game:hover .py-art, a.py-game:focus-visible .py-art { transform: scale(1.07); }
+        .td-thumb { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+        .td-row:hover .td-thumb { transform: scale(1.08); }
+        .tn-open > * { transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
+        .tn-open > *:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(12, 27, 58, .2); }
+    }
+    /* tapping presses a card in, like a real button */
+    a.py-game:active, .td-mrow:active, .td-tile:active, .tn-dl a:active, .tn-gl--link:active, .st-row-link:active { transform: scale(.97); transition: transform .08s; }
+
+    /* training: the new picture fades in over the old one */
+    .td-banner { position: relative; overflow: hidden; }
+    .td-banner-in { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; animation: fcBannerIn .6s ease forwards; }
+    @keyframes fcBannerIn { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }
+
+    /* podium: steps rise 3, 2, 1, names appear, medals drop and swing */
+    .tn-podium-card.is-anim .tn-pod-step { transform: scaleY(0); transform-origin: bottom; animation: fcRise .7s cubic-bezier(.2, .9, .25, 1.15) forwards; }
+    .tn-podium-card.is-anim .tn-pod--3 .tn-pod-step { animation-delay: .15s; }
+    .tn-podium-card.is-anim .tn-pod--2 .tn-pod-step { animation-delay: .55s; }
+    .tn-podium-card.is-anim .tn-pod--1 .tn-pod-step { animation-delay: 1s; }
+    .tn-podium-card.is-anim .tn-pod-who { opacity: 0; transform: translateY(10px); animation: fcFadeUp .5s forwards; }
+    .tn-podium-card.is-anim .tn-pod--3 .tn-pod-who { animation-delay: .6s; }
+    .tn-podium-card.is-anim .tn-pod--2 .tn-pod-who { animation-delay: 1.05s; }
+    .tn-podium-card.is-anim .tn-pod--1 .tn-pod-who { animation-delay: 1.6s; }
+    .tn-podium-card.is-anim .tn-pod-medal { opacity: 0; transform-origin: 50% 0; animation: fcDrop .35s forwards, fcSwing 2.2s ease-out; }
+    .tn-podium-card.is-anim .tn-pod--3 .tn-pod-medal { animation-delay: .75s, 1.1s; }
+    .tn-podium-card.is-anim .tn-pod--2 .tn-pod-medal { animation-delay: 1.2s, 1.55s; }
+    .tn-podium-card.is-anim .tn-pod--1 .tn-pod-medal { animation-delay: 1.7s, 2.05s; }
+    @keyframes fcRise { to { transform: scaleY(1); } }
+    @keyframes fcFadeUp { to { opacity: 1; transform: none; } }
+    @keyframes fcDrop { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+    @keyframes fcSwing { 0% { transform: rotate(14deg); } 25% { transform: rotate(-9deg); } 50% { transform: rotate(5deg); } 75% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+
+    /* medals on the podium: a streak of light under the mouse */
+    .tn-pod-medal { position: relative; overflow: hidden; }
+    .tn-pod-medal.tn-medal--1 { -webkit-mask: url("img/tournament/medal-1.png") center / contain no-repeat; mask: url("img/tournament/medal-1.png") center / contain no-repeat; }
+    .tn-pod-medal.tn-medal--2 { -webkit-mask: url("img/tournament/medal-2.png") center / contain no-repeat; mask: url("img/tournament/medal-2.png") center / contain no-repeat; }
+    .tn-pod-medal.tn-medal--3 { -webkit-mask: url("img/tournament/medal-3.png") center / contain no-repeat; mask: url("img/tournament/medal-3.png") center / contain no-repeat; }
+    .tn-pod-medal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%); transform: translateX(-120%); }
+    .tn-pod:hover .tn-pod-medal::after, .tn-pod:active .tn-pod-medal::after { animation: fcShine .9s ease-out; }
+    @keyframes fcShine { to { transform: translateX(120%); } }
+
+    /* result popup: banner slides in, picture pops, confetti on a win */
+    .game-notify-modal { position: relative; }
+    .mm-go .mm-banner { animation: fcBanDown .7s cubic-bezier(.2, .8, .2, 1) both; }
+    .mm-go .mm-banner + .game-notify-avatar { animation: fcPop .5s cubic-bezier(.2, .9, .3, 1.4) .45s both; }
+    .mm-conf { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 3; }
+    .mm-conf i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fcFall linear forwards; }
+    @keyframes fcBanDown { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes fcPop { from { transform: scale(0); } to { transform: scale(1); } }
+    @keyframes fcFall { to { transform: translate(var(--dx), 640px) rotate(var(--r)); opacity: .2; } }
+
+    /* scrolling: cards rise in once as they enter the screen */
+    @supports (animation-timeline: view()) {
+        .st-card:not(.st-skel), .tn-card:not(.st-skel) { animation: fcReveal linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+        @keyframes fcReveal { from { opacity: 0; transform: translateY(26px); } }
+    }
+}
+@media (max-width: 767px) { .tm-dhead--home, .tm-dhead--away { background-size: auto, auto 125%; } }

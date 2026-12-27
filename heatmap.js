@@ -172,6 +172,7 @@
         st.textContent = `
 .fh-board { position: relative; flex: none; aspect-ratio: 1; max-width: 100%; }
 .fh-board > svg, .fh-board > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fh-board > canvas { clip-path: circle(50% at 50% 50%); }   /* heat ends at the board's edge, no square cut */
 .fh-board .fh-segs { filter: saturate(.55) brightness(.58); }
 .fh-board text { font: 700 7.5px var(--font-body, sans-serif); fill: #C9CDD6; text-anchor: middle; dominant-baseline: central; }
 .fh-legend { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-secondary); }
