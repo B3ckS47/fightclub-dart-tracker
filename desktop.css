@@ -652,7 +652,7 @@ nav[id^="nav-"] + .fc-page-head { padding-top: 8px; }
 html.fc-slim .fc-page-head { display: none; }
 html.fc-slim.fc-p-training-clock .fc-page-head, html.fc-slim.fc-p-training-bobs27 .fc-page-head,
 html.fc-slim.fc-p-training-checkout .fc-page-head, html.fc-slim.fc-p-training-jdc .fc-page-head,
-html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head , html.fc-slim.fc-p-training-target .fc-page-head , html.fc-slim.fc-p-ankuendigungen .fc-page-head { display: flex; max-width: 1280px; }
+html.fc-slim.fc-p-training-aim .fc-page-head, html.fc-slim.fc-p-training-calc .fc-page-head , html.fc-slim.fc-p-training-target .fc-page-head , html.fc-slim.fc-p-ankuendigungen .fc-page-head, html.fc-slim.fc-p-strafengruende .fc-page-head { display: flex; max-width: 1280px; }
 html.fc-slim .fc-page-head + .app-wrapper { max-width: 1440px; }
 /* training pages: title bar and content share one width and one left edge */
 html.fc-tp .fc-page-head, html.fc-tp .fc-page-head + .app-wrapper { max-width: 1280px; }

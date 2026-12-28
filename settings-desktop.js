@@ -22,6 +22,9 @@
     const roleText = [user.role === 'admin' ? 'Admin' : '', user.role === 'ipad' ? 'Vereins-iPad' : '',
         mem === 'active' ? 'aktives Mitglied' : mem === 'passive' ? 'passives Mitglied' : mem === 'guest' ? 'Gast' : ''].filter(Boolean).join(', ');
     const hasPlayer = !!user.player_id;
+    // birthday (birthday-kit.js, sql/geburtstage.sql): own day and month; the push goes to members only
+    const hasBd = hasPlayer && mem !== null && !!window.FcBirthday;
+    const bdPush = (mem === 'active' || mem === 'passive') && !!window.FcBirthday;
 
     const SECTIONS = [
         ['profil', 'Profil'], ['darstellung', 'Darstellung'], ['spielen', 'Spielen'],
@@ -40,6 +43,7 @@
                 <section class="st-card sx-sec" id="sx-profil" aria-labelledby="sx-profil-h"><h2 id="sx-profil-h">Profil</h2>
                     ${row('Profilbild', hasPlayer ? 'Erscheint in Ranglisten, Spielen, Terminen und auf der Punkteanzeige. Wird quadratisch zugeschnitten.' : 'Dieses Konto hat kein Spielerprofil und damit kein Bild.', `<span class="sx-pic"><span id="sx-av"></span><span class="sx-pic-btns" id="sx-pic-btns">${hasPlayer ? '<button type="button" class="st-btn st-btn--ghost" id="sx-pic">Bild hochladen</button>' : ''}</span></span>`, 'sx-pic-row')}
                     ${row('Name', 'Mit diesem Namen meldest du dich an. Ändern kann ihn ein Admin in der Verwaltung.', `<span class="sx-value">${esc(user.username)}</span>`)}
+                    ${hasBd ? row('Geburtstag', 'Ohne Jahr. Steht im Kalender, und an dem Tag gratuliert der Verein per Push. Leer lassen geht auch.', '<span class="sx-stack" id="sx-bd"></span>') : ''}
                     ${row('Rolle', '', `<span class="sx-value">${esc(roleText || '–')}</span>`)}
                 </section>
                 <section class="st-card sx-sec" id="sx-darstellung" aria-labelledby="sx-darstellung-h"><h2 id="sx-darstellung-h">Darstellung</h2>
@@ -51,6 +55,7 @@
                 <section class="st-card sx-sec" id="sx-app" aria-labelledby="sx-app-h"><h2 id="sx-app-h">App</h2>
                     ${row('Angemeldet bleiben', 'Du bleibst auch nach dem Schließen des Browsers oder der App angemeldet. Auf fremden Geräten besser aus.', sw('sx-stay', 'Angemeldet bleiben'))}
                     ${row('Push-Nachrichten', 'Erinnerung 24 Stunden vor einem Termin, wenn du noch nicht abgestimmt hast, neue Termine, Einladungen zu Online-Spielen, deine Spieltag-Aufstellung, dein nächstes Turnierspiel und neue Strafen. Gilt für dieses Gerät; auf dem iPhone nur, wenn FlightClub auf dem Home-Bildschirm installiert ist.', '<span class="sx-inline" id="sx-push"></span>')}
+                    ${bdPush ? row('Geburtstage im Verein', 'Push-Nachricht morgens um 9 Uhr, wenn ein Mitglied Geburtstag hat. Gilt für alle deine Geräte.', sw('sx-bd-push', 'Geburtstage im Verein')) : ''}
                 </section>
                 <section class="st-card sx-sec" id="sx-autodarts" aria-labelledby="sx-autodarts-h"><h2 id="sx-autodarts-h">Autodarts</h2>
                     <p class="st-note sx-intro">Mit Autodarts werden deine Darts automatisch erkannt und in FlightClub eingetragen, in allen Trainings, gegen den Bot und im Einzel gegen andere Spieler.</p>
@@ -81,6 +86,34 @@
     if (rm) rm.classList.add('st-btn', 'st-btn--ghost', 'sx-danger');
     move($('avatar-msg'), $('sx-pic-btns'));
     if ($('sx-pic')) $('sx-pic').addEventListener('click', () => $('avatar-file-input').click());
+
+    // birthday: saved as soon as day and month are chosen (or both cleared)
+    if (hasBd) {
+        const box = $('sx-bd');
+        const paint = b => { box.innerHTML = FcBirthday.pickerHtml('me', b && b.m, b && b.d); };
+        paint(null);
+        box.querySelectorAll('select').forEach(x => { x.disabled = true; });
+        FcBirthday.list(true).then(l => paint(l.find(b => b.pid === String(user.player_id))), () => paint(null));
+        box.addEventListener('change', async () => {
+            const r = FcBirthday.readPicker(box);
+            if (!r.ok) { if (r.msg) showToast(r.msg, 'info'); return; }
+            try {
+                await FcBirthday.set(user.player_id, r.m, r.d);
+                showToast(r.m ? `Gespeichert: ${FcBirthday.label(r.m, r.d)}` : 'Geburtstag entfernt.', 'success');
+            } catch (e) {
+                showToast(/function|schema cache/i.test(String(e && e.message)) ? 'Geburtstage sind noch nicht eingerichtet.' : 'Fehler: ' + String((e && e.message) || e), 'error');
+            }
+        });
+    }
+    const bdSw = $('sx-bd-push');
+    if (bdSw) {
+        bdSw.checked = true; bdSw.disabled = true;
+        FcBirthday.pref().then(on => { bdSw.checked = on; bdSw.disabled = false; }, () => { bdSw.disabled = false; });
+        bdSw.addEventListener('change', async () => {
+            try { await FcBirthday.setPref(bdSw.checked); showToast(bdSw.checked ? 'Geburtstags-Push ist an.' : 'Geburtstags-Push ist aus.', 'success'); }
+            catch (e) { bdSw.checked = !bdSw.checked; showToast('Fehler: ' + String((e && e.message) || e), 'error'); }
+        });
+    }
 
     // switches: the page's functions keep the stored value and the phone view in step
     const fx = $('sx-fx'), stay = $('sx-stay');

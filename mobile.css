@@ -41,7 +41,7 @@
 @media (max-width: 1023px) {
 
 /* ── TOKENS (menu and start page only) ───────────────────── */
-html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-ankuendigungen, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
+html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-ankuendigungen, html.fc-p-strafengruende, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
     /* dark: "Graphit", neutral grey without a blue cast */
     --bg:           #101113;
     --bg-surface:   #131417;
@@ -85,7 +85,7 @@ html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard,
     --fc-dim:          #878A91;
     --fc-on-green:     #101113;
 }
-html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-ankuendigungen, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
+html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-ankuendigungen, html[data-theme="light"].fc-p-strafengruende, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
     --bg:           #F3F5F8;
     --bg-surface:   #F3F5F8;
     --bg-card:      #FFFFFF;
@@ -2408,10 +2408,10 @@ html.fc-ck #calc-play-view > :not(.ck-play) { display: none !important; }
 
 
 /* ── phone and tablet ── */
-html.fc-p-training body, html.fc-p-training-clock body, html.fc-p-training-bobs27 body, html.fc-p-training-checkout body, html.fc-p-training-jdc body, html.fc-p-training-aim body, html.fc-p-training-calc body, html.fc-p-training-target body, html.fc-p-ankuendigungen body, html.fc-p-training-stats body, html.fc-p-training-plan body { background-image: none; background-color: var(--bg); font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-primary); }
-html.fc-p-training nav#nav-training, html.fc-p-training-clock nav#nav-training-clock, html.fc-p-training-bobs27 nav#nav-training-bobs27, html.fc-p-training-checkout nav#nav-training-checkout, html.fc-p-training-jdc nav#nav-training-jdc, html.fc-p-training-aim nav#nav-training-aim, html.fc-p-training-calc nav#nav-training-calc, html.fc-p-training-target nav#nav-training-target, html.fc-p-ankuendigungen nav#nav-ankuendigungen, html.fc-p-training-stats nav#nav-training-stats, html.fc-p-training-plan nav#nav-training-plan { display: none !important; }
-html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 2px; }
-html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { max-width: none; margin: 0; padding: 10px 14px 28px; }
+html.fc-p-training body, html.fc-p-training-clock body, html.fc-p-training-bobs27 body, html.fc-p-training-checkout body, html.fc-p-training-jdc body, html.fc-p-training-aim body, html.fc-p-training-calc body, html.fc-p-training-target body, html.fc-p-ankuendigungen body, html.fc-p-strafengruende body, html.fc-p-training-stats body, html.fc-p-training-plan body { background-image: none; background-color: var(--bg); font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+html.fc-p-training nav#nav-training, html.fc-p-training-clock nav#nav-training-clock, html.fc-p-training-bobs27 nav#nav-training-bobs27, html.fc-p-training-checkout nav#nav-training-checkout, html.fc-p-training-jdc nav#nav-training-jdc, html.fc-p-training-aim nav#nav-training-aim, html.fc-p-training-calc nav#nav-training-calc, html.fc-p-training-target nav#nav-training-target, html.fc-p-ankuendigungen nav#nav-ankuendigungen, html.fc-p-strafengruende nav#nav-strafengruende, html.fc-p-training-stats nav#nav-training-stats, html.fc-p-training-plan nav#nav-training-plan { display: none !important; }
+html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-strafengruende .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 2px; }
+html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-strafengruende .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { max-width: none; margin: 0; padding: 10px 14px 28px; }
 html.fc-p-training .fc-page-head { padding-top: 18px; }
 html[class*="fc-p-training"] .fc-page-head *, .td *, .ck-setup *, .ck-play *, .tp-side *, .sd *, .sr *, .tpl * { text-transform: none; letter-spacing: 0; }
 
@@ -2545,8 +2545,8 @@ html.fc-p-training-stats .sd-period { width: 100%; }
 
 /* ── TRAINING, upright tablet (768 to 1023px) ── */
 @media (min-width: 768px) and (max-width: 1023px) {
-    html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { padding: 26px 28px 4px; }
-    html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { padding: 12px 28px 36px; }
+    html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-strafengruende .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { padding: 26px 28px 4px; }
+    html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-strafengruende .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { padding: 12px 28px 36px; }
     html.tp-playing .fc-page-head { padding: 10px 28px; }
     .td-mtop { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
     .td-mtop > .td-tiles:only-child { grid-column: 1 / -1; }
@@ -4129,6 +4129,55 @@ a.pi-on { display: inline-flex; align-items: center; text-decoration: none; }
     .pi-text p { font-size: 13px; }
     .pi-on { min-height: 38px; padding: 0 14px; font-size: 14px; }
 }
+
+/* birthday of the day (push-invite.js, birthday-kit.js): round pictures with a
+   gold ring left of the text; picture img/birthday/banner.jpg */
+.pi-card--bd { gap: 18px; padding-left: 22px; background-image: url('img/birthday/banner.jpg'); }
+.pi-card--bd.is-link { cursor: pointer; }
+.pi-avs { display: flex; flex: none; }
+.pi-av { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; box-sizing: border-box; border: 3px solid var(--fc-signal); background: #1E2442; color: #B9C7FF; display: grid; place-items: center; font: 800 20px var(--font-body); flex: none; }
+.pi-av + .pi-av { margin-left: -16px; }
+.pi-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pi-card--bd > .pi-avs, .pi-card--bd > .pi-text, .pi-card--bd > .pi-on { position: relative; z-index: 2; }
+.pi-card--bd > .pi-x { z-index: 4; }
+.bd-conf { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.bd-conf i { position: absolute; top: -14px; display: block; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) { .bd-conf { display: none; } }
+@media (max-width: 700px) {
+    .pi-card--bd { gap: 12px; padding-left: 14px; padding-right: 100px; }
+    .pi-card--bd .pi-on { display: none; }
+    .pi-av { width: 46px; height: 46px; font-size: 15px; border-width: 2px; }
+    .pi-av + .pi-av { margin-left: -12px; }
+}
+
+/* birthdays in the appointments (schedule-desktop.js): turquoise, row without
+   answers, a tap opens the profile */
+.tm, .tmm { --t5b: #D9F5F0; --t5: #0F7A6C; --t5d: #14A592; }
+[data-theme="dark"] .tm, [data-theme="dark"] .tmm { --t5b: #123A36; --t5: #5EE0CF; --t5d: #4FD8C4; }
+.tm-chip.tm-t5, .tmm .tm-chip.tm-t5 { background: var(--t5b); color: var(--t5); }
+.tm i.tm-t5, .tmm i.tm-t5 { background: var(--t5d); }
+.tm-tile.tm-t5, .tmm .tm-tile.tm-t5 { background: var(--t5b); color: var(--t5); box-shadow: none; }
+.tm-day.has.tm-t5, .tmm .tm-day.has.tm-t5 { background: var(--t5b); color: var(--t5); }
+a.tm-day { text-decoration: none; }
+a.tm-row { color: inherit; text-decoration: none; }
+.tm-bd .tm-link { color: inherit; text-decoration: none; }
+.tm-bd .tm-row-sub, .tm-bd .tmm-row-sub { color: var(--text-secondary); }
+.tm-bd .tm-row-mine, .tm-bd .tmm-row-right { display: flex; justify-content: flex-end; align-items: center; }
+.tm-cake { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; fill: none; stroke: var(--t5); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* birthday in the settings and the administration (birthday-kit.js) */
+.bd-pick { display: inline-flex; gap: 8px; width: 100%; max-width: 320px; }
+.bd-pick select { flex: 1 1 0; min-width: 0; width: auto !important; }
+.bd-pick--sm { width: auto; max-width: none; gap: 6px; }
+.bd-pick select { -webkit-appearance: none; appearance: none; padding-right: 30px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23878A91' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; }
+.bd-pick--sm select { flex: none; min-height: 32px; height: 32px; padding: 0 22px 0 9px; font-size: 13px; background-position: right 6px center; background-size: 12px; }
+.bd-pick--sm select[data-bd="d"] { width: 58px !important; } .bd-pick--sm select[data-bd="m"] { width: 66px !important; }
+html.fc-ad .ad-users td:has(.bd-pick) { padding-left: 4px; padding-right: 4px; }
+.bd-pick select:disabled { opacity: .6; }
+html.fc-sx .sx-row:has(.bd-pick) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 1024px) { html.fc-sx .sx-row:has(.bd-pick) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 32px; } }
 
 /* ── Administration: way to the announcements (admin-desktop.js) ── */
 .ad-ann { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 14px; text-align: left !important; text-decoration: none; color: var(--text-primary); }

@@ -3,7 +3,8 @@
 // passive members, guests and admins, every login in one table (membership
 // as a three-way switch, admin as an extra right), guests who have played
 // but have no login yet, a card for new logins, what each membership means,
-// and the fine reasons. Below 1024px the same page; on phones the logins are a
+// and the ways to the announcements and the fine reasons (pages of their own:
+// ankuendigungen.html, strafengruende.html). Below 1024px the same page; on phones the logins are a
 // list, and changing a login or adding one happens in a sheet from below.
 //
 // Membership (app_users.membership, see sql/rollen.sql):
@@ -25,7 +26,6 @@
     let sheet = null;                // phones: 'new' or the id of the login being changed
     const html = document.documentElement;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const eur = n => Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const me = (() => { try { return JSON.parse(sessionStorage.getItem('fc47_user') || '{}'); } catch (e) { return {}; } })();
     const M = {
         active:  { label: 'Aktiv',  chip: 'st-chip--win' },
@@ -48,7 +48,9 @@
                 supa.from('fines_reasons').select('*').order('sort_order').order('created_at'),
                 fetchAllRows(() => supa.from('game_history').select('player_id, created_at').order('id'))
             ]);
-            data = { users: uRes.data || [], players: pRes.data || [], reasons: rRes.data || [], games: gRes || [] };
+            data = { users: uRes.data || [], players: pRes.data || [], reasons: rRes.data || [], games: gRes || [], bd: new Map() };
+            // birthdays (birthday-kit.js, sql/geburtstage.sql): day and month per player
+            if (window.FcBirthday) (await FcBirthday.list(true)).forEach(b => data.bd.set(b.pid, b));
             failed = false;
         } catch (e) {
             console.error('Verwaltung (Desktop):', e);
@@ -121,28 +123,19 @@
         if (sheet === 'new') sheet = null;
         draw();
     }
-    async function addReason(name, amount) {
-        if (!name || !(amount > 0)) { showToast('Bitte Bezeichnung und Betrag eingeben.', 'info'); return; }
-        const { data: r, error } = await fcFines.saveReason(null, name, amount);
-        if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
-        data.reasons.push(r || { id: Date.now(), name, amount });
-        draw(); showToast(`„${name}“ hinzugefügt.`, 'success');
+    async function setBirthday(pick) {
+        const r = FcBirthday.readPicker(pick);
+        if (!r.ok) { if (r.msg) showToast(r.msg, 'info'); return; }
+        const pid = pick.dataset.bdPick;
+        const p = data.players.find(x => String(x.id) === pid);
+        try {
+            await FcBirthday.set(pid, r.m, r.d);
+            if (r.m) data.bd.set(pid, { pid, name: p ? p.name : '', avatar: p ? p.avatar_url : null, m: r.m, d: r.d }); else data.bd.delete(pid);
+            showToast(r.m ? `${p ? p.name : 'Geburtstag'}: ${FcBirthday.label(r.m, r.d)}` : `Geburtstag${p ? ` von ${p.name}` : ''} entfernt.`, 'success');
+        } catch (e) {
+            showToast(/function|schema cache/i.test(String(e && e.message)) ? 'Geburtstage sind noch nicht eingerichtet (sql/geburtstage.sql).' : 'Fehler: ' + String((e && e.message) || e), 'error');
+        }
     }
-    async function setAmount(r, v) {
-        const amount = parseFloat(String(v).replace(',', '.'));
-        if (!(amount > 0)) { draw(); return; }
-        const { error } = await fcFines.saveReason(r.id, null, amount);
-        if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
-        r.amount = amount; draw(); showToast(`${r.name}: ${eur(amount)}`, 'success');
-    }
-    async function delReason(r) {
-        const ok = await showConfirm('Grund löschen', `„${r.name}“ wirklich löschen? Bereits gebuchte Strafen bleiben.`);
-        if (!ok) return;
-        const { error } = await fcFines.deleteReason(r.id);
-        if (error) { showToast('Fehler: ' + error.message, 'error'); return; }
-        data.reasons = data.reasons.filter(x => x.id !== r.id); draw();
-    }
-
     function ensure() {
         if (root && root.isConnected) return root;
         root = document.createElement('div');
@@ -163,17 +156,15 @@
                 draw();
                 const f = root.querySelector('#ad-pass'); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
             }
-            else if (a === 'radd') addReason(root.querySelector('#ad-rname').value.trim(), parseFloat(root.querySelector('#ad-ramount').value.replace(',', '.')));
             else if (a === 'new') { form = { name: '', pass: '', mem: 'active', admin: false }; sheet = 'new'; draw(); focusSheet(); }
             else if (a === 'edit') { sheet = el.dataset.id; draw(); focusSheet(); }
             else if (a === 'close') { closeSheet(); }
-            else if (a === 'rdel') { const r = data.reasons.find(x => String(x.id) === el.dataset.id); if (r) delReason(r); }
         });
         root.addEventListener('change', e => {
             const el = e.target;
             if (el.matches('[data-act="admin"]')) { const u = data.users.find(x => String(x.id) === el.dataset.id); if (u) setAdmin(u, el.checked); }
             else if (el.matches('#ad-admin')) form.admin = el.checked;
-            else if (el.matches('[data-act="amount"]')) { const r = data.reasons.find(x => String(x.id) === el.dataset.id); if (r) setAmount(r, el.value); }
+            else if (el.closest('[data-bd-pick]')) setBirthday(el.closest('[data-bd-pick]'));
         });
         root.addEventListener('input', e => {
             if (e.target.id === 'ad-name') form.name = e.target.value;
@@ -183,7 +174,6 @@
             if (e.key === 'Escape' && sheet) { closeSheet(); return; }
             if (e.key !== 'Enter') return;
             if (e.target.closest('.ad-new')) addUser();
-            if (e.target.id === 'ad-rname' || e.target.id === 'ad-ramount') root.querySelector('[data-act="radd"]').click();
         });
         document.querySelector('.app-wrapper').appendChild(root);
         return root;
@@ -206,6 +196,12 @@
             return;
         }
         const pById = new Map(data.players.map(p => [String(p.id), p]));
+        const bdOn = !!window.FcBirthday;
+        const bdPick = (u, p, short) => {
+            if (!bdOn || u.player_id == null) return '';
+            const b = data.bd.get(String(u.player_id));
+            return FcBirthday.pickerHtml(String(u.player_id), b && b.m, b && b.d, { short, who: p ? p.name : u.username });
+        };
         const people = data.users.filter(u => u.role !== 'ipad');
         const devices = data.users.filter(u => u.role === 'ipad');
         const count = m => people.filter(u => memOf(u) === m).length;
@@ -232,6 +228,7 @@
             const self = u.id === me.id;
             const locked = self || u.is_owner;
             return `<tr class="${mem === 'guest' ? 'is-guest' : ''}"><td><span class="st-who">${avatar(p, u.username, 34)}<span>${esc(p ? p.name : u.username)}${p && p.name !== u.username ? ` <em>Login ${esc(u.username)}</em>` : ''}${u.is_owner ? ' <span class="st-chip st-chip--blue ad-owner">Hauptadmin</span>' : ''}</span></span></td>
+                ${bdOn ? `<td>${bdPick(u, p, true)}</td>` : ''}
                 <td>${seg(u)}</td>
                 <td><label class="ad-switch${mem === 'guest' ? ' is-off' : ''}" title="${mem === 'guest' ? 'Gäste können keine Admins sein' : u.is_owner ? 'Hauptadmin, bleibt immer Admin' : self ? 'Deine eigenen Admin-Rechte kannst du nicht entfernen' : ''}"><input type="checkbox" data-act="admin" data-id="${esc(u.id)}"${u.role === 'admin' ? ' checked' : ''}${mem === 'guest' || (locked && u.role === 'admin') ? ' disabled' : ''}><i aria-hidden="true"></i><span class="sr-only">Admin</span></label></td>
                 <td class="num">${self ? '<span class="st-chip">Du</span>' : u.is_owner ? '<span class="ad-lock" title="Hauptadmin, kann nicht gelöscht werden" aria-label="geschützt"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : `<button type="button" class="st-x" data-act="del" data-id="${esc(u.id)}" aria-label="Login von ${esc(u.username)} löschen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</td></tr>`;
@@ -239,22 +236,17 @@
         const fmtDate = t => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
         // players without a login: choosing a membership prepares the login on the right
         const noLoginRows = (filter === 'all' || filter === 'guest') ? guestsNoLogin.map(g => `<tr class="is-guest is-nologin"><td><span class="st-who">${avatar(g.p, g.p.name, 34)}<span>${esc(g.p.name)} <em>${g.n ? `kein Login, ${g.n} ${g.n === 1 ? 'Spiel' : 'Spiele'}, zuletzt ${fmtDate(g.last)}` : 'kein Login'}</em></span></span></td>
+                ${bdOn ? '<td></td>' : ''}
                 <td><span class="st-seg st-seg--sm ad-seg" role="group" aria-label="Login für ${esc(g.p.name)} anlegen als">${['active', 'passive', 'guest'].map(m => `<button type="button" data-act="login" data-name="${esc(g.p.name)}" data-v="${m}" aria-pressed="${form.name === g.p.name && form.mem === m}">${M[m].label}</button>`).join('')}</span></td>
                 <td><label class="ad-switch is-off"><input type="checkbox" disabled><i aria-hidden="true"></i><span class="sr-only">Admin</span></label></td>
                 <td class="num"></td></tr>`).join('') : '';
-        const devRows = devices.map(u => `<tr class="is-device"><td><span class="st-who"><span class="st-av ad-dev" style="width:34px;height:34px" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></span><span>${esc(u.username)} <em>Gerät</em></span></span></td><td><span class="st-chip">Vereins-iPad</span></td><td></td><td class="num"><button type="button" class="st-x" data-act="del" data-id="${esc(u.id)}" aria-label="Login ${esc(u.username)} löschen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`).join('');
+        const devRows = devices.map(u => `<tr class="is-device"><td><span class="st-who"><span class="st-av ad-dev" style="width:34px;height:34px" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></svg></span><span>${esc(u.username)} <em>Gerät</em></span></span></td>${bdOn ? '<td></td>' : ''}<td><span class="st-chip">Vereins-iPad</span></td><td></td><td class="num"><button type="button" class="st-x" data-act="del" data-id="${esc(u.id)}" aria-label="Login ${esc(u.username)} löschen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`).join('');
         const filt = [['all', `Alle ${people.length + guestsNoLogin.length}`], ['active', `Aktiv ${count('active')}`], ['passive', `Passiv ${count('passive')}`], ['guest', `Gäste ${guestsAll}`]]
             .map(([v, l]) => `<button type="button" data-act="filter" data-v="${v}" aria-pressed="${filter === v}">${l}</button>`).join('');
         const usersCard = `<section class="st-card st-card--table" aria-labelledby="ad-u-h"><div class="st-card-head"><h2 id="ad-u-h">Benutzer</h2><span class="st-seg st-seg--sm">${filt}</span></div>
-            <div class="st-scroll"><table class="st-table ad-users"><thead><tr><th scope="col">Spieler</th><th scope="col">Mitgliedschaft</th><th scope="col">Admin</th><th scope="col"><span class="sr-only">Löschen</span></th></tr></thead>
-            <tbody>${rows || noLoginRows ? rows + noLoginRows : '<tr><td colspan="4" class="fn-mute">Niemand in dieser Gruppe.</td></tr>'}${filter === 'all' ? devRows : ''}</tbody></table></div>
+            <div class="st-scroll"><table class="st-table ad-users"><thead><tr><th scope="col">Spieler</th>${bdOn ? '<th scope="col">Geburtstag</th>' : ''}<th scope="col">Mitgliedschaft</th><th scope="col">Admin</th><th scope="col"><span class="sr-only">Löschen</span></th></tr></thead>
+            <tbody>${rows || noLoginRows ? rows + noLoginRows : `<tr><td colspan="${bdOn ? 5 : 4}" class="fn-mute">Niemand in dieser Gruppe.</td></tr>`}${filter === 'all' ? devRows : ''}</tbody></table></div>
             <p class="st-note">Änderungen gelten sofort, beim nächsten Login auch in der App des Spielers. Löschen entfernt nur den Login, Spiele und Strafen bleiben. Bei Gästen ohne Login legt ein Klick auf die Mitgliedschaft rechts den Login an, du vergibst nur noch das Passwort.</p></section>`;
-
-        const reasons = data.reasons.map(r => `<tr><td><b>${esc(r.name)}</b></td><td class="num"><span class="ad-eur"><input type="text" inputmode="decimal" class="st-input ad-amount" data-act="amount" data-id="${esc(r.id)}" value="${Number(r.amount).toLocaleString('de-DE', { minimumFractionDigits: 2 })}" aria-label="Betrag für ${esc(r.name)}"> €</span></td>
-            <td class="num"><button type="button" class="st-x" data-act="rdel" data-id="${esc(r.id)}" aria-label="${esc(r.name)} löschen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>`).join('');
-        const reasonsCard = `<section class="st-card st-card--table" aria-labelledby="ad-r-h"><div class="st-card-head"><h2 id="ad-r-h">Strafengründe</h2><span>${data.reasons.length} Gründe, Betrag direkt änderbar</span></div>
-            <div class="st-scroll"><table class="st-table ad-reasons"><thead><tr><th scope="col">Grund</th><th scope="col" class="num">Betrag</th><th scope="col"><span class="sr-only">Löschen</span></th></tr></thead><tbody>${reasons}
-            <tr class="ad-radd"><td><input type="text" id="ad-rname" class="st-input" placeholder="Neuer Grund"></td><td class="num"><span class="ad-eur"><input type="text" id="ad-ramount" inputmode="decimal" class="st-input ad-amount" placeholder="0,50"> €</span></td><td class="num"><button type="button" class="st-btn st-btn--ghost tm-nb" data-act="radd">Hinzufügen</button></td></tr></tbody></table></div></section>`;
 
         const fseg = ['active', 'passive', 'guest'].map(m => `<button type="button" data-act="fmem" data-v="${m}" aria-pressed="${form.mem === m}">${M[m].label}</button>`).join('');
         const exists = form.name.trim() && data.players.find(p => p.name.toLowerCase() === form.name.trim().toLowerCase());
@@ -277,6 +269,7 @@
             ['Login und eigenes Profil', yes, yes, yes]
         ];
         // way to the announcements (ankuendigungen.html): banner on the start page, optionally as push
+        const finesCard = `<a class="st-card ad-ann" href="strafengruende.html"><span class="ad-ann-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM16 13h2M3 10h18"/></svg></span><span class="ad-ann-t"><b>Strafengründe</b><small>${data.reasons.length} Gründe, Beträge ändern und neue anlegen</small></span><span class="ad-ann-go" aria-hidden="true">›</span></a>`;
         const annCard = `<a class="st-card ad-ann" href="ankuendigungen.html"><span class="ad-ann-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="ad-ann-t"><b>Ankündigungen</b><small>Banner auf der Startseite, wahlweise als Push-Nachricht</small></span><span class="ad-ann-go" aria-hidden="true">›</span></a>`;
         const legendCard = `<section class="st-card st-card--table" aria-labelledby="ad-l-h"><h2 id="ad-l-h" class="st-h3">Was die Mitgliedschaft bedeutet</h2>
             <table class="st-table ad-legend"><thead><tr><th scope="col"><span class="sr-only">Pflicht</span></th><th scope="col">Aktiv</th><th scope="col">Passiv</th><th scope="col">Gast</th></tr></thead>
@@ -310,6 +303,7 @@
                 const what = { active: 'Monatsbeitrag, Durchschnittsstrafe, Zusagen erwartet, zählt für Spieltage.', passive: 'Gleiche Rechte, aber kein Beitrag, keine Durchschnittsstrafe und keine Pflicht zur Zusage.', guest: 'Login, eigenes Profil und Strafen beim Training. Sieht nur Termine für Gäste.' }[mem];
                 const memTxt = mem === 'guest' ? 'Gast' : M[mem].label.toLowerCase() + 'es Mitglied';
                 sheetHtml = `<section class="st-card ad-edit" aria-labelledby="ad-e-h"><div class="ad-sh-head ad-sh-who">${avatar(p, su.username, 44)}<span><h2 id="ad-e-h">${esc(p ? p.name : su.username)}</h2><small>Login ${esc(su.username)}, ${memTxt}</small></span></div>
+                    ${bdOn && su.player_id != null ? `<div class="ad-field"><span>Geburtstag</span>${bdPick(su, p, false)}</div>` : ''}
                     <div class="ad-field"><span>Mitgliedschaft</span>${seg(su).replace('st-seg st-seg--sm ad-seg', 'st-seg ad-seg ad-fseg')}</div>
                     <div class="ad-box"><div class="ad-box-row"><span><b>Admin-Rechte</b><small>${mem === 'guest' ? 'Gäste können keine Admins sein.' : su.is_owner ? 'Hauptadmin, bleibt immer Admin.' : self ? 'Deine eigenen Admin-Rechte kannst du nicht entfernen.' : 'Darf Termine, Strafen und Logins verwalten.'}</small></span>
                         <label class="ad-switch${mem === 'guest' || locked ? ' is-off' : ''}"><input type="checkbox" data-act="admin" data-id="${esc(su.id)}"${su.role === 'admin' ? ' checked' : ''}${mem === 'guest' || locked ? ' disabled' : ''}><i aria-hidden="true"></i><span class="sr-only">Admin-Rechte</span></label></div>
@@ -319,7 +313,7 @@
             const wrapSheet = sheetHtml ? `<div class="fn-sheet-wrap"><div class="fn-scrim" data-act="close"></div><div class="fn-sheet ad-sheet" role="dialog" aria-modal="true" aria-labelledby="${sheet === 'new' ? 'ad-n-h' : 'ad-e-h'}"><span class="fn-grip" aria-hidden="true"></span><button type="button" class="fn-sheet-x" data-act="close" aria-label="Schließen">×</button>${sheetHtml}</div></div>` : '';
             const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.fn-sheet'));
             el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div><button type="button" class="st-btn st-btn--solid ad-plus" data-act="new" aria-label="Neuer Login" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
-                ${tiles}${annCard}${usersPhone}${reasonsCard}${legendCard}${wrapSheet}`;
+                ${tiles}${annCard}${finesCard}${usersPhone}${legendCard}${wrapSheet}`;
             html.classList.toggle('fn-sheet-open', !!wrapSheet);
             if (hadFocus && wrapSheet) focusSheet();
             document.title = 'FlightClub · Verwaltung';
@@ -328,7 +322,7 @@
         html.classList.remove('fn-sheet-open');
         el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div></header>
             ${tiles}
-            <div class="st-grid"><div class="st-main">${usersCard}${reasonsCard}</div><aside class="st-side">${annCard}${newCard}${legendCard}</aside></div>`;
+            <div class="st-grid"><div class="st-main">${usersCard}</div><aside class="st-side">${annCard}${finesCard}${newCard}${legendCard}</aside></div>`;
         document.title = 'FlightClub · Verwaltung';
     }
 

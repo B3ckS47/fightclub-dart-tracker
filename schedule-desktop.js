@@ -26,6 +26,7 @@
     const chip = a => `<span class="tm-chip ${typeOf(a).cls}">${typeOf(a).label}</span>`;
 
     const ICON_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    const ICON_CAKE = '<svg class="tm-cake" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0M12 11V7M12 4.5c.8-.8 1-1.5 0-2.5-1 1-.8 1.7 0 2.5"/></svg>';
     const ICON_PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 
     let ready = false;          // schedule.js has delivered its data once
@@ -34,6 +35,7 @@
     let calMonth = null;        // first day of the month shown in the calendar
     let upShown = 8, pastShown = 10;
     const stats = new Map();    // appointment id -> { games, fines } | 'loading' | 'error'
+    let bdList = [];            // birthdays (birthday-kit.js): a row of their own, no appointment
 
     function idFromUrl() { return new URLSearchParams(location.search).get('id'); }
 
@@ -178,6 +180,8 @@
         }
         const open = e.target.closest('[data-open]');
         if (open && !e.target.closest('a')) go(open.dataset.open);
+        const bh = e.target.closest('[data-href]');
+        if (bh && !e.target.closest('a')) location.href = bh.dataset.href;
     }
 
     // ── calendar file (.ics) ──
@@ -291,6 +295,36 @@
         </section>`;
     }
 
+    // ── birthdays: a row of their own between the appointments and a dot in the
+    // calendar, only under "Alle"; a tap opens the profile ──
+    const bdHref = b => `player-profile.html?id=${encodeURIComponent(b.pid)}`;
+    const bdTile = (d, big) => `<span class="tm-tile tm-t5${big ? ' tm-tile--lg' : ''}" aria-hidden="true"><small>${wdShort(d)}</small><b>${d.getDate()}</b><small>${monShort(d)}</small></span>`;
+    const bdAv = (b, s) => `<span class="st-av" style="width:${s}px;height:${s}px;font-size:${Math.max(9, Math.round(s * 0.36))}px">${b.avatar ? `<img src="${esc(b.avatar)}" alt="">` : esc(String(b.name).slice(0, 2).toUpperCase())}</span>`;
+    const bdSub = d => sameDay(d, new Date()) ? 'Heute' : 'Ganzer Tag';
+    const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    // birthdays from today up to the last appointment shown (or eight weeks ahead)
+    function bdShown(rest) {
+        if (_scheduleFilter || !bdList.length || !window.FcBirthday) return [];
+        let to;
+        if (rest.length > upShown) to = dayStart(startOf(rest[upShown - 1]));
+        else { to = dayStart(new Date()); to.setDate(to.getDate() + 56); }
+        return FcBirthday.between(bdList, new Date(), to);
+    }
+    // appointments and birthdays in date order (birthdays first on the same day)
+    function mergeRows(appts, bds) {
+        const items = appts.map(a => ({ t: startOf(a).getTime(), d: startOf(a), a }))
+            .concat(bds.map(x => ({ t: x.date.getTime() - 1, d: x.date, bd: x })));
+        return items.sort((p, q) => p.t - q.t);
+    }
+    function bdRow(x) {
+        const b = x.b;
+        return `<a class="tm-row tm-bd" href="${bdHref(b)}">${bdTile(x.date)}
+            <div class="tm-row-main"><span class="tm-row-title"><span class="tm-link">${esc(b.name)} hat Geburtstag</span><span class="tm-chip tm-t5">Geburtstag</span></span>
+                <span class="tm-row-sub">${bdSub(x.date)}</span></div>
+            <span class="tm-counts"></span>
+            <span class="tm-row-mine">${bdAv(b, 34)}</span></a>`;
+    }
+
     function upRow(a) {
         const ans = answers(a);
         const status = getApptStatus(a);
@@ -317,21 +351,28 @@
             if (d.getFullYear() === y && d.getMonth() === m) (byDay[d.getDate()] = byDay[d.getDate()] || []).push(a);
         });
         Object.values(byDay).forEach(l => l.sort((p, q) => startOf(p) - startOf(q)));
+        const bdDay = {};
+        if (!_scheduleFilter && window.FcBirthday) FcBirthday.between(bdList, new Date(y, m, 1), new Date(y, m + 1, 0))
+            .forEach(x => (bdDay[x.date.getDate()] = bdDay[x.date.getDate()] || []).push(x.b));
         const lead = (new Date(y, m, 1).getDay() + 6) % 7;
         const days = new Date(y, m + 1, 0).getDate();
         let cells = '<span></span>'.repeat(lead);
         for (let d = 1; d <= days; d++) {
             const list = byDay[d];
+            const bds = bdDay[d] || [];
             const isToday = sameDay(new Date(y, m, d), today);
-            if (!list) { cells += `<span class="tm-day${isToday ? ' is-today' : ''}">${d}</span>`; continue; }
-            const name = `${new Date(y, m, d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })}: ${list.map(a => a.title).join(', ')}`;
-            cells += `<button type="button" class="tm-day has ${typeOf(list[0]).cls}${isToday ? ' is-today' : ''}" data-open="${esc(list[0].id)}" title="${esc(name)}" aria-label="${esc(name)}">${d}<span class="tm-dots">${list.slice(0, 3).map(a => `<i class="${typeOf(a).cls}"></i>`).join('')}</span></button>`;
+            if (!list && !bds.length) { cells += `<span class="tm-day${isToday ? ' is-today' : ''}">${d}</span>`; continue; }
+            const name = `${new Date(y, m, d).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })}: ${[...(list || []).map(a => a.title), ...bds.map(b => `${b.name} hat Geburtstag`)].join(', ')}`;
+            const dots = [...(list || []).map(a => typeOf(a).cls), ...(bds.length ? ['tm-t5'] : [])].slice(0, 3).map(c => `<i class="${c}"></i>`).join('');
+            cells += list
+                ? `<button type="button" class="tm-day has ${typeOf(list[0]).cls}${isToday ? ' is-today' : ''}" data-open="${esc(list[0].id)}" title="${esc(name)}" aria-label="${esc(name)}">${d}<span class="tm-dots">${dots}</span></button>`
+                : `<a class="tm-day has tm-t5${isToday ? ' is-today' : ''}" href="${bdHref(bds[0])}" title="${esc(name)}" aria-label="${esc(name)}">${d}<span class="tm-dots">${dots}</span></a>`;
         }
         const title = calMonth.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
         return `<section class="st-card" aria-label="Kalender">
             <div class="st-card-head"><h2 class="st-h3">${esc(title)}</h2><span class="tm-cal-nav"><button type="button" class="st-x" data-act="cal" data-step="-1" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" class="st-x" data-act="cal" data-step="1" aria-label="Nächster Monat"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
             <div class="tm-cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<span class="tm-wd">${w}</span>`).join('')}${cells}</div>
-            <div class="tm-legend">${Object.values(TYPES).map(t => `<span><i class="${t.cls}"></i>${t.label}</span>`).join('')}</div>
+            <div class="tm-legend">${Object.values(TYPES).map(t => `<span><i class="${t.cls}"></i>${t.label}</span>`).join('')}${bdList.length ? '<span><i class="tm-t5"></i>Geburtstag</span>' : ''}</div>
         </section>`;
     }
 
@@ -363,8 +404,9 @@
         const seg = `<span class="st-seg" role="group" aria-label="Art filtern"><button type="button" data-act="filter" data-type="" aria-pressed="${!_scheduleFilter}">Alle</button>${Object.entries(TYPES).map(([k, t]) => `<button type="button" data-act="filter" data-type="${k}" aria-pressed="${_scheduleFilter === k}">${t.label}</button>`).join('')}</span>`;
 
         const rest = up.slice(1);
-        const upcoming = rest.length ? `<section class="st-card" aria-labelledby="tm-up-h"><div class="st-card-head"><h2 id="tm-up-h">Demnächst</h2><span>${rest.length} weitere ${rest.length === 1 ? 'Termin' : 'Termine'}</span></div>
-            <div class="tm-rows">${rest.slice(0, upShown).map(upRow).join('')}</div>
+        const bds = bdShown(rest);
+        const upcoming = rest.length || bds.length ? `<section class="st-card" aria-labelledby="tm-up-h"><div class="st-card-head"><h2 id="tm-up-h">Demnächst</h2><span>${rest.length ? `${rest.length} weitere ${rest.length === 1 ? 'Termin' : 'Termine'}` : ''}</span></div>
+            <div class="tm-rows">${mergeRows(rest.slice(0, upShown), bds).map(x => x.a ? upRow(x.a) : bdRow(x.bd)).join('')}</div>
             ${rest.length > upShown ? `<button type="button" class="tm-more" data-act="more-up">Weitere Termine anzeigen (${rest.length - upShown})</button>` : ''}</section>` : '';
 
         const archRows = past.slice(0, pastShown).map(a => {
@@ -701,19 +743,26 @@
                 <span class="tmm-row-sub">${esc(timeText(a))}${a.place ? `, ${esc(a.place)}` : ''}</span></span>
             ${counts(ans)}<span class="tmm-row-right">${right}</span></li>`;
     }
+    function mBdRow(x) {
+        const b = x.b;
+        return `<li class="tmm-row tm-bd" data-href="${bdHref(b)}">${bdTile(x.date)}
+            <span class="tmm-row-main"><span class="tmm-row-title"><a class="tm-link" href="${bdHref(b)}">${esc(b.name)} hat Geburtstag</a></span>
+                <span class="tmm-row-sub">${ICON_CAKE}${bdSub(x.date)}</span></span>
+            <span class="tmm-row-right">${bdAv(b, 36)}</span></li>`;
+    }
     function mUpcoming(rest) {
-        if (!rest.length) return '';
-        const shown = rest.slice(0, upShown);
+        const bds = bdShown(rest);
+        if (!rest.length && !bds.length) return '';
         let html_ = '', month = null;
-        shown.forEach(a => {
-            const d = startOf(a);
+        mergeRows(rest.slice(0, upShown), bds).forEach(x => {
+            const d = x.d;
             const key = d.getFullYear() * 12 + d.getMonth();
             if (key !== month) {
                 if (month !== null) html_ += '</ul>';
                 month = key;
                 html_ += `<h3 class="tmm-month">${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3><ul class="tmm-rows">`;
             }
-            html_ += mRow(a);
+            html_ += x.a ? mRow(x.a) : mBdRow(x.bd);
         });
         html_ += '</ul>';
         return `<section class="tmm-card" aria-labelledby="tmm-up-h"><div class="tmm-card-head"><h2 id="tmm-up-h">Demnächst</h2></div>${html_}
@@ -933,6 +982,7 @@
         }
     }
 
+    if (window.FcBirthday) FcBirthday.list().then(l => { bdList = l || []; if (ready) draw(); }, () => {});
     window.addEventListener('fc-schedule', () => {
         ready = true;
         draw();

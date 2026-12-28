@@ -1,0 +1,14 @@
+/* ── STRAFENGRÜNDE (strafengruende.html, strafengruende.js) ──
+   Uses the administration styles (html.fc-ad.fc-vr: st-card, ad-reasons,
+   ad-new, ad-field); only what is new here. */
+.sg .sg-name { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sg .sg-sub { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--text-muted); }
+.sg .sg-table td:first-child { white-space: normal; }
+.sg .sg-fixed { color: var(--text-secondary); font-variant-numeric: tabular-nums; padding-right: 4px; }
+.sg .sg-info { margin: 10px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.sg .sg-info b { color: var(--text-primary); }
+.sg .sg-info a { color: var(--fc-primary-text); font-weight: 700; }
+html.fc-vr .sg .ad-reasons tbody td { padding-top: 10px; padding-bottom: 10px; }
+.sg .sg-stack { display: flex; flex-direction: column; gap: 14px; }
+html.fc-vr .sg .ad-reasons tbody td:first-child { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+html.fc-vr .sg .ad-reasons tbody td:first-child .sg-sub { margin-top: 0; }
