@@ -1,0 +1,100 @@
+/* ── ANKÜNDIGUNGEN (ankuendigungen.html, ankuendigungen.js) ──
+   Admin page: form left, preview and list right. The banner itself is the
+   start page banner (.pi-card in mobile.css); the phone preview repeats its
+   phone rules, the PC preview shows it at full width, scaled down. */
+
+.anc, .anc * { box-sizing: border-box; min-width: 0; text-transform: none; letter-spacing: 0; }
+.anc { color: var(--text-primary); font-family: var(--font-body); }
+.anc h2 { margin: 0; font: 800 18px/1.2 var(--font-display); font-stretch: 104%; color: var(--text-primary); }
+.anc button, .anc input, .anc select { font-family: var(--font-body); color: inherit; }
+.anc :focus-visible { outline: 3px solid var(--fc-primary); outline-offset: 2px; }
+.anc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.anc-col { display: flex; flex-direction: column; gap: 16px; }
+.anc-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; }
+.anc-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.anc-link { border: 0; background: none; color: var(--fc-primary-text); font-weight: 700; cursor: pointer; padding: 4px 0; }
+.anc-f { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.anc-f label, .anc-lbl { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.anc-lbl--c { text-align: center; margin: 16px 0 0; }
+.anc-f small, .anc-check small { font-size: 12px; line-height: 1.4; color: var(--text-muted); }
+.anc-count { float: right; font-weight: 600; color: var(--text-muted); }
+.anc input[type=text], .anc input[type=date], .anc select { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--bg-element); padding: 0 12px; font-size: 15px; }
+.anc input:disabled { opacity: .5; }
+.anc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.anc-imgs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.anc-imgs button, .anc-up { position: relative; border: 2px solid transparent; border-radius: 10px; padding: 0; overflow: hidden; cursor: pointer; background: var(--bg-element); aspect-ratio: 5 / 2; display: flex; align-items: center; justify-content: center; }
+.anc-imgs img { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; }
+.anc-imgs button[aria-pressed="true"], .anc-up.is-on { border-color: var(--fc-signal); }
+.anc-up { border: 2px dashed var(--border-light); font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-align: center; }
+.anc-up input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.anc-up:focus-within { outline: 3px solid var(--fc-primary); outline-offset: 2px; }
+.anc-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--bg-element); border: 1px solid var(--border); cursor: pointer; }
+.anc-check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--fc-primary); flex: none; }
+.anc-check b { display: block; font-size: 14.5px; }
+.anc-err { margin: 12px 0 0; color: var(--red); font-weight: 600; font-size: 14px; }
+.anc-err:empty { display: none; }
+.anc-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.anc-go, .anc-btn { min-height: 46px; padding: 0 20px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.anc-go { background: var(--fc-signal); color: #1A1300 !important; border: 0; }
+.anc-btn { background: var(--bg-card); border: 1px solid var(--border-light); font-weight: 700; }
+.anc-go:disabled, .anc-btn:disabled { opacity: .6; cursor: default; }
+.anc-seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--bg-element); }
+.anc-seg button { border: 0; background: none; min-height: 34px; padding: 0 14px; border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.anc-seg button[aria-pressed="true"] { background: var(--fc-ink); color: var(--fc-ink-text); }
+
+/* preview */
+.anc-frame { margin-top: 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+.anc-frame--phone { max-width: 390px; margin-left: auto; margin-right: auto; }
+.anc-frame--phone .anc-scaler { padding: 12px; }
+.anc-frame--pc .anc-scaler { width: 1112px; padding: 28px; transform-origin: 0 0; }
+.anc-hello { border-radius: 14px; background: #0C1B3A; color: #FFFFFF; padding: 14px 16px; margin-bottom: 10px; }
+.anc-hello small { display: block; font-size: 12px; color: #AEB9D3; }
+.anc-hello b { font: 800 20px/1.15 var(--font-display); font-stretch: 112%; }
+.anc-frame--pc .anc-hello { background: none; color: var(--text-primary); padding: 0 0 14px; }
+.anc-frame--pc .anc-hello small { color: var(--text-secondary); font-size: 15px; }
+.anc-frame--pc .anc-hello b { font-size: 40px; }
+.anc-ghost { height: 110px; border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); margin-top: 10px; }
+.anc-frame--pc .anc-ghost { height: 280px; margin-top: 16px; }
+.anc .pi-card .pi-on { display: inline-flex; align-items: center; }
+.anc .pi-x { pointer-events: none; }
+/* the phone rules of the banner, also on a wide screen */
+.anc-frame--phone .pi-card { min-height: 76px; gap: 10px; padding: 12px 48px 12px 16px; background-position: right -40px center; }
+.anc-frame--phone .pi-text { flex: 1; }
+.anc-frame--phone .pi-text h2 { font-size: 15.5px; }
+.anc-frame--phone .pi-text p { font-size: 13px; }
+.anc-frame--phone .pi-on { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.anc-frame--phone .pi-x { top: 50%; transform: translateY(-50%); right: 8px; }
+.anc-push { display: flex; gap: 12px; align-items: center; max-width: 390px; margin: 8px auto 0; padding: 10px 12px; border-radius: 14px; background: #2B2D31; color: #ECEDEF; }
+.anc-push img { width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: #0C1B3A; flex: none; }
+.anc-push small { display: block; font-size: 11px; color: #9A9DA4; }
+.anc-push b { display: block; font-size: 14px; }
+.anc-push span { font-size: 13px; color: #C4C7CE; }
+
+/* list */
+.anc-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.anc-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
+.anc-list li:first-child { border-top: 0; }
+.anc-list b { display: block; font-size: 15px; }
+.anc-thumb { display: block; height: 40px; border-radius: 8px; background: #0C1B3A right center / auto 100% no-repeat; }
+.anc-thumb--own { display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #DCE3FF; }
+.anc-meta { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.anc-chip { display: inline-flex; border-radius: 7px; padding: 1px 8px; font-size: 12px; font-weight: 800; margin-right: 6px; }
+.anc-chip--on { background: var(--green-dim); color: var(--green); }
+.anc-chip--plan { background: var(--fc-primary-soft); color: var(--fc-primary-text); }
+.anc-chip--draft { background: var(--fc-signal-soft); color: var(--fc-signal-text); }
+.anc-chip--off { background: var(--bg-element); color: var(--text-muted); border: 1px solid var(--border); }
+.anc-chip--push { background: var(--fc-signal-soft); color: var(--fc-signal-text); }
+.anc-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.anc-acts button { min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border-light); background: none; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.anc-acts button:hover { background: var(--bg-hover); }
+.anc-note { font-size: 13px; line-height: 1.45; color: var(--text-muted); margin: 12px 0 0; }
+
+@media (max-width: 1100px) { .anc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+    .anc-card { padding: 18px 16px; }
+    .anc-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .anc-imgs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .anc-list li { grid-template-columns: 64px minmax(0, 1fr); }
+    .anc-acts { grid-column: 1 / -1; justify-content: flex-start; }
+    .anc-go, .anc-btn { flex: 1; }
+}

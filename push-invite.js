@@ -1,4 +1,7 @@
-// ── PUSH INVITATION ON THE START PAGE ──
+// ── BANNER ON THE START PAGE: ANNOUNCEMENT OR PUSH INVITATION ──
+// One banner at most, right below the greeting. A running announcement
+// (ankuendigungen.html, sql/ankuendigungen.sql: fc_ann_current) comes first;
+// its × closes it for good (fc_ann_dismiss). Without one, the push invitation:
 // A slim banner right below the greeting asks to switch on push messages, but only
 // on a device that can get them and where they are still off (FcPush in
 // push-kit.js). On an iPhone in Safari, where push needs the app on the home
@@ -20,6 +23,31 @@
     const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true" class="pi-share"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+    // ── announcement ──
+    const PRESET = { turnier: 'img/ann/turnier.jpg', training: 'img/ann/training.jpg', push: 'img/push/banner.jpg' };
+    const imgUrl = img => !img ? PRESET.turnier : img.startsWith('preset:') ? (PRESET[img.slice(7)] || PRESET.turnier) : img;
+    const escH = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function announcement() {
+        if (typeof supa === 'undefined' || !window.fcToken) return null;
+        const { data, error } = await supa.rpc('fc_ann_current', { p_token: window.fcToken() });
+        return !error && data && data.id ? data : null;
+    }
+    function annCard(a) {
+        const el = document.createElement('section');
+        el.className = 'pi-card pi-card--ann';
+        el.style.backgroundImage = `url("${imgUrl(a.image).replace(/"/g, '%22')}")`;
+        el.setAttribute('aria-labelledby', 'pi-title');
+        el.innerHTML = `<div class="pi-text"><h2 id="pi-title">${escH(a.title)}</h2>${a.body ? `<p>${escH(a.body)}</p>` : ''}</div>
+            ${a.url && a.button ? `<a class="pi-on" href="${escH(a.url)}">${escH(a.button)}</a>` : ''}
+            <button type="button" class="pi-x" aria-label="Ausblenden">${X}</button>`;
+        el.querySelector('.pi-x').addEventListener('click', () => {
+            el.remove();
+            supa.rpc('fc_ann_dismiss', { p_token: window.fcToken(), p_id: a.id }).then(() => {}, () => {});
+        });
+        return el;
+    }
+
+    // ── push invitation ──
     function card(kind) {
         const el = document.createElement('section');
         el.className = 'pi-card';
@@ -61,6 +89,10 @@
     async function run() {
         const head = document.querySelector('.dh-head');
         if (!head || !user || user.role === 'ipad' || !window.FcPush || $('pi-title')) return;
+        if (!force) {
+            const a = await announcement().catch(() => null);
+            if (a) { if (!$('pi-title')) head.after(annCard(a)); return; }
+        }
         let kind = force === 'ios' ? 'ios' : force ? 'ok' : null;
         if (!kind) {
             let later = 0;

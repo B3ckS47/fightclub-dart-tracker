@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v102';
+const CACHE_NAME = 'flightclub-v104';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -38,6 +38,10 @@ const ASSETS = [
     BASE + '/training-target.css',
     BASE + '/push-kit.js',
     BASE + '/push-invite.js',
+    BASE + '/img/push/badge.png',
+    BASE + '/ankuendigungen.html',
+    BASE + '/ankuendigungen.js',
+    BASE + '/ankuendigungen.css',
     BASE + '/tournaments-desktop.js',
     BASE + '/tournament-view-desktop.js',
     BASE + '/tournament-summary-desktop.js',
@@ -181,7 +185,8 @@ self.addEventListener('push', event => {
         self.registration.showNotification(data.title, {
             body:             data.body,
             icon:             '/fightclub-dart-tracker/icon-192.png',
-            badge:            '/fightclub-dart-tracker/icon-192.png',
+            // Android shows the badge in the status bar: white on transparent only
+            badge:            '/fightclub-dart-tracker/img/push/badge.png',
             data:             { url: data.url },
             vibrate:          [200, 100, 200],
             requireInteraction: false

@@ -41,7 +41,7 @@
 @media (max-width: 1023px) {
 
 /* ── TOKENS (menu and start page only) ───────────────────── */
-html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
+html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-ankuendigungen, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
     /* dark: "Graphit", neutral grey without a blue cast */
     --bg:           #101113;
     --bg-surface:   #131417;
@@ -85,7 +85,7 @@ html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard,
     --fc-dim:          #878A91;
     --fc-on-green:     #101113;
 }
-html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
+html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-ankuendigungen, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
     --bg:           #F3F5F8;
     --bg-surface:   #F3F5F8;
     --bg-card:      #FFFFFF;
@@ -2408,10 +2408,10 @@ html.fc-ck #calc-play-view > :not(.ck-play) { display: none !important; }
 
 
 /* ── phone and tablet ── */
-html.fc-p-training body, html.fc-p-training-clock body, html.fc-p-training-bobs27 body, html.fc-p-training-checkout body, html.fc-p-training-jdc body, html.fc-p-training-aim body, html.fc-p-training-calc body, html.fc-p-training-target body, html.fc-p-training-stats body, html.fc-p-training-plan body { background-image: none; background-color: var(--bg); font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-primary); }
-html.fc-p-training nav#nav-training, html.fc-p-training-clock nav#nav-training-clock, html.fc-p-training-bobs27 nav#nav-training-bobs27, html.fc-p-training-checkout nav#nav-training-checkout, html.fc-p-training-jdc nav#nav-training-jdc, html.fc-p-training-aim nav#nav-training-aim, html.fc-p-training-calc nav#nav-training-calc, html.fc-p-training-target nav#nav-training-target, html.fc-p-training-stats nav#nav-training-stats, html.fc-p-training-plan nav#nav-training-plan { display: none !important; }
-html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 2px; }
-html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { max-width: none; margin: 0; padding: 10px 14px 28px; }
+html.fc-p-training body, html.fc-p-training-clock body, html.fc-p-training-bobs27 body, html.fc-p-training-checkout body, html.fc-p-training-jdc body, html.fc-p-training-aim body, html.fc-p-training-calc body, html.fc-p-training-target body, html.fc-p-ankuendigungen body, html.fc-p-training-stats body, html.fc-p-training-plan body { background-image: none; background-color: var(--bg); font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+html.fc-p-training nav#nav-training, html.fc-p-training-clock nav#nav-training-clock, html.fc-p-training-bobs27 nav#nav-training-bobs27, html.fc-p-training-checkout nav#nav-training-checkout, html.fc-p-training-jdc nav#nav-training-jdc, html.fc-p-training-aim nav#nav-training-aim, html.fc-p-training-calc nav#nav-training-calc, html.fc-p-training-target nav#nav-training-target, html.fc-p-ankuendigungen nav#nav-ankuendigungen, html.fc-p-training-stats nav#nav-training-stats, html.fc-p-training-plan nav#nav-training-plan { display: none !important; }
+html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 2px; }
+html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { max-width: none; margin: 0; padding: 10px 14px 28px; }
 html.fc-p-training .fc-page-head { padding-top: 18px; }
 html[class*="fc-p-training"] .fc-page-head *, .td *, .ck-setup *, .ck-play *, .tp-side *, .sd *, .sr *, .tpl * { text-transform: none; letter-spacing: 0; }
 
@@ -2545,8 +2545,8 @@ html.fc-p-training-stats .sd-period { width: 100%; }
 
 /* ── TRAINING, upright tablet (768 to 1023px) ── */
 @media (min-width: 768px) and (max-width: 1023px) {
-    html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { padding: 26px 28px 4px; }
-    html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { padding: 12px 28px 36px; }
+    html.fc-p-training .fc-page-head, html.fc-p-training-clock .fc-page-head, html.fc-p-training-bobs27 .fc-page-head, html.fc-p-training-checkout .fc-page-head, html.fc-p-training-jdc .fc-page-head, html.fc-p-training-aim .fc-page-head, html.fc-p-training-calc .fc-page-head, html.fc-p-training-target .fc-page-head, html.fc-p-ankuendigungen .fc-page-head, html.fc-p-training-stats .fc-page-head, html.fc-p-training-plan .fc-page-head { padding: 26px 28px 4px; }
+    html.fc-p-training .app-wrapper, html.fc-p-training-clock .app-wrapper, html.fc-p-training-bobs27 .app-wrapper, html.fc-p-training-checkout .app-wrapper, html.fc-p-training-jdc .app-wrapper, html.fc-p-training-aim .app-wrapper, html.fc-p-training-calc .app-wrapper, html.fc-p-training-target .app-wrapper, html.fc-p-ankuendigungen .app-wrapper, html.fc-p-training-stats .app-wrapper, html.fc-p-training-plan .app-wrapper { padding: 12px 28px 36px; }
     html.tp-playing .fc-page-head { padding: 10px 28px; }
     .td-mtop { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
     .td-mtop > .td-tiles:only-child { grid-column: 1 / -1; }
@@ -4114,6 +4114,7 @@ html.es-open body { overflow: hidden; }
 .pi-share { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
 .pi-on { flex: none; min-height: 42px; padding: 0 18px; border: 0; border-radius: 11px; background: var(--fc-signal); color: #1A1300; font: 800 15px var(--font-body); cursor: pointer; white-space: nowrap; }
 .pi-on:disabled { opacity: .75; cursor: default; }
+a.pi-on { display: inline-flex; align-items: center; text-decoration: none; }
 .pi-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(12, 27, 58, .7); color: #FFFFFF; cursor: pointer; }
 .pi-x svg { width: 18px; height: 18px; }
 .pi-x:hover { background: rgba(12, 27, 58, .9); }
@@ -4128,3 +4129,13 @@ html.es-open body { overflow: hidden; }
     .pi-text p { font-size: 13px; }
     .pi-on { min-height: 38px; padding: 0 14px; font-size: 14px; }
 }
+
+/* ── Administration: way to the announcements (admin-desktop.js) ── */
+.ad-ann { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 14px; text-align: left !important; text-decoration: none; color: var(--text-primary); }
+.ad-ann:hover { background: var(--bg-hover); }
+.ad-ann-ic { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--fc-primary-soft); color: var(--fc-primary-text); }
+.ad-ann-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ad-ann-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ad-ann-t b { font: 800 16px/1.2 var(--font-display); }
+.ad-ann-t small { font-size: 13px; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+.ad-ann-go { font-size: 24px; color: var(--text-muted); }

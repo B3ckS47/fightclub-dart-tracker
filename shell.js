@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '102';
+    const VERSION = '104';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -53,7 +53,7 @@
         punkte: 'punkte', schedule: 'termine',
         fines: 'strafen', 'fines-detail': 'strafen',
         spieltag: 'spieltage', 'spieltag-detail': 'spieltage',
-        admin: 'admin', settings: 'einstellungen'
+        admin: 'admin', ankuendigungen: 'admin', settings: 'einstellungen'
     };
     // game details opened from a tournament page (?t=) belong to the tournaments
     const active = page === 'game-detail' && new URLSearchParams(location.search).has('t') ? 'turniere' : SECTION[page] || '';
@@ -65,7 +65,7 @@
         game: ['Neues Spiel', 'Gegner, Modus und Länge wählen'],
         training: ['Training', 'Wähle eine Trainingsform'],
         'training-clock': ['Around the Clock'], 'training-bobs27': ["Bob's 27"], 'training-checkout': ['Checkout-Training'],
-        'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'], 'training-target': ['Zielfeld-Training'],
+        'training-jdc': ['JDC Challenge'], 'training-aim': ['Aim-Training'], 'training-calc': ['Rechnen'], 'training-target': ['Zielfeld-Training'], ankuendigungen: ['Ankündigungen'],
         'training-stats': ['Meine Statistiken', 'Verlauf, Heatmaps und Bilanzen deiner Trainings'],
         'training-plan': ['Trainingsplan', 'Deine Woche, mit Schwerpunkten aus deiner Statistik'],
         party: ['Party', 'Spiele für die ganze Runde am Board'],

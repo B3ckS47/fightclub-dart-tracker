@@ -276,6 +276,8 @@
             ['Strafen beim Training', yes, yes, yes],
             ['Login und eigenes Profil', yes, yes, yes]
         ];
+        // way to the announcements (ankuendigungen.html): banner on the start page, optionally as push
+        const annCard = `<a class="st-card ad-ann" href="ankuendigungen.html"><span class="ad-ann-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="ad-ann-t"><b>Ankündigungen</b><small>Banner auf der Startseite, wahlweise als Push-Nachricht</small></span><span class="ad-ann-go" aria-hidden="true">›</span></a>`;
         const legendCard = `<section class="st-card st-card--table" aria-labelledby="ad-l-h"><h2 id="ad-l-h" class="st-h3">Was die Mitgliedschaft bedeutet</h2>
             <table class="st-table ad-legend"><thead><tr><th scope="col"><span class="sr-only">Pflicht</span></th><th scope="col">Aktiv</th><th scope="col">Passiv</th><th scope="col">Gast</th></tr></thead>
             <tbody>${legend.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -317,7 +319,7 @@
             const wrapSheet = sheetHtml ? `<div class="fn-sheet-wrap"><div class="fn-scrim" data-act="close"></div><div class="fn-sheet ad-sheet" role="dialog" aria-modal="true" aria-labelledby="${sheet === 'new' ? 'ad-n-h' : 'ad-e-h'}"><span class="fn-grip" aria-hidden="true"></span><button type="button" class="fn-sheet-x" data-act="close" aria-label="Schließen">×</button>${sheetHtml}</div></div>` : '';
             const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.fn-sheet'));
             el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div><button type="button" class="st-btn st-btn--solid ad-plus" data-act="new" aria-label="Neuer Login" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></header>
-                ${tiles}${usersPhone}${reasonsCard}${legendCard}${wrapSheet}`;
+                ${tiles}${annCard}${usersPhone}${reasonsCard}${legendCard}${wrapSheet}`;
             html.classList.toggle('fn-sheet-open', !!wrapSheet);
             if (hadFocus && wrapSheet) focusSheet();
             document.title = 'FlightClub · Verwaltung';
@@ -326,7 +328,7 @@
         html.classList.remove('fn-sheet-open');
         el.innerHTML = `<header class="st-head"><div class="st-head-text"><h1>Verwaltung</h1><p>Logins, Mitgliedschaften und Strafengründe</p></div></header>
             ${tiles}
-            <div class="st-grid"><div class="st-main">${usersCard}${reasonsCard}</div><aside class="st-side">${newCard}${legendCard}</aside></div>`;
+            <div class="st-grid"><div class="st-main">${usersCard}${reasonsCard}</div><aside class="st-side">${annCard}${newCard}${legendCard}</aside></div>`;
         document.title = 'FlightClub · Verwaltung';
     }
 
