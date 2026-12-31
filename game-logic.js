@@ -43,6 +43,8 @@ async function startGameFromTournament() {
     const startSelect = document.getElementById('start-score-select');
     if (startSelect) startSelect.value = String(startVal);
     gameState.logs          = [];
+    gameState.bull          = null;   // Doppel: wer am Bull war (doubles.js)
+    gameState.legOrder      = [];
     gameState.ausbullenActive = true;
 
     document.getElementById('nav-setup').style.display       = 'none';
@@ -98,6 +100,9 @@ async function pushLiveState() {
                 legScore:      gameState.legScore,
                 targetLegs:    gameState.targetLegs,
                 currentIdx:    gameState.currentIdx,
+                startScore:    gameState.startScore,
+                mode:          gameState.mode,
+                tournId:       typeof _tournId !== 'undefined' && _tournId ? _tournId : null,
                 gameType:      gameState.gameType,
                 teamPlayers:   gameState.teamPlayers,
                 teamPlayerIdx: gameState.teamPlayerIdx,
@@ -215,12 +220,23 @@ function statsIdxOf(teamIdx) {
 // next leg starts clean (otherwise Ø bis 170 / Closing Darts drift from leg 2 on).
 // winnerStatsIdx is passed in because in doubles the rotation has not happened yet.
 function closeLegStats(winnerTeamIdx, winnerStatsIdx) {
-    const loserStatsIdx = statsIdxOf(winnerTeamIdx === 0 ? 1 : 0);
-    [[winnerStatsIdx, true], [loserStatsIdx, false]].forEach(([idx, won]) => {
-        const s = gameState.stats[idx];
-        const avg = s.legDarts > 0 ? parseFloat((s.legPoints / (s.legDarts / 3)).toFixed(2)) : 0;
-        s.avgPerLeg.push({ avg, darts: s.legDarts, won });
-    });
+    if (gameState.gameType === 'doubles') {
+        // both partners get the team's leg average, so the lists stay aligned by leg
+        [0, 1].forEach(team => {
+            const pair  = [gameState.stats[team * 2], gameState.stats[team * 2 + 1]];
+            const pts   = pair[0].legPoints + pair[1].legPoints;
+            const darts = pair[0].legDarts + pair[1].legDarts;
+            const avg   = darts > 0 ? parseFloat((pts / (darts / 3)).toFixed(2)) : 0;
+            pair.forEach(s => s.avgPerLeg.push({ avg, darts: s.legDarts, won: team === winnerTeamIdx }));
+        });
+    } else {
+        const loserStatsIdx = statsIdxOf(winnerTeamIdx === 0 ? 1 : 0);
+        [[winnerStatsIdx, true], [loserStatsIdx, false]].forEach(([idx, won]) => {
+            const s = gameState.stats[idx];
+            const avg = s.legDarts > 0 ? parseFloat((s.legPoints / (s.legDarts / 3)).toFixed(2)) : 0;
+            s.avgPerLeg.push({ avg, darts: s.legDarts, won });
+        });
+    }
     gameState.stats.forEach(s => { s.legPoints = 0; s.legDarts = 0; s.isBelow170 = false; });
 }
 
@@ -236,6 +252,15 @@ async function saveOfficialMatch() {
     } catch (e) { console.error(e); }
 }
 
+// Doppel: eine Zeile je Spieler in doubles_history (sql/doppel-statistik.sql),
+// getrennt von der Einzelstatistik
+async function saveDoublesMatch() {
+    try {
+        const ids = await saveDoublesMatchToSupabase();
+        if (ids.length) _savedMatchRows.push({ table: 'doubles_history', ids, done: Promise.resolve() });
+    } catch (e) { console.error(e); }
+}
+
 async function deleteSavedMatchRows() {
     const rows = _savedMatchRows;
     _savedMatchRows = [];
@@ -246,6 +271,11 @@ async function deleteSavedMatchRows() {
                 const { error } = await supa.rpc('game_details_delete', { p_token: window.fcToken(), p_id: id });
                 if (error) console.error('Undo: could not remove the game details:', error.message);
             }
+            continue;
+        }
+        if (r.table === 'doubles_history') {
+            const { error } = await supa.rpc('doubles_history_delete', { p_token: window.fcToken(), p_ids: r.ids });
+            if (error) console.error('Undo: could not remove the doubles rows:', error.message);
             continue;
         }
         if (r.ids.length > 0) {
@@ -467,6 +497,19 @@ function vsMatchTagsHtml() {
 async function showVsIntro() {
     if (players.length === 0) { try { await fetchPlayers(); } catch(e) {} }
 
+    // Doppel: auslosen, wer aus jedem Team ans Bull geht; die Partner beginnen (doubles.js)
+    if (gameState.gameType === 'doubles' && window.FcDoubles) {
+        const legs = gameState.targetLegs;
+        gameState.bull = await FcDoubles.draw({
+            teams: gameState.teamPlayers,
+            photo: n => (players.find(p => p.name === n) || {}).avatar_url,
+            subtitle: `Doppel · ${gameState.startScore} ${gameState.mode === 'single' ? 'Single Out' : 'Double Out'} · First to ${legs} ${legs === 1 ? 'Leg' : 'Legs'}`
+        });
+        FcDoubles.applyOrder(gameState, 0);
+        selectStarter(gameState.legStarter);
+        return;
+    }
+
     renderVsSide('vs-intro-avatars-p1', 'vs-intro-name-p1', gameState.teamPlayers[0], gameState.pNames[0]);
     renderVsSide('vs-intro-avatars-p2', 'vs-intro-name-p2', gameState.teamPlayers[1], gameState.pNames[1]);
     document.getElementById('vs-intro-tags').innerHTML = vsMatchTagsHtml();
@@ -608,6 +651,8 @@ async function startGame() {
     }
 
     gameState.logs          = [];
+    gameState.bull          = null;   // Doppel: wer am Bull war (doubles.js)
+    gameState.legOrder      = [];
     _savedMatchRows         = [];
     gameState.ausbullenActive = true; // block input until starter is chosen
 
@@ -858,6 +903,7 @@ async function submitTurn(rawPts) {
     (gameState.visitLog = gameState.visitLog || []).push({
         l: gameState.legScore[0] + gameState.legScore[1] + 1,
         s: teamIdx,
+        t: statsIdx,            // who threw (index into stats; in doubles the player)
         p: isBust ? 'B' : pts,
         r: isBust ? gameState.scores[teamIdx] : newScore,
         d: visitDarts
@@ -885,6 +931,8 @@ async function submitTurn(rawPts) {
         if (gameState.legScore[teamIdx] >= gameState.targetLegs) {
             if (gameState.gameType === 'singles' && gameState.isOfficial) {
                 await saveOfficialMatch();
+            } else if (gameState.gameType === 'doubles' && gameState.isOfficial) {
+                await saveDoublesMatch();
             }
             if (gameState.opponentType === 'bot') saveBotTrainingResult(teamIdx);
             saveGameDetails(teamIdx);
@@ -906,31 +954,21 @@ async function submitTurn(rawPts) {
 
         // ── AUTO FINES (official games only) ──
         if (gameState.isOfficial) {
-            // Doubles: fines hit both team players — win as a team, lose as a team
-            const finedPlayers = gameState.gameType === 'singles'
-                ? [gameState.pNames[teamIdx]]
-                : gameState.teamPlayers[teamIdx];
-            const fineLabel = finedPlayers.join(' & ');
-            const perPlayer = gameState.gameType === 'doubles' ? 'je ' : '';
-
+            // Auch im Doppel zahlt nur, wer geworfen hat
             const insertedIds = [];
 
             // 26 fine
             if (pts === 26) {
-                for (const name of finedPlayers) {
-                    const id = await insertFine(name, FINE_REASONS.twentySix);
-                    if (id) insertedIds.push(id);
-                }
-                showToast(`💸 ${fineLabel}: 26 — ${perPlayer}${FINE_REASONS.twentySix.amount.toFixed(2).replace('.',',')} €`);
+                const id = await insertFine(throwerName, FINE_REASONS.twentySix);
+                if (id) insertedIds.push(id);
+                showToast(`💸 ${throwerName}: 26 — ${FINE_REASONS.twentySix.amount.toFixed(2).replace('.',',')} €`);
             }
 
             // Schnapszahl fine
             if (SCHNAPSZAHLEN.has(newScore)) {
-                for (const name of finedPlayers) {
-                    const id = await insertFine(name, FINE_REASONS.schnapszahl);
-                    if (id) insertedIds.push(id);
-                }
-                showToast(`💸 ${fineLabel}: Schnapszahl (${newScore}) — ${perPlayer}${FINE_REASONS.schnapszahl.amount.toFixed(2).replace('.',',')} €`);
+                const id = await insertFine(throwerName, FINE_REASONS.schnapszahl);
+                if (id) insertedIds.push(id);
+                showToast(`💸 ${throwerName}: Schnapszahl (${newScore}) — ${FINE_REASONS.schnapszahl.amount.toFixed(2).replace('.',',')} €`);
             }
 
             // Store inserted IDs in the most recent log snapshot for undo
@@ -1034,7 +1072,7 @@ function showMatchModal(winnerName) {
         const merged = [];
         for (let i = 0; i < maxLegs; i++) {
             const a = s0.avgPerLeg[i], b = s1.avgPerLeg[i];
-            if (a && b) merged.push({ avg: parseFloat(((a.avg + b.avg) / 2).toFixed(2)), darts: a.darts + b.darts });
+            if (a && b) merged.push({ avg: parseFloat(((a.avg + b.avg) / 2).toFixed(2)), darts: a.darts + b.darts, won: a.won });
             else if (a) merged.push(a);
             else if (b) merged.push(b);
         }
@@ -1258,8 +1296,12 @@ function resetForNextLeg() {
     gameState.legStarter = gameState.legStarter === 0 ? 1 : 0;
     gameState.currentIdx = gameState.legStarter;
     if (gameState.gameType === 'doubles') {
-        gameState.teamPlayerIdx[gameState.legStarter] =
-            (gameState.teamPlayerIdx[gameState.legStarter] + 1) % 2;
+        if (gameState.bull && window.FcDoubles) {
+            FcDoubles.applyOrder(gameState, gameState.legScore[0] + gameState.legScore[1]);
+        } else {
+            gameState.teamPlayerIdx[gameState.legStarter] =
+                (gameState.teamPlayerIdx[gameState.legStarter] + 1) % 2;
+        }
     }
     gameState.input = "";
     refreshDisplay();
@@ -1272,6 +1314,7 @@ function selectStarter(teamIdx) {
     gameState.legStarter  = teamIdx;
     gameState.currentIdx  = teamIdx;
     refreshDisplay();
+    if (gameState.isOfficial) pushLiveState();   // "Jetzt live" shows the board right away
     maybeTriggerBotTurn();
 }
 
@@ -1320,6 +1363,8 @@ async function selectAusbullenWinner(teamIdx) {
     if (gameState.legScore[teamIdx] >= gameState.targetLegs) {
         if (gameState.gameType === 'singles' && gameState.isOfficial) {
             await saveOfficialMatch();
+        } else if (gameState.gameType === 'doubles' && gameState.isOfficial) {
+            await saveDoublesMatch();
         }
         // Currently unreachable for bot opponents — Ausbullen only triggers
         // when gameState.isOfficial is true, and bot games never are. Kept
@@ -1361,6 +1406,8 @@ async function startOnlineGameFromRow(row, me) {
     gameState.teamPlayerIdx        = s.teamPlayerIdx;
     gameState.stats                = s.stats;
     gameState.logs                 = [];
+    gameState.bull                 = null;
+    gameState.legOrder             = [];
     gameState.input                = "";
     gameState.ausbullenActive      = row.version <= 1; // blocks input until the Bull-Out reveal picks a starter
 

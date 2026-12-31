@@ -429,6 +429,41 @@
         return `<span class="gd-faces">${team.map(face).join('')}</span>`;
     }
 
+    // Doppel: whoever throws next for the team stands in front (with the yellow
+    // ring while the team is up); after the visit the two change places
+    const front = [null, null], swappedAt = [0, 0];
+    function stage(i) {
+        const team = gameState.teamPlayers[i] || [];
+        const f = gameState.teamPlayerIdx[i] || 0;
+        const now = Date.now();
+        if (front[i] !== null && front[i] !== team[f]) swappedAt[i] = now;
+        front[i] = team[f];
+        const age = now - swappedAt[i];
+        // the cards are drawn again on every change: the movement carries on where it was
+        const moving = age < 450 ? ` is-swapped" style="animation-delay:-${age}ms` : '';
+        return `<div class="gd-stage">${team.map((nm, k) => face(nm).replace('class="gd-face"',
+            `class="gd-face gd-face--${k === f ? 'front' : 'back'}${moving}"`)).join('')}</div>`;
+    }
+    // average of one player of a doubles team (gameState.stats: 0, 1 = team 1; 2, 3 = team 2)
+    function playerAvg(i, k) {
+        const st = gameState.stats[i * 2 + k];
+        return st && st.dartsThrown ? de(st.totalPoints / (st.dartsThrown / 3), 1) : '–';
+    }
+    const thrower = i => gameState.gameType === 'doubles'
+        ? (gameState.teamPlayers[i] || [])[gameState.teamPlayerIdx[i]] || name(i) : name(i);
+
+    // Doppel: the order of this leg, the player at the oche marked
+    function renderOrder() {
+        const el = $('gd-order');
+        if (!el) return;
+        const order = gameState.legOrder;
+        el.hidden = gameState.gameType !== 'doubles' || !order || order.length !== 4;
+        el.innerHTML = el.hidden ? '' : order.map(([t, k]) => {
+            const on = t === gameState.currentIdx && k === gameState.teamPlayerIdx[t];
+            return `<li${on ? ' class="is-up" aria-current="step"' : ''}>${esc(gameState.teamPlayers[t][k])}</li>`;
+        }).join('');
+    }
+
     let built = false;
     let visit = { darts: [], sum: 0, bust: false };
 
@@ -460,6 +495,7 @@
         play.className = 'gd gd-play';
         play.innerHTML = `
             <div class="gd-cards" id="gd-cards"></div>
+            <ol class="gd-order" id="gd-order" aria-label="Wurffolge" hidden></ol>
             <div class="gd-costrip" id="gd-costrip" aria-live="polite"></div>
             <div class="gd-row2">
                 <section class="gd-lb" data-liveboard aria-label="Live-Dartscheibe"></section>
@@ -525,11 +561,7 @@
         const avg = turns ? (gameState.startScore - score) / turns : 0;
         const last = hist.length ? hist[hist.length - 1] : '–';
         const legs = Array.from({ length: gameState.targetLegs }, (_, k) => `<span class="${k < gameState.legScore[i] ? 'is-won' : ''}"></span>`).join('');
-        let who = '';
-        if (gameState.gameType === 'doubles') {
-            const p = gameState.teamPlayers[i][gameState.teamPlayerIdx[i]];
-            who = `<span class="gd-pc-who">Wirft: ${esc(p)}</span>`;
-        }
+        const doubles = gameState.gameType === 'doubles';
         let co = `<span class="gd-pc-none">${score > 170 ? 'Noch kein Checkout möglich' : 'Kein Checkout mit drei Darts'}</span>`;
         if (gameState.mode !== 'double') co = '<span class="gd-pc-none">Single Out</span>';
         else if (score <= 170 && typeof checkouts !== 'undefined' && checkouts[score]) {
@@ -537,14 +569,15 @@
             co = `<span class="gd-pc-co-l">Checkout</span>` + parts.map((d, k) => `<span class="gd-chip${k === parts.length - 1 ? ' is-finish' : ''}">${esc(d)}</span>`).join('');
         }
         return `
-            <section class="gd-pc${up ? ' is-up' : ''}" aria-label="${esc(name(i))}${up ? ', am Wurf' : ''}">
+            <section class="gd-pc${up ? ' is-up' : ''}${doubles ? ' gd-pc--team' : ''}" aria-label="${esc(name(i))}${up ? ', am Wurf: ' + esc(thrower(i)) : ''}">
+                ${doubles ? stage(i) : ''}
                 <div class="gd-pc-top">
-                    <div class="gd-pc-name">${faces(i)}<strong>${esc(name(i))}</strong>${up ? '<span class="gd-pc-up">Am Wurf</span>' : ''}${gameState.legStarter === i ? '<span class="gd-pc-starter" title="Hat dieses Leg angeworfen">Anwurf</span>' : ''}</div>
+                    <div class="gd-pc-name">${doubles ? '' : faces(i)}<strong>${esc(name(i))}</strong>${up ? '<span class="gd-pc-up">Am Wurf</span>' : ''}${gameState.legStarter === i ? '<span class="gd-pc-starter" title="Hat dieses Leg angeworfen">Anwurf</span>' : ''}</div>
                     <div class="gd-legs" aria-label="${gameState.legScore[i]} ${gameState.legScore[i] === 1 ? 'Leg' : 'Legs'} gewonnen">${legs}</div>
                 </div>
-                ${who}
                 <div class="gd-pc-score">${score}</div>
                 <div class="gd-pc-co">${co}</div>
+                ${doubles ? `<div class="gd-pc-players">${(gameState.teamPlayers[i] || []).map((nm, k) => `<span>${esc(nm)} Ø ${playerAvg(i, k)}</span>`).join('')}</div>` : ''}
                 <div class="gd-pc-stats">
                     <span>Ø <strong>${de(avg, 1)}</strong></span>
                     <span>Darts <strong>${hist.length * 3}</strong></span>
@@ -603,7 +636,7 @@
         if (!built) return;
         const i = gameState.currentIdx;
         const remainingMode = typeof scoreInputMode !== 'undefined' && scoreInputMode === 'remaining';
-        $('gd-pad-label').textContent = gameState.ausbullenActive ? 'Erst ausbullen' : (remainingMode ? `Rest für ${name(i)}` : `Punkte für ${name(i)}`);
+        $('gd-pad-label').textContent = gameState.ausbullenActive ? 'Erst ausbullen' : (remainingMode ? `Rest für ${thrower(i)}` : `Punkte für ${thrower(i)}`);
         $('gd-pad-value').textContent = gameState.input || '0';
         $('gd-pad-equiv').textContent = ($('input-preview-equiv') || {}).textContent || '';
         const toggle = $('input-mode-toggle-tablet');
@@ -630,6 +663,8 @@
             : (gameState.isOfficial === false ? 'Spaßspiel' : 'offizielles Spiel');
         $('gd-gsub').textContent = `First to ${legs} ${legs === 1 ? 'Leg' : 'Legs'}, Leg ${leg}, ${kind}`;
         $('gd-cards').innerHTML = card(0) + card(1);
+        renderOrder();
+        document.documentElement.classList.toggle('fc-doubles', gameState.gameType === 'doubles');
         renderStrip();
         renderVisit();
         renderHist();

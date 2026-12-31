@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightclub-v106';
+const CACHE_NAME = 'flightclub-v107';
 const BASE = '/fightclub-dart-tracker';
 const ASSETS = [
     BASE + '/index.html',
@@ -8,6 +8,10 @@ const ASSETS = [
     BASE + '/style.css',
     BASE + '/ui-utils.js',
     BASE + '/game-logic.js',
+    BASE + '/doubles.js',
+    BASE + '/live-view.js',
+    BASE + '/live.css',
+    BASE + '/login-intro.js',
     BASE + '/game-effects.js',
     BASE + '/tournament-logic.js',
     BASE + '/ui-manager-game.js',
@@ -113,6 +117,8 @@ const IMAGES = [
     BASE + '/img/bot.jpg',
     BASE + '/img/start.jpg',
     BASE + '/img/login.jpg',
+    BASE + '/img/login/start.jpg',
+    BASE + '/img/login/ende.jpg',
     BASE + '/img/home-hero.jpg',
     BASE + '/img/board-idle.jpg',
     BASE + '/Logo.png',

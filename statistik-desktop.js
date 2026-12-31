@@ -169,8 +169,11 @@
     // (game_details, sql/spieldetails.sql; heatmap.js draws it): every game
     // played with Autodarts, filtered by period and kind of game.
     let view = 'rank';
-    try { view = localStorage.getItem('fc47_statistik_view') === 'heat' ? 'heat' : 'rank'; } catch (e) {}
-    const viewSwitch = () => window.FcHeat ? `<span class="st-seg st-view" role="group" aria-label="Ansicht"><button type="button" data-view="rank" aria-pressed="${view === 'rank'}">Rangliste</button><button type="button" data-view="heat" aria-pressed="${view === 'heat'}">Heatmap</button></span>` : '';
+    try { const v = localStorage.getItem('fc47_statistik_view'); view = v === 'heat' || v === 'doubles' ? v : 'rank'; } catch (e) {}
+    const viewSwitch = () => {
+        const views = [['rank', 'Rangliste']].concat(window.FcHeat ? [['heat', 'Heatmap']] : [], [['doubles', 'Doppel']]);
+        return `<span class="st-seg st-view" role="group" aria-label="Ansicht">${views.map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}</span>`;
+    };
     let heatPid = null;
     const heatKinds = { official: true, fun: true, bot: true };
     let heatCache = { pid: null, rows: null };
@@ -272,7 +275,121 @@
         if (el) FcHeat.mount(el, pts, { label: `Heatmap von ${nm}: ${pts.length} Darts` });
     }
 
+    // ════════ DOUBLES ════════
+    // One row per player and doubles match (doubles_history, sql/doppel-statistik.sql),
+    // kept apart from the singles games so those figures stay as they are.
+    let dbl = { rows: null, loading: false, error: false };
+    async function loadDoubles() {
+        if (dbl.loading || dbl.rows || typeof supa === 'undefined') return;
+        dbl.loading = true;
+        try {
+            dbl.rows = await fetchAllRows(() => supa.from('doubles_history').select('*').order('created_at').order('id'));
+        } catch (e) { dbl.rows = []; dbl.error = true; }
+        dbl.loading = false;
+        draw();
+    }
+
+    function doublesFigures(rows) {
+        const n = rows.length, won = rows.filter(r => r.is_win).length;
+        const darts = rows.reduce((a, r) => a + (r.darts || 0), 0), points = rows.reduce((a, r) => a + (r.points || 0), 0);
+        const f9 = rows.filter(r => r.first9_avg != null).map(r => +r.first9_avg);
+        const partners = {};
+        rows.forEach(r => { const p = partners[r.partner_name] || (partners[r.partner_name] = { n: 0, won: 0 }); p.n++; if (r.is_win) p.won++; });
+        const partner = Object.entries(partners).sort((a, b) => b[1].won - a[1].won || b[1].n - a[1].n)[0];
+        return {
+            n, won, lost: n - won, quote: n ? won / n * 100 : 0,
+            avg: darts ? points / (darts / 3) : null,
+            f9: mean(f9),
+            e180: rows.reduce((a, r) => a + (r.one_eighties || 0), 0),
+            finish: n ? Math.max(0, ...rows.map(r => r.highest_finish || 0)) : 0,
+            partner: partner ? partner[0] : ''
+        };
+    }
+
+    function doublesView() {
+        const head = (sub) => `<header class="st-head">
+                <div class="st-head-text"><h1>Statistik</h1><p>${sub}</p></div>
+                <div class="st-head-actions">${viewSwitch()}${seg()}</div>
+            </header>`;
+        if (dbl.rows === null) {
+            loadDoubles();
+            ensure().innerHTML = head('Lade Doppelspiele …') + '<section class="st-card st-skel" style="height:320px"></section>';
+            return;
+        }
+        const all = inPeriod(dbl.rows);
+        const matches = new Set(all.map(r => r.match_id)).size;
+        const empty = dbl.error ? (isAdmin() ? 'Die Doppel-Statistik ist noch nicht eingerichtet (sql/doppel-statistik.sql).' : 'Die Doppel-Statistik ist noch nicht eingerichtet.')
+            : 'Noch keine Doppelspiele in diesem Zeitraum. Gezählt werden offizielle Doppel.';
+        if (!all.length) {
+            ensure().innerHTML = head('Doppel') + `<section class="st-card"><div class="fc-empty"><img src="img/empty/games.png" alt="" loading="lazy"><p>${empty}</p></div></section>`;
+            return;
+        }
+        const members = P().filter(p => p.isMember), guests = P().filter(p => !p.isMember);
+        const list = tab === 'guests' ? guests : members;
+        const ranked = list.map(p => ({ p, f: doublesFigures(all.filter(r => r.player_name === p.name)) })).filter(r => r.f.n)
+            .sort((a, b) => b.f.quote - a.f.quote || b.f.n - a.f.n || (b.f.avg || 0) - (a.f.avg || 0));
+        ranked.forEach((r, i) => { r.rank = i + 1; });
+
+        // every pair once: the row of the partner whose name sorts first
+        const pairs = {};
+        all.filter(r => r.player_name.localeCompare(r.partner_name, 'de') < 0).forEach(r => {
+            const key = `${r.player_name} & ${r.partner_name}`;
+            const t = pairs[key] || (pairs[key] = { a: r.player_name, b: r.partner_name, n: 0, won: 0 });
+            t.n++; if (r.is_win) t.won++;
+        });
+        const teams = Object.values(pairs).sort((x, y) => y.won / y.n - x.won / x.n || y.won - x.won);
+
+        const enough = ranked.filter(r => r.f.n >= 3);
+        const bestQ = (enough.length ? enough : ranked)[0];
+        const bestA = (enough.length ? enough : ranked).slice().sort((a, b) => (b.f.avg || 0) - (a.f.avg || 0))[0];
+        const most180 = ranked.filter(r => r.f.e180).sort((a, b) => b.f.e180 - a.f.e180)[0];
+        const bestTeam = teams.filter(t => t.n >= 2)[0] || teams[0];
+        const tile = (label, value, who, note) => `<div class="st-tile"><small>${label}</small><b>${value}</b>${who ? `<span class="st-who">${who}</span><em class="st-tile-note">${esc(note)}</em>` : '<span class="st-mute">noch keine Spiele</span>'}</div>`;
+        const who = p => `${avatar(p, 24)}<span>${esc(p.name)}</span>`;
+        const games = n => `${n} ${n === 1 ? 'Spiel' : 'Spielen'}`;
+        const tiles = [
+            tile('Beste Siegquote', bestQ ? pct(bestQ.f.quote) : '–', bestQ && who(bestQ.p), bestQ ? `in ${games(bestQ.f.n)}` : ''),
+            tile('Bester Average', bestA && bestA.f.avg != null ? de(bestA.f.avg) : '–', bestA && who(bestA.p), bestA ? `in ${games(bestA.f.n)}` : ''),
+            tile('Meiste 180er', most180 ? most180.f.e180 : '–', most180 && who(most180.p), most180 ? `in ${games(most180.f.n)}` : ''),
+            tile('Bestes Team', bestTeam ? pct(bestTeam.won / bestTeam.n * 100) : '–', bestTeam && `<span>${esc(bestTeam.a)} &amp; ${esc(bestTeam.b)}</span>`, bestTeam ? `${bestTeam.won} von ${games(bestTeam.n)} gewonnen` : '')
+        ].join('');
+
+        const med = { 1: '#E3B23C', 2: '#A7B1C2', 3: '#C27A47' };
+        const me = user() && user().player_id;
+        const link = p => `player-profile.html?id=${esc(p.id)}`;
+        let body;
+        if (!ranked.length) body = `<p class="st-empty">Keine ${tab === 'guests' ? 'Gäste' : 'Mitglieder'} mit Doppelspielen in diesem Zeitraum.</p>`;
+        else if (mqPhone.matches) body = `<ul class="st-rlist">${ranked.map(r => `<li class="${String(r.p.id) === String(me) ? 'is-me' : ''}"><a href="${link(r.p)}">
+                <b class="st-rank">${r.rank}</b>${avatar(r.p, 34, med[r.rank])}<span class="st-rname"><b>${esc(r.p.name)}</b><small>Ø ${r.f.avg != null ? de(r.f.avg) : '–'}, ${r.f.won}–${r.f.lost}, mit ${esc(r.f.partner)}</small></span><span class="st-rval"><b>${pct(r.f.quote)}</b><small>Siege</small></span></a></li>`).join('')}</ul>`;
+        else body = `<div class="st-scroll"><table class="st-table st-table--rank">
+                <thead><tr><th scope="col">Platz</th><th scope="col">Spieler</th><th scope="col">Siegquote</th><th scope="col" class="num">Ø</th><th scope="col" class="num">First 9</th><th scope="col" class="num">S – N</th><th scope="col" class="num">180er</th><th scope="col" class="num">Finish</th><th scope="col">Stärkster Partner</th></tr></thead>
+                <tbody>${ranked.map(r => `<tr data-href="${link(r.p)}" class="${String(r.p.id) === String(me) ? 'is-me' : ''}">
+                    <td class="st-rank">${r.rank}</td>
+                    <td><a class="st-who" href="${link(r.p)}">${avatar(r.p, 34, med[r.rank])}<span>${esc(r.p.name)}</span></a></td>
+                    <td><span class="st-q"><b>${pct(r.f.quote)}</b><span class="st-bar"><i style="width:${r.f.quote}%"></i></span></span></td>
+                    <td class="num"><b>${r.f.avg != null ? de(r.f.avg) : '–'}</b></td>
+                    <td class="num">${r.f.f9 != null ? de(r.f.f9) : '–'}</td>
+                    <td class="num">${r.f.won} – ${r.f.lost}</td>
+                    <td class="num">${r.f.e180}</td>
+                    <td class="num">${r.f.finish || '–'}</td>
+                    <td><span class="st-who">${avatar(byName(r.f.partner), 24)}<span>${esc(r.f.partner)}</span></span></td>
+                </tr>`).join('')}</tbody></table></div>`;
+
+        const teamList = `<ul class="st-feed">${teams.slice(0, 8).map(t => `<li><div><span class="st-who">${avatar(byName(t.a), 24)}${avatar(byName(t.b), 24)}<b>${esc(t.a)} &amp; ${esc(t.b)}</b></span><small>${t.won} von ${games(t.n)} gewonnen</small></div><b>${pct(t.won / t.n * 100)}</b></li>`).join('')}</ul>`;
+
+        ensure().innerHTML = `${head(`Doppel, ${matches} ${matches === 1 ? 'Spiel' : 'Spiele'} ${periodText()}`)}
+            <section class="st-tiles" aria-label="Spitzenwerte im Doppel ${periodText()}">${tiles}</section>
+            <div class="st-grid">
+                <section class="st-card st-card--table" aria-labelledby="st-dbl-h">
+                    <div class="st-card-head"><h2 id="st-dbl-h">Spieler im Doppel</h2><span class="st-seg st-seg--sm" role="group" aria-label="Spieler"><button type="button" data-tab="members" aria-pressed="${tab === 'members'}">Mitglieder</button><button type="button" data-tab="guests" aria-pressed="${tab === 'guests'}">Gäste</button></span></div>
+                    ${body}
+                </section>
+                <aside class="st-side st-side--dbl"><section class="st-card" aria-labelledby="st-team-h"><div class="st-card-head"><h2 id="st-team-h" class="st-h3">Teams</h2><span>Siegquote</span></div>${teamList}</section></aside>
+            </div>`;
+    }
+
     function ranking() {
+        if (view === 'doubles') { doublesView(); return; }
         if (view === 'heat' && window.FcHeat) { FcHeat.css(); heatView(); return; }
         const all = inPeriod(H());
         const members = P().filter(p => p.isMember), guests = P().filter(p => !p.isMember);

@@ -41,7 +41,7 @@
 @media (max-width: 1023px) {
 
 /* ── TOKENS (menu and start page only) ───────────────────── */
-html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-ankuendigungen, html.fc-p-strafengruende, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
+html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard, html.fc-p-player-profile, html.fc-p-settings, html.fc-p-admin, html.fc-p-punkte, html.fc-p-fines, html.fc-p-fines-detail, html.fc-p-spieltag, html.fc-p-spieltag-detail, html.fc-p-training, html.fc-p-training-clock, html.fc-p-training-bobs27, html.fc-p-training-checkout, html.fc-p-training-jdc, html.fc-p-training-aim, html.fc-p-training-calc, html.fc-p-training-target, html.fc-p-ankuendigungen, html.fc-p-spectator, html.fc-p-strafengruende, html.fc-p-training-stats, html.fc-p-training-plan, html.fc-p-tournaments, html.fc-p-tournament-view, html.fc-p-tournament-summary, html.fc-p-tournament-create, .fc-mnav, .fc-more {
     /* dark: "Graphit", neutral grey without a blue cast */
     --bg:           #101113;
     --bg-surface:   #131417;
@@ -85,7 +85,7 @@ html.fc-home, html.fc-tmm, html.fc-p-game, html.fc-p-party, html.fc-p-dashboard,
     --fc-dim:          #878A91;
     --fc-on-green:     #101113;
 }
-html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-ankuendigungen, html[data-theme="light"].fc-p-strafengruende, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
+html[data-theme="light"].fc-home, html[data-theme="light"].fc-tmm, html[data-theme="light"].fc-p-game, html[data-theme="light"].fc-p-party, html[data-theme="light"].fc-p-dashboard, html[data-theme="light"].fc-p-player-profile, html[data-theme="light"].fc-p-settings, html[data-theme="light"].fc-p-admin, html[data-theme="light"].fc-p-punkte, html[data-theme="light"].fc-p-fines, html[data-theme="light"].fc-p-fines-detail, html[data-theme="light"].fc-p-spieltag, html[data-theme="light"].fc-p-spieltag-detail, html[data-theme="light"].fc-p-training, html[data-theme="light"].fc-p-training-clock, html[data-theme="light"].fc-p-training-bobs27, html[data-theme="light"].fc-p-training-checkout, html[data-theme="light"].fc-p-training-jdc, html[data-theme="light"].fc-p-training-aim, html[data-theme="light"].fc-p-training-calc, html[data-theme="light"].fc-p-training-target, html[data-theme="light"].fc-p-ankuendigungen, html[data-theme="light"].fc-p-spectator, html[data-theme="light"].fc-p-strafengruende, html[data-theme="light"].fc-p-training-stats, html[data-theme="light"].fc-p-training-plan, html[data-theme="light"].fc-p-tournaments, html[data-theme="light"].fc-p-tournament-view, html[data-theme="light"].fc-p-tournament-summary, html[data-theme="light"].fc-p-tournament-create, html[data-theme="light"] .fc-mnav, html[data-theme="light"] .fc-more {
     --bg:           #F3F5F8;
     --bg-surface:   #F3F5F8;
     --bg-card:      #FFFFFF;
@@ -464,6 +464,7 @@ html.fc-home .dh { display: flex; flex-direction: column; box-sizing: border-box
     html.fc-home .dh-head .dh-date { margin-bottom: 4px; font-size: 14px; color: rgba(255, 255, 255, .78); }
     html.fc-home .dh-head .dh-title { font-size: 25px; line-height: 1.12; color: #FFFFFF; text-shadow: 0 1px 12px rgba(12, 27, 58, .6); }
     html.fc-home .dh-head .dh-me { display: none; }
+    .dh-live { order: 1; }
     .dh-next { order: 1; }
     .dh-hero { order: 2; padding: 18px; }
     .dh-liga, .dh-tiles { order: 3; }
@@ -4209,3 +4210,136 @@ html.fc-sx .sx-row:has(.bd-pick) { grid-template-columns: minmax(0, 1fr); gap: 1
 
 /* ── NO FLASH OF THE PLAIN PAGE (v106, shell.js) ── */
 html.fc-boot body > * { visibility: hidden; }
+
+/* ── DOPPEL (v107): Werfer sichtbar, Wurffolge ── */
+.gd-pc--team { align-items: stretch; }
+.gd-stage { position: relative; width: 150px; height: 84px; margin: 0 auto 2px; flex: none; }
+.gd-stage .gd-face { position: absolute; margin: 0; }
+.gd-stage .gd-face--front { left: 24px; top: 6px; width: 72px; height: 72px; font-size: 22px; z-index: 2; box-shadow: 0 0 0 3px var(--bg-card), 0 0 0 5px var(--border); }
+.gd-stage .gd-face--back { left: 92px; top: 22px; width: 46px; height: 46px; font-size: 13px; opacity: .55; z-index: 1; }
+.gd-pc.is-up .gd-stage .gd-face--front { background: var(--fc-primary); color: #FFFFFF; box-shadow: 0 0 0 3px var(--fc-hero), 0 0 0 7px var(--fc-signal); }
+.gd-stage .gd-face--front.is-swapped { animation: gdToFront .45s cubic-bezier(.3,1.3,.5,1) both; }
+.gd-stage .gd-face--back.is-swapped { animation: gdToBack .45s ease both; }
+@keyframes gdToFront { from { transform: translate(45px, 3px) scale(.64); opacity: .55; } to { transform: none; opacity: 1; } }
+@keyframes gdToBack { from { transform: translate(-55px, -3px) scale(1.56); opacity: 1; } to { transform: none; opacity: .55; } }
+.gd-pc--team .gd-pc-name { justify-content: center; }
+.gd-pc-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.gd-pc.is-up .gd-pc-players { color: var(--fc-hero-muted); }
+.gd-order { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; grid-column: 1 / -1; }
+.gd-order[hidden] { display: none; }
+.gd-order li { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); font: 600 13px var(--font-body); }
+.gd-order li.is-up { background: var(--fc-signal); border-color: var(--fc-signal); color: #0C1B3A; font-weight: 800; }
+.gd-pc--team .gd-pc-name strong { white-space: normal; text-align: center; }
+/* phones: everything must stay above the fold together with the keypad */
+@media (max-width: 767px) {
+    .gd-stage { width: 112px; height: 54px; margin-bottom: 0; }
+    .gd-stage .gd-face--front { left: 18px; top: 4px; width: 46px; height: 46px; font-size: 15px; }
+    .gd-stage .gd-face--back { left: 66px; top: 14px; width: 30px; height: 30px; font-size: 10px; }
+    .gd-pc--team { padding: 6px 8px 8px; gap: 2px; }
+    .gd-pc--team .gd-pc-up, .gd-pc--team .gd-pc-starter, .gd-pc--team .gd-pc-stats { display: none; }
+    .gd-pc--team .gd-pc-top { justify-content: center; gap: 6px; }
+    .gd-pc--team .gd-pc-name strong { font-size: 13px; line-height: 1.2; }
+    .gd-pc--team .gd-legs span { width: 8px; height: 8px; }
+    .gd-pc-players { font-size: 11px; gap: 0 8px; }
+    .gd-order li { padding: 6px 4px; font-size: 12px; }
+    html.fc-doubles .gd-costrip { min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
+    /* the order above already says who is up */
+    html.fc-doubles .gd-pad-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    html.fc-doubles .gd-pad-input { min-height: 46px; }
+    html.fc-doubles .gd-pad-input strong { font-size: 30px; }
+    html.fc-doubles .gd-quick button { min-height: 36px; }
+    html.fc-doubles .gd-keys button { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .gd-stage .gd-face.is-swapped { animation: none; } }
+
+/* ── DOPPEL: Auslosung, wer ans Bull geht (doubles.js) ── */
+.bd { position: fixed; inset: 0; z-index: 4000; overflow-y: auto; background: #0C1B3A; color: #FFFFFF; font-family: var(--font-body); display: flex; transition: opacity .3s; }
+.bd.is-out { opacity: 0; pointer-events: none; }
+.bd * { box-sizing: border-box; text-transform: none; letter-spacing: 0; }
+.bd-inner { width: 100%; max-width: 420px; margin: auto; padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.bd p { margin: 0; text-align: center; }
+.bd .bd-sub { font-size: 13px; color: #AEB9D3; }
+.bd h2 { margin: -8px 0 0; text-align: center; font: 900 26px var(--font-display); font-stretch: 112%; color: #FFFFFF; }
+.bd-team { background: #14244A; border-radius: 22px; padding: 14px 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.bd-team-l { text-align: center; font-size: 12px; font-weight: 800; color: #AEB9D3; }
+.bd-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bd-p { display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: .4; transition: opacity .15s; }
+.bd-p.is-on { opacity: 1; }
+.bd-av { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; background: #2546D9; display: grid; place-items: center; font-size: 22px; font-weight: 900; transition: box-shadow .12s; }
+.bd-av img { width: 100%; height: 100%; object-fit: cover; }
+.bd-p.is-on .bd-av { box-shadow: 0 0 0 3px #14244A, 0 0 0 8px #FFC531; }
+.bd-p.is-landed .bd-av { animation: bdLand .45s ease-out; }
+.bd-n { font-size: 16px; font-weight: 800; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.bd-foot { display: flex; flex-direction: column; gap: 10px; min-height: 150px; }
+.bd-foot > p { font-size: 14px; color: #AEB9D3; }
+.bd-foot .bd-running { color: #FFD666; font-weight: 700; }
+.bd-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bd-two button, .bd-go { min-height: 54px; border: 0; border-radius: 14px; font: 900 17px var(--font-body); cursor: pointer; }
+.bd-two button { background: #FFC531; color: #0C1B3A; padding: 6px 8px; overflow-wrap: anywhere; }
+.bd-foot .bd-won { font-size: 13px; }
+.bd-foot .bd-starts { margin-top: -8px; font-size: 20px; font-weight: 900; color: #FFFFFF; }
+.bd-order { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.bd-order li { background: #14244A; border-radius: 10px; padding: 8px 2px; font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-order span { display: block; font-size: 11px; font-weight: 800; color: #FFD666; }
+.bd-go { background: #FFFFFF; color: #0C1B3A; }
+.bd-change, .bd-again { min-height: 44px; border-radius: 22px; border: 1px solid #33467A; background: transparent; color: #DCE3FF; font: 700 14px var(--font-body); cursor: pointer; }
+.bd-change { border-color: transparent; }
+.bd button:focus-visible { outline: 3px solid #FFC531; outline-offset: 2px; }
+.bd-again[hidden] { display: none; }
+@keyframes bdLand { 45% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .bd, .bd * { animation: none !important; transition: none !important; } }
+
+/* ── STATISTICS: view switch (ranking, heatmap, doubles) and period on phones (v107) ── */
+@media (max-width: 1023px) { .st-head-actions { flex-wrap: wrap; } }
+@media (max-width: 767px) {
+    .st-head-actions .st-seg { flex: 1 0 100%; }
+    .st-head-actions .st-view { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+/* doubles: one card beside the table, below it on narrow screens */
+@media (min-width: 768px) and (max-width: 1023px) { html.fc-p-dashboard .st-side--dbl > .st-card { grid-column: 1 / -1; grid-row: 3; } }
+
+/* ═══════════ LOGIN WITH THE DART FILM (v107): phones and tablets ═══════════
+   login-intro.js adds .is-intro; the board sits in the upper half of the film,
+   the fields come up in the black below it. */
+#splash-video { display: none; }
+@media (max-width: 1023px) {
+    #splash-screen.is-intro { display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; background: #000000 url("img/login/start.jpg") center top / cover no-repeat; }
+    #splash-screen.is-intro.is-ended, #splash-screen.is-intro.is-still { background-image: url("img/login/ende.jpg"); }
+    #splash-screen.is-intro #splash-video { display: block; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; pointer-events: none; }
+    #splash-screen.is-intro #splash-content {
+        position: relative; z-index: 1; flex: none; margin-top: auto; box-sizing: border-box; width: 100%; max-width: none; gap: 12px;
+        padding: 40px 24px calc(22px + env(safe-area-inset-bottom)); animation: none;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .78) 56px);
+        opacity: 0; visibility: hidden; transform: translateY(18px);
+        transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1), visibility 0s linear .5s;
+    }
+    #splash-screen.is-intro.is-ready #splash-content { opacity: 1; visibility: visible; transform: none; transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1); }
+    #splash-screen.is-intro #splash-logo { content: url("img/crest.png"); width: 84px; height: auto; border-radius: 0; animation: none; filter: drop-shadow(0 0 22px rgba(62, 92, 240, .55)); }
+    #splash-screen.is-intro .splash-subtitle { margin: 0; font: 600 15px 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #AEB9D3; }
+    #splash-screen.is-intro .splash-form { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 372px; }
+    #splash-screen.is-intro .splash-input { flex: none; width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid #33415F; background: rgba(12, 18, 34, .86); color: #FFFFFF; font: 500 16px 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-align: left; }
+    #splash-screen.is-intro .splash-input:focus { border-color: #3E5CF0; box-shadow: 0 0 0 3px rgba(62, 92, 240, .35); }
+    #splash-screen.is-intro .splash-btn { width: 100%; min-height: 52px; border-radius: 12px; background: #3E5CF0; box-shadow: none; font: 800 17px 'Archivo', system-ui, sans-serif; letter-spacing: 0; }
+    #splash-screen.is-intro .splash-error { margin: 0; min-height: 18px; height: auto; text-align: center; font: 600 13px 'Archivo', system-ui, sans-serif; color: #FF7A84; }
+    #splash-screen.is-intro.splash-fade-out { opacity: 0; }
+}
+/* tablets and short phones: the board moves up, clear of the fields */
+@media (max-width: 1023px) and (orientation: portrait) and (min-aspect-ratio: 11/20) {
+    #splash-screen.is-intro { background-position: center -16vw; }
+    #splash-screen.is-intro #splash-video { object-position: center -16vw; }
+}
+/* small phones: a tighter column, so the board stays visible */
+@media (max-width: 1023px) and (max-height: 760px) {
+    #splash-screen.is-intro #splash-content { gap: 8px; padding-top: 24px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #splash-screen.is-intro #splash-logo { width: 54px; }
+    #splash-screen.is-intro .splash-form { gap: 8px; }
+    #splash-screen.is-intro .splash-input { min-height: 46px; }
+    #splash-screen.is-intro .splash-btn { min-height: 48px; }
+}
+/* phone held sideways: board left, fields right */
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 560px) {
+    #splash-screen.is-intro, #splash-screen.is-intro.is-ended, #splash-screen.is-intro.is-still { flex-direction: row; justify-content: flex-end; align-items: center; background-image: none; }
+    #splash-screen.is-intro #splash-video { width: 56%; object-fit: contain; object-position: center; }
+    #splash-screen.is-intro #splash-content { margin: auto 0 auto auto; width: 44%; max-width: 360px; padding: 12px 28px 12px 8px; background: none; }
+}
+@media (prefers-reduced-motion: reduce) { #splash-screen.is-intro #splash-content { transition: none !important; transform: none; } }

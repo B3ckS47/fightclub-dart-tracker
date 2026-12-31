@@ -250,6 +250,54 @@ async function saveMatchToSupabase() {
     return insertedIds;
 }
 
+// Doppel: eine Zeile je Spieler, gespeichert über eine eigene, geprüfte
+// Datenbankfunktion (sql/doppel-statistik.sql). Fehlt sie noch, läuft das Spiel
+// normal weiter, nur ohne Doppel-Statistik.
+async function saveDoublesMatchToSupabase() {
+    if (!players || players.length === 0) await fetchPlayers();
+    const matchId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
+    const tm = (typeof _tournMatchId !== 'undefined' && _tournMatchId) ? String(_tournMatchId) : null;
+    const rows = [];
+    [0, 1].forEach(t => [0, 1].forEach(i => {
+        const idx  = t * 2 + i;
+        const s    = gameState.stats[idx];
+        const name = gameState.teamPlayers[t][i];
+        const p    = players.find(x => x.name === name);
+        const legsWon = Number(gameState.legScore[t]), legsLost = Number(gameState.legScore[1 - t]);
+        rows.push({
+            match_id: matchId,
+            player_id: p ? String(p.id) : null,
+            player_name: name,
+            partner_name: gameState.teamPlayers[t][1 - i],
+            opponent_names: gameState.pNames[1 - t],
+            is_win: legsWon > legsLost,
+            legs_won: legsWon,
+            legs_lost: legsLost,
+            darts: s.dartsThrown,
+            points: s.totalPoints,
+            avg_game: s.dartsThrown > 0 ? parseFloat((s.totalPoints / (s.dartsThrown / 3)).toFixed(2)) : 0,
+            first9_avg: s.first9Darts > 0 ? parseFloat((s.first9Points / (s.first9Darts / 3)).toFixed(2)) : null,
+            one_eighties: s.oneEighties,
+            twenty_sixes: s.twentySixes,
+            scores_60: s.scores60 || 0,
+            scores_100: s.scores100 || 0,
+            scores_140: s.scores140 || 0,
+            high_finishes: s.highFinishes || 0,
+            highest_finish: s.highFinish || 0,
+            checkout_chances: s.checkoutChances || 0,
+            checkouts: (gameState.visitLog || []).filter(v => v.p !== 'B' && v.r === 0 && v.t === idx).length,
+            tournament_match_id: tm
+        });
+    }));
+    const { data, error } = await supa.rpc('doubles_history_save', { p_token: window.fcToken(), p_rows: rows });
+    if (error) {
+        console.warn('Doppel-Statistik nicht gespeichert (sql/doppel-statistik.sql ausgeführt?):', error.message);
+        return [];
+    }
+    return data || [];
+}
+
 // Function to delete single Games
 async function deleteMatch(matchId, playerId) {
     const ok = await showConfirm('Spiel löschen', 'Diesen Spieleintrag wirklich löschen? Die Statistiken werden dauerhaft geändert.');

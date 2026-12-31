@@ -8,8 +8,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=106">
-    <link rel="stylesheet" href="mobile.css?v=106">
+    <link rel="stylesheet" href="desktop.css?v=107">
+    <link rel="stylesheet" href="mobile.css?v=107">
+    <link rel="stylesheet" href="live.css?v=107">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,19 +18,24 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=106"></script>
-    <script src="home-desktop.js?v=106"></script>
+    <script src="shell.js?v=107"></script>
+    <script src="home-desktop.js?v=107"></script>
+    <script src="checkout.js"></script>
+    <script src="live-view.js?v=107"></script>
+    <script src="login-intro.js?v=107"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="online-game.js"></script>
-    <script src="push-kit.js?v=106"></script>
-    <script src="birthday-kit.js?v=106"></script>
-    <script src="push-invite.js?v=106"></script>
+    <script src="push-kit.js?v=107"></script>
+    <script src="birthday-kit.js?v=107"></script>
+    <script src="push-invite.js?v=107"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
 
     <!-- ── SPLASH / LOGIN SCREEN ── -->
     <div id="splash-screen">
+        <!-- phones and tablets: the dart film behind the login (login-intro.js) -->
+        <video id="splash-video" muted playsinline preload="none" disableremoteplayback aria-hidden="true"></video>
         <div id="splash-content">
             <img src="Logo.png" alt="DC Flight Club 47" id="splash-logo">
             <p class="splash-subtitle">Nur für Mitglieder</p>
@@ -87,6 +93,8 @@
                 <span class="dh-status dh-member-only" id="dh-ad"><i></i><span>Autodarts nicht verknüpft</span></span>
                 <a class="dh-me" href="settings.html" aria-label="Profil und Einstellungen"><span class="fc-me-av" data-fc-avatar></span></a>
             </header>
+
+            <section class="dh-live" id="dh-live" aria-label="Jetzt live" hidden></section>
 
             <section class="dh-hero" aria-label="Spiel starten">
                 <div class="dh-hero-main">
@@ -259,6 +267,7 @@
         function unlockApp(user) {
             const splash = document.getElementById('splash-screen');
             splash.classList.add('splash-fade-out');
+            if (window.FcIntro) FcIntro.stop();
             setTimeout(() => {
                 splash.style.display = 'none';
                 showMenu(user);
@@ -473,55 +482,13 @@
             }
         }
 
-        async function loadLiveGame() {
-            const { data } = await supa
-                .from('live_game')
-                .select('id, state')
-                .eq('role', 'ipad')
-                .not('state', 'is', null);
-
-            const activeGames = (data || []).filter(r => r.state);
-
-            // Remove any previously injected live cards
-            document.querySelectorAll('.live-game-card').forEach(c => c.remove());
-
-            if (activeGames.length === 0) return;
-
-            const wrapper   = document.querySelector('.menu-wrapper');
-            const schedCard = document.getElementById('next-appt-card');
-
-            activeGames.forEach(row => {
-                const s    = row.state;
-                const dots = (idx) => Array.from({ length: s.targetLegs }, (_, j) =>
-                    `<span style="color:${j < s.legScore[idx] ? 'var(--green)' : 'var(--border-light)'}">${j < s.legScore[idx] ? '●' : '○'}</span>`
-                ).join(' ');
-
-                const card    = document.createElement('a');
-                card.href      = `spectator.html?id=${encodeURIComponent(row.id)}`;
-                card.className = 'next-appt-card live-game-card';
-                card.innerHTML = `
-                    <div class="next-appt-row">
-                        <div class="live-teaser-left">
-                            <span class="live-teaser-badge">● Live</span>
-                            <div class="live-teaser-names">${s.pNames[0]} <span class="live-teaser-vs">vs</span> ${s.pNames[1]}</div>
-                        </div>
-                        <div class="live-teaser-scores">
-                            <div class="live-teaser-row">
-                                <span class="live-teaser-score ${s.currentIdx === 0 ? 'live-teaser-score--active' : ''}">${s.scores[0]}</span>
-                                <span class="live-teaser-legs">${dots(0)}</span>
-                                ${s.liveAvgs && s.liveAvgs[0] !== null ? `<span class="live-teaser-avg">Ø ${s.liveAvgs[0].toFixed(2)}</span>` : ''}
-                            </div>
-                            <div class="live-teaser-row">
-                                <span class="live-teaser-score ${s.currentIdx === 1 ? 'live-teaser-score--active' : ''}">${s.scores[1]}</span>
-                                <span class="live-teaser-legs">${dots(1)}</span>
-                                ${s.liveAvgs && s.liveAvgs[1] !== null ? `<span class="live-teaser-avg">Ø ${s.liveAvgs[1].toFixed(2)}</span>` : ''}
-                            </div>
-                        </div>
-                        <div class="next-appt-arrow">»</div>
-                    </div>
-                `;
-                wrapper.insertBefore(card, schedCard);
-            });
+        // "Jetzt live" under the greeting (live-view.js); it keeps itself current
+        let liveStarted = false;
+        function loadLiveGame() {
+            const box = document.getElementById('dh-live');
+            if (liveStarted || !box || !window.FcLive) return;
+            liveStarted = true;
+            FcLive.home(box, supa);
         }
 
         function logOut() {
@@ -540,6 +507,8 @@
         if (existingUser) {
             document.getElementById('splash-screen').style.display = 'none';
             showMenu(existingUser);
+        } else if (window.FcIntro) {
+            FcIntro.start();
         }
     </script>
     <script>
