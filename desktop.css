@@ -1762,8 +1762,6 @@ html.fc-sd nav#nav-dashboard, html.fc-sp nav#nav-player-profile, html.fc-sd .fc-
 .st-btn--start { background: var(--fc-signal); color: #1A1300; font-weight: 800; }
 .st-btn--danger { background: var(--bg-card); border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border)); color: var(--red); }
 .st-link { border: 0; background: none; padding: 0; font: 700 14px var(--font-body); color: var(--accent); cursor: pointer; }
-.st-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); }
-.st-add label { font-weight: 700; font-size: 14px; }
 .st-input { flex: 1; min-width: 200px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-element); color: var(--text-primary); font: 500 15px var(--font-body); }
 .st-av { flex: none; border-radius: 50%; display: inline-grid; place-items: center; overflow: hidden; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-weight: 700; }
 .st-av img { width: 100%; height: 100%; object-fit: cover; }

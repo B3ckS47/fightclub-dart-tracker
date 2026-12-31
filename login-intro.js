@@ -6,6 +6,13 @@ const FcIntro = (() => {
     const HIT = 2.75;      // seconds into the film: the dart is in the board
     const LATEST = 4200;   // the fields appear by then, whatever the film does
     const PATIENCE = 2500; // a film that has not started by then is skipped
+    // under the loading bar: two of these per film, one per half
+    const SAYINGS = [
+        'Lade Fehlwürfe', 'Wechselt Bierfass', 'Zählt die 26er', 'Füllt die Strafenkasse',
+        'Sucht die Doppel 16', 'Poliert die Flights', 'Schleift die Spitzen', 'Sammelt Abpraller ein',
+        'Rechnet den Checkout nach', 'Kühlt das Zielwasser', 'Wärmt den Wurfarm auf', 'Klärt, wer schreiben muss',
+        'Sucht den dritten Dart', 'Sortiert die Ausreden'
+    ];
 
     function start() {
         const splash = document.getElementById('splash-screen');
@@ -15,9 +22,18 @@ const FcIntro = (() => {
 
         let ready = false, playing = false;
         const timers = [];
+        // the yellow bar: full when the dart hits (eased, 0 to 1)
+        const bar = splash.querySelector('#splash-load i');
+        const fill = v => { if (bar) bar.style.transform = `scaleX(${v < .5 ? 2 * v * v : 1 - (2 - 2 * v) ** 2 / 2})`; };
+        const label = splash.querySelector('#splash-load small');
+        const first = Math.floor(Math.random() * SAYINGS.length);
+        const second = (first + 1 + Math.floor(Math.random() * (SAYINGS.length - 1))) % SAYINGS.length;
+        const say = i => { if (label && label.dataset.i !== String(i)) { label.dataset.i = i; label.textContent = SAYINGS[i] + ' …'; } };
+        say(first);
         const reveal = () => {
             if (ready) return;
             ready = true;
+            fill(1);
             splash.classList.add('is-ready');
         };
         // no film: the picture with the dart in the board, fields right away
@@ -35,6 +51,8 @@ const FcIntro = (() => {
 
         const watch = () => {
             if (ready || splash.classList.contains('is-still')) return;
+            fill(Math.min(1, video.currentTime / HIT));
+            if (video.currentTime >= HIT / 2) say(second);
             if (video.currentTime >= HIT) reveal();
             else requestAnimationFrame(watch);
         };

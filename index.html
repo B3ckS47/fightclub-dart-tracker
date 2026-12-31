@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="desktop.css?v=107">
-    <link rel="stylesheet" href="mobile.css?v=107">
-    <link rel="stylesheet" href="live.css?v=107">
+    <link rel="stylesheet" href="desktop.css?v=108">
+    <link rel="stylesheet" href="mobile.css?v=108">
+    <link rel="stylesheet" href="live.css?v=108">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0d0d0f">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,16 +18,16 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <script src="config.js"></script>
     <script src="ui-utils.js"></script>
-    <script src="shell.js?v=107"></script>
-    <script src="home-desktop.js?v=107"></script>
+    <script src="shell.js?v=108"></script>
+    <script src="home-desktop.js?v=108"></script>
     <script src="checkout.js"></script>
-    <script src="live-view.js?v=107"></script>
-    <script src="login-intro.js?v=107"></script>
+    <script src="live-view.js?v=108"></script>
+    <script src="login-intro.js?v=108"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="online-game.js"></script>
-    <script src="push-kit.js?v=107"></script>
-    <script src="birthday-kit.js?v=107"></script>
-    <script src="push-invite.js?v=107"></script>
+    <script src="push-kit.js?v=108"></script>
+    <script src="birthday-kit.js?v=108"></script>
+    <script src="push-invite.js?v=108"></script>
     <script>document.documentElement.setAttribute("data-theme",localStorage.getItem("fc47_theme")||"dark");</script>
 </head>
 <body>
@@ -36,6 +36,8 @@
     <div id="splash-screen">
         <!-- phones and tablets: the dart film behind the login (login-intro.js) -->
         <video id="splash-video" muted playsinline preload="none" disableremoteplayback aria-hidden="true"></video>
+        <!-- runs with the film, for the looks: nothing is waiting for it -->
+        <div id="splash-load" aria-hidden="true"><span><i></i></span><small></small></div>
         <div id="splash-content">
             <img src="Logo.png" alt="DC Flight Club 47" id="splash-logo">
             <p class="splash-subtitle">Nur für Mitglieder</p>

@@ -202,7 +202,6 @@
 .fh-panel .fh-facts { grid-template-columns: 1fr; }
 .fh-panel .fh-fact { background: var(--bg-card); }
 /* statistics: heatmap view (statistik-desktop.js) */
-.st-view button { min-width: 96px; }
 .st-hfilter { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; padding: 16px 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); }
 .st-hf { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .st-hf > label, .st-hl { font-size: 12px; font-weight: 700; color: var(--text-secondary); }

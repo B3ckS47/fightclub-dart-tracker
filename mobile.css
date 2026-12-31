@@ -2646,7 +2646,7 @@ html.fc-p-training-stats .sd-period { width: 100%; }
 
 
 /* ── STATISTIK (dashboard.html, player-profile.html, statistik-desktop.js) ── */
-@media (min-width: 1024px) { .st-add-btn svg, .st-hero-gap { display: none; } }
+@media (min-width: 1024px) { .st-hero-gap { display: none; } }
 @media (max-width: 1023px) {
 /* the PC styles of the statistics pages (desktop.css) hold here too */
 /* ── STATISTICS (statistik-desktop.js) ── */
@@ -2679,8 +2679,6 @@ html.fc-sd nav#nav-dashboard, html.fc-sp nav#nav-player-profile, html.fc-sd .fc-
 .st-btn--start { background: var(--fc-signal); color: #1A1300; font-weight: 800; }
 .st-btn--danger { background: var(--bg-card); border: 1px solid color-mix(in srgb, var(--red) 35%, var(--border)); color: var(--red); }
 .st-link { border: 0; background: none; padding: 0; font: 700 14px var(--font-body); color: var(--accent); cursor: pointer; }
-.st-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); }
-.st-add label { font-weight: 700; font-size: 14px; }
 .st-input { flex: 1; min-width: 200px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-element); color: var(--text-primary); font: 500 15px var(--font-body); }
 .st-av { flex: none; border-radius: 50%; display: inline-grid; place-items: center; overflow: hidden; background: var(--fc-primary-soft); color: var(--fc-primary-text); font-weight: 700; }
 .st-av img { width: 100%; height: 100%; object-fit: cover; }
@@ -2842,11 +2840,6 @@ html.fc-sp.fc-p-player-profile .app-wrapper { padding-top: 6px; }
 .st-head-actions { flex-wrap: nowrap; gap: 10px; }
 .st-head-actions .st-seg { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bg-element); box-shadow: none; }
 .st-head-actions .st-seg button { padding: 8px 2px; font-size: 13px; white-space: nowrap; }
-html.fc-p-dashboard .st-head { position: relative; }
-.st-add-btn { position: absolute; top: 0; right: 0; width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 14px; }
-.st-add-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.st-add-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
-.st-add { padding: 14px; }
 .st-input { min-width: 0; width: 100%; flex-basis: 100%; }
 .st-grid, .st-side, .st-main { display: contents; }
 .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -2866,7 +2859,6 @@ html.fc-p-dashboard .st-head { position: relative; }
 .st-btn { min-height: 48px; border-radius: 12px; }
 /* ranking: order of the parts */
 html.fc-p-dashboard .st > .st-head { order: 0; }
-html.fc-p-dashboard .st > .st-add { order: 1; }
 html.fc-p-dashboard .st-hero { order: 2; }
 html.fc-p-dashboard .st > .st-tiles { order: 3; }
 html.fc-p-dashboard .st-card--table { order: 4; }
@@ -2937,9 +2929,6 @@ html.fc-p-player-profile .st-side > .st-btn { order: 6; }
     .st-head { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
     .st-head h1 { font-size: 34px; }
     .st-head-actions .st-seg { flex: none; width: 420px; }
-    .st-add-btn { position: static; width: auto; height: auto; min-height: 46px; padding: 0 18px; }
-    .st-add-btn span { position: static; width: auto; height: auto; clip: auto; }
-    .st-add-btn svg { display: none; }
     html.fc-p-dashboard .st-head-actions { width: 100%; justify-content: space-between; }
     .st-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .st-tiles--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -4289,11 +4278,22 @@ html.fc-boot body > * { visibility: hidden; }
 @keyframes bdLand { 45% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .bd, .bd * { animation: none !important; transition: none !important; } }
 
-/* ── STATISTICS: view switch (ranking, heatmap, doubles) and period on phones (v107) ── */
-@media (max-width: 1023px) { .st-head-actions { flex-wrap: wrap; } }
+/* ── STATISTICS: view and period switch keep their place and size in every view (v108) ── */
+html.fc-p-dashboard { scrollbar-gutter: stable; }
+html.fc-p-dashboard .st-head-text > p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1023px) {
+    .st-head-actions { flex-wrap: wrap; }
+    html.fc-p-dashboard .st-head-actions .st-view { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
 @media (max-width: 767px) {
     .st-head-actions .st-seg { flex: 1 0 100%; }
-    .st-head-actions .st-view { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .st-hfilter .st-hf { width: 100%; }
+    .st-hfilter .st-hpick { display: flex; }
+    .st-hfilter .st-hpick select { flex: 1; min-width: 0; }
+}
+@media (min-width: 1024px) {
+    html.fc-p-dashboard .st-head-text { flex: 1 1 230px; }
+    html.fc-p-dashboard .st-head-actions .st-seg button { min-width: 92px; }
 }
 /* doubles: one card beside the table, below it on narrow screens */
 @media (min-width: 768px) and (max-width: 1023px) { html.fc-p-dashboard .st-side--dbl > .st-card { grid-column: 1 / -1; grid-row: 3; } }
@@ -4301,10 +4301,13 @@ html.fc-boot body > * { visibility: hidden; }
 /* ═══════════ LOGIN WITH THE DART FILM (v107): phones and tablets ═══════════
    login-intro.js adds .is-intro; the board sits in the upper half of the film,
    the fields come up in the black below it. */
-#splash-video { display: none; }
+#splash-video, #splash-load { display: none; }
 @media (max-width: 1023px) {
     #splash-screen.is-intro { display: flex; flex-direction: column; justify-content: flex-start; overflow-y: auto; background: #000000 url("img/login/start.jpg") center top / cover no-repeat; }
     #splash-screen.is-intro.is-ended, #splash-screen.is-intro.is-still { background-image: url("img/login/ende.jpg"); }
+    /* the fields wait a little below their place: no scrollbar for that (small screens can still scroll) */
+    #splash-screen.is-intro { scrollbar-width: none; }
+    #splash-screen.is-intro::-webkit-scrollbar { display: none; }
     #splash-screen.is-intro #splash-video { display: block; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; pointer-events: none; }
     #splash-screen.is-intro #splash-content {
         position: relative; z-index: 1; flex: none; margin-top: auto; box-sizing: border-box; width: 100%; max-width: none; gap: 12px;
@@ -4313,7 +4316,15 @@ html.fc-boot body > * { visibility: hidden; }
         opacity: 0; visibility: hidden; transform: translateY(18px);
         transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1), visibility 0s linear .5s;
     }
-    #splash-screen.is-intro.is-ready #splash-content { opacity: 1; visibility: visible; transform: none; transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1); }
+    #splash-screen.is-intro.is-ready #splash-content { opacity: 1; visibility: visible; transform: none; transition: opacity .5s ease .25s, transform .5s cubic-bezier(.2, .8, .3, 1) .25s; }
+    #splash-screen.is-intro.is-still #splash-content { transition-delay: 0s; }
+    /* loading bar: fades out just before the fields come up */
+    #splash-screen.is-intro #splash-load { display: flex; flex-direction: column; align-items: center; gap: 8px; position: fixed; z-index: 1; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom)); width: min(220px, 60vw); transform: translateX(-50%); pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+    #splash-load span { display: block; width: 100%; height: 4px; border-radius: 2px; overflow: hidden; background: #1D2542; }
+    #splash-load i { display: block; height: 100%; background: #FFC531; transform: scaleX(0); transform-origin: 0 50%; }
+    #splash-load small { font: 500 13px 'Archivo', system-ui, sans-serif; color: #A0A3AA; white-space: nowrap; }
+    #splash-screen.is-intro.is-ready #splash-load { opacity: 0; visibility: hidden; }
+    #splash-screen.is-intro.is-still #splash-load { display: none; }
     #splash-screen.is-intro #splash-logo { content: url("img/crest.png"); width: 84px; height: auto; border-radius: 0; animation: none; filter: drop-shadow(0 0 22px rgba(62, 92, 240, .55)); }
     #splash-screen.is-intro .splash-subtitle { margin: 0; font: 600 15px 'Archivo', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #AEB9D3; }
     #splash-screen.is-intro .splash-form { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 372px; }
@@ -4341,5 +4352,6 @@ html.fc-boot body > * { visibility: hidden; }
     #splash-screen.is-intro, #splash-screen.is-intro.is-ended, #splash-screen.is-intro.is-still { flex-direction: row; justify-content: flex-end; align-items: center; background-image: none; }
     #splash-screen.is-intro #splash-video { width: 56%; object-fit: contain; object-position: center; }
     #splash-screen.is-intro #splash-content { margin: auto 0 auto auto; width: 44%; max-width: 360px; padding: 12px 28px 12px 8px; background: none; }
+    #splash-screen.is-intro #splash-load { left: 78%; bottom: 46%; width: min(200px, 30vw); }
 }
 @media (prefers-reduced-motion: reduce) { #splash-screen.is-intro #splash-content { transition: none !important; transform: none; } }

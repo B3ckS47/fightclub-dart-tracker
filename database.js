@@ -120,19 +120,6 @@ async function fetchPlayers() {
     catch (e) { try { localStorage.removeItem(historyCacheKey()); } catch (x) {} }
 }
 
-// Add new Members to the Club
-async function registerPlayer() {
-    const name = document.getElementById('reg-name').value.trim();
-    if (!name) return;
-    const { error } = await fcDb.from('players').insert([{ name }]);
-    if (error) {
-        showToast(error.message, 'error');
-    } else {
-        document.getElementById('reg-name').value = "";
-        await fetchPlayers();
-    }
-}
-
 // Delete Members from the Club
 async function deletePlayer(playerId, playerName) {
     const ok1 = await showConfirm('Spieler löschen', `„${playerName}" wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.`, '⚠️');

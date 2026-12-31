@@ -104,7 +104,6 @@
         root = document.createElement('div');
         root.className = 'st';
         root.addEventListener('click', onClick);
-        root.addEventListener('submit', onSubmit);
         root.addEventListener('change', e => { if (e.target.id === 'st-heat-pid') { heatPid = e.target.value; draw(); } });
         const cross = e => {
             const pt = e.target.closest && e.target.closest('.st-pt');
@@ -133,26 +132,15 @@
             sortDir = sortKey === b.dataset.sort && !b.dataset.chip ? -sortDir : -1;
             sortKey = b.dataset.sort;
             draw();
-        } else if (b.dataset.act === 'add') { adding = !adding; draw(); if (adding) { const i = root.querySelector('#st-new-name'); if (i) i.focus(); } }
-        else if (b.dataset.act === 'all-games') { allGames = !allGames; draw(); }
+        } else if (b.dataset.act === 'all-games') { allGames = !allGames; draw(); }
         else if (b.dataset.act === 'rank-all') { rankAll = !rankAll; draw(); }
         else if (b.dataset.chartn) { chartN = b.dataset.chartn; try { localStorage.setItem('fc47_statistik_chart', chartN); } catch (x) {} draw(); }
         else if (b.dataset.act === 'del-game' && typeof deleteMatch === 'function') deleteMatch(b.dataset.id, b.dataset.pid);
         else if (b.dataset.act === 'del-player' && typeof deletePlayer === 'function') { const pl = current(); if (pl) deletePlayer(pl.id, pl.name); }
         else if (b.dataset.href && !e.target.closest('a')) location.href = b.dataset.href;
     }
-    async function onSubmit(e) {
-        e.preventDefault();
-        const input = root.querySelector('#st-new-name');
-        const reg = document.getElementById('reg-name');
-        if (!input || !reg || typeof registerPlayer !== 'function' || !input.value.trim()) return;
-        reg.value = input.value.trim();
-        adding = false;
-        await registerPlayer();
-    }
-
     // ════════ RANKING ════════
-    let tab = 'members', sortKey = 'rank', sortDir = -1, adding = false;
+    let tab = 'members', sortKey = 'rank', sortDir = -1;
 
     function rankRows(list, rows) {
         return list.map(p => {
@@ -238,12 +226,11 @@
         const kinds = [['official', 'Offizielle'], ['fun', 'Spaßspiele'], ['bot', 'Training (Bot)']];
         const filter = `<section class="st-hfilter" aria-label="Auswahl">
                 <div class="st-hf"><label for="st-heat-pid">Spieler</label><span class="st-hpick">${pl ? avatar(pl, 30) : ''}<select id="st-heat-pid">${list.map(p => `<option value="${esc(p.id)}"${String(p.id) === String(heatPid) ? ' selected' : ''}>${esc(p.name)}${p.isMember ? '' : ' (Gast)'}</option>`).join('')}</select></span></div>
-                <div class="st-hf"><span class="st-hl">Zeitraum</span>${seg()}</div>
                 <div class="st-hf"><span class="st-hl">Spiele</span><span class="fh-chips" role="group" aria-label="Spielarten">${kinds.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${!!heatKinds[k]}">${l}</button>`).join('')}</span></div>
             </section>`;
         const head = `<header class="st-head">
-                <div class="st-head-text"><h1>Statistik</h1><p>Wohin die Darts gehen, aus allen Partien mit Autodarts</p></div>
-                <div class="st-head-actions">${viewSwitch()}</div>
+                <div class="st-head-text"><h1>Statistik</h1><p>Alle Partien mit Autodarts</p></div>
+                <div class="st-head-actions">${viewSwitch()}${seg()}</div>
             </header>`;
         let body;
         if (rows === null) body = '<p class="st-empty">Lade Würfe…</p>';
@@ -377,7 +364,7 @@
 
         const teamList = `<ul class="st-feed">${teams.slice(0, 8).map(t => `<li><div><span class="st-who">${avatar(byName(t.a), 24)}${avatar(byName(t.b), 24)}<b>${esc(t.a)} &amp; ${esc(t.b)}</b></span><small>${t.won} von ${games(t.n)} gewonnen</small></div><b>${pct(t.won / t.n * 100)}</b></li>`).join('')}</ul>`;
 
-        ensure().innerHTML = `${head(`Doppel, ${matches} ${matches === 1 ? 'Spiel' : 'Spiele'} ${periodText()}`)}
+        ensure().innerHTML = `${head(`Doppel, ${matches} ${matches === 1 ? 'Spiel' : 'Spiele'}`)}
             <section class="st-tiles" aria-label="Spitzenwerte im Doppel ${periodText()}">${tiles}</section>
             <div class="st-grid">
                 <section class="st-card st-card--table" aria-labelledby="st-dbl-h">
@@ -506,12 +493,10 @@
         });
         const feed = pairs.length ? `<ul class="st-feed">${pairs.map(({ w, l }) => `<li><div><span class="st-who">${avatar(byName(w.player_name), 24)}<b>${esc(w.player_name)}</b><em>schlägt</em>${avatar(byName(w.opponent_name), 24)}<span>${esc(w.opponent_name)}</span></span><small>${dayDe(w.created_at)}, Ø ${de(w.avg_game)}${l ? ` : ${de(l.avg_game)}` : ''}</small></div><b>${w.legs_won != null ? `${w.legs_won} : ${w.legs_lost}` : ''}</b></li>`).join('')}</ul>` : '<div class="fc-empty"><img src="img/empty/games.png" alt="" loading="lazy"><p>Noch keine Spiele in diesem Zeitraum.</p></div>';
 
-        const add = adding ? `<form class="st-add" autocomplete="off"><label for="st-new-name">Name des neuen Spielers</label><input id="st-new-name" class="st-input" placeholder="Nickname" maxlength="40"><button type="submit" class="st-btn st-btn--solid">Hinzufügen</button><button type="button" class="st-btn st-btn--ghost" data-act="add">Abbrechen</button></form>` : '';
         ensure().innerHTML = `<header class="st-head">
-                <div class="st-head-text"><h1>Statistik</h1><p>${members.length} Mitglieder, ${games} ${games === 1 ? 'Spiel' : 'Spiele'} ${periodText()}</p></div>
-                <div class="st-head-actions">${viewSwitch()}${seg()}<button type="button" class="st-btn st-btn--solid st-add-btn" data-act="add" aria-expanded="${adding}" aria-label="Spieler hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Spieler hinzufügen</span></button></div>
+                <div class="st-head-text"><h1>Statistik</h1><p>${members.length} Mitglieder, ${games} ${games === 1 ? 'Spiel' : 'Spiele'}</p></div>
+                <div class="st-head-actions">${viewSwitch()}${seg()}</div>
             </header>
-            ${add}
             <section class="st-tiles" aria-label="Spitzenwerte ${periodText()}">${tiles}</section>
             <div class="st-grid">
                 <section class="st-card st-card--table" aria-labelledby="st-rank-h">
@@ -773,7 +758,7 @@
     // page class already), with empty placeholders until the data is there.
     function skeleton() {
         const tiles = n => Array.from({ length: n }, () => '<div class="st-tile st-skel"><small>&nbsp;</small><b>&nbsp;</b><span>&nbsp;</span></div>').join('');
-        ensure().innerHTML = `<header class="st-head"><div class="st-head-text"><h1>${PAGE === 'profile' ? '&nbsp;' : 'Statistik'}</h1><p>Lade Daten…</p></div><div class="st-head-actions">${seg()}</div></header>
+        ensure().innerHTML = `<header class="st-head"><div class="st-head-text"><h1>${PAGE === 'profile' ? '&nbsp;' : 'Statistik'}</h1><p>Lade Daten…</p></div><div class="st-head-actions">${PAGE === 'profile' ? '' : viewSwitch()}${seg()}</div></header>
             <section class="st-tiles${PAGE === 'profile' ? ' st-tiles--6' : ''}">${tiles(PAGE === 'profile' ? 6 : 4)}</section>
             <div class="st-grid"><div class="st-main"><section class="st-card st-skel" style="height:420px"></section></div><aside class="st-side"><section class="st-card st-skel" style="height:260px"></section><section class="st-card st-skel" style="height:220px"></section></aside></div>`;
     }
