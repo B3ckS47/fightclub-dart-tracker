@@ -4188,3 +4188,24 @@ html.fc-sx .sx-row:has(.bd-pick) { grid-template-columns: minmax(0, 1fr); gap: 1
 .ad-ann-t b { font: 800 16px/1.2 var(--font-display); }
 .ad-ann-t small { font-size: 13px; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
 .ad-ann-go { font-size: 24px; color: var(--text-muted); }
+
+/* ── TEAM NAMES ON PHONES (v106) ── */
+@media (max-width: 767px) {
+    /* the loser's column is right-aligned: without a limit a long name keeps its
+       full width and runs into the middle column */
+    .tn-gl-side b { max-width: 100%; }
+    /* doubles: the two teams below each other, so that four names fit */
+    .tn-gl--team { grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-areas: "nr win res" "nr lose res"; row-gap: 6px; }
+    .tn-gl--team > .tn-pl { grid-area: nr; }
+    .tn-gl--team > .tn-gl-side { grid-area: win; }
+    .tn-gl--team > .tn-gl-side.is-lose { grid-area: lose; flex-direction: row; text-align: left; }
+    .tn-gl--team > .tn-gl-side.is-lose > span:last-child { align-items: flex-start; }
+    .tn-gl--team .tn-gl-side b { white-space: normal; overflow-wrap: anywhere; }
+    .tn-gl--team > .tn-gl-score { grid-area: res; }
+    .tn-gl-won { color: var(--green); font-weight: 800; }
+    /* podium: team names break into two lines instead of being cut off */
+    .tn-pod-who b, .tn-pod--1 .tn-pod-who b { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+}
+
+/* ── NO FLASH OF THE PLAIN PAGE (v106, shell.js) ── */
+html.fc-boot body > * { visibility: hidden; }

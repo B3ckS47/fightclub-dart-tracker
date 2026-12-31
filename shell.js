@@ -10,7 +10,7 @@
     'use strict';
 
     const html = document.documentElement;
-    const VERSION = '105';
+    const VERSION = '106';
 
     // open the connection to the database right away, while the page is still
     // loading, so the first query does not wait for it
@@ -30,6 +30,15 @@
         l.href = 'mobile.css?v=' + VERSION;
         document.head.appendChild(l);
     }
+
+    // The new views are built by scripts at the end of the body. Until they have
+    // run, the plain markup of the page would show for a moment in the old look:
+    // keep it invisible (mobile.css, fc-boot). The timer makes sure that a page
+    // never stays empty, whatever happens.
+    html.classList.add('fc-boot');
+    const bootDone = () => html.classList.remove('fc-boot');
+    document.addEventListener('DOMContentLoaded', bootDone);
+    setTimeout(bootDone, 4000);
 
     function currentUser() {
         try {

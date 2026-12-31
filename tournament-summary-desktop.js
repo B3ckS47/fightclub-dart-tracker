@@ -185,7 +185,7 @@
                 const loser = m.loser_id || (m.p1_id === m.winner_id ? m.p2_id : m.p1_id);
                 const d = det.get(String(m.id));
                 const href = d ? FcTn.detailHref(d, (pt(m.winner_id) || {}).player_id, t.id) : '';
-                return `<li class="tn-gl${m.bracket === 'final' ? ' is-final' : ''}${d ? ' tn-gl--link' : ''}"${d ? ` data-href="${esc(href)}"` : ''}><span class="tn-pl">${no}</span>${pside(m, m.winner_id, true, g.w)}<b class="tn-gl-score">${hasLegs && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : '<span class="tn-mute">schlägt</span>'}${d ? `<a class="tn-gl-det" href="${esc(href)}">${d.darts ? `<span class="st-adi">${FcTn.AD_ICON}</span>` : ''}Details</a>` : ''}</b>${pside(m, loser, false, g.l)}</li>`;
+                return `<li class="tn-gl${teams ? ' tn-gl--team' : ''}${m.bracket === 'final' ? ' is-final' : ''}${d ? ' tn-gl--link' : ''}"${d ? ` data-href="${esc(href)}"` : ''}><span class="tn-pl">${no}</span>${pside(m, m.winner_id, true, g.w)}<b class="tn-gl-score">${hasLegs && g.w ? `${g.w.legs_won} : ${g.w.legs_lost}` : teams ? '<span class="tn-gl-won" role="img" aria-label="Sieger">✓</span>' : '<span class="tn-mute">schlägt</span>'}${d ? `<a class="tn-gl-det" href="${esc(href)}">${d.darts ? `<span class="st-adi">${FcTn.AD_ICON}</span>` : ''}Details</a>` : ''}</b>${pside(m, loser, false, g.l)}</li>`;
             };
             const glBye = m => `<li class="tn-gl is-bye"><span class="tn-pl"></span><span class="tn-who">${face(pt(m.p1_id), 'tn-av--sm')}<span><b>${esc(typeof pName === 'function' ? pName(m.p1_id) : '')}</b> <span class="tn-mute">hat ein Freilos</span></span></span></li>`;
             let items;
